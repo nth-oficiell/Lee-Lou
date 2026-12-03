@@ -1,0 +1,82 @@
+# ============================================================
+#  NTHCore - quetes
+#  Types disponibles :
+#    MINE_BLOCKS  : casser des blocs (materials vide = tous)
+#    HARVEST      : recolter des cultures (materials obligatoire)
+#    KILL_MOBS    : tuer des monstres (mobs vide = tous)
+#    PVP_KILLS    : tuer des joueurs
+#  Periodes : DAILY ou WEEKLY
+# ============================================================
+
+settings:
+  # Heure de reinitialisation des quetes quotidiennes.
+  daily-reset-hour: 4
+  # Jour de reinitialisation des quetes hebdomadaires.
+  weekly-reset-day: MONDAY
+  # Diffusion d'un message quand une quete est terminee.
+  announce-completion: false
+
+quests:
+  mineur_du_jour:
+    type: MINE_BLOCKS
+    period: DAILY
+    target: 200
+    materials: []
+    reward-money: 300
+    reward-xp: 40
+    icon: IRON_PICKAXE
+    name: "&b&lMineur du jour"
+    lore:
+      - "&7Casse 200 blocs."
+      - "&7Tous les blocs comptent."
+
+  chasseur:
+    type: KILL_MOBS
+    period: DAILY
+    target: 30
+    mobs: []
+    reward-money: 250
+    reward-xp: 35
+    icon: IRON_SWORD
+    name: "&c&lChasseur"
+    lore:
+      - "&7Elimine 30 monstres."
+      - "&7Zombies, squelettes, araignees..."
+
+  fermier:
+    type: HARVEST
+    period: DAILY
+    target: 64
+    materials: [WHEAT, CARROTS, POTATOES, BEETROOTS]
+    reward-money: 250
+    reward-xp: 35
+    icon: WHEAT
+    name: "&a&lFermier"
+    lore:
+      - "&7Recolte 64 cultures."
+      - "&7Ble, carottes, patates, betteraves."
+
+  gladiateur:
+    type: PVP_KILLS
+    period: WEEKLY
+    target: 10
+    reward-money: 1500
+    reward-xp: 200
+    icon: NETHERITE_SWORD
+    name: "&4&lGladiateur"
+    lore:
+      - "&7Gagne 10 combats PvP."
+      - "&7Recompense hebdomadaire."
+
+  foreur:
+    type: MINE_BLOCKS
+    period: WEEKLY
+    target: 25
+    materials: [DIAMOND_ORE, DEEPSLATE_DIAMOND_ORE, ANCIENT_DEBRIS, EMERALD_ORE, DEEPSLATE_EMERALD_ORE]
+    reward-money: 2000
+    reward-xp: 250
+    icon: DIAMOND_PICKAXE
+    name: "&3&lForeur"
+    lore:
+      - "&7Mine 25 minerais precieux."
+      - "&7Diamant, emeraude, debris antique."

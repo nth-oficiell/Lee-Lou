@@ -1,0 +1,49 @@
+# ============================================================
+#  NTHCore - recompense quotidienne
+# ============================================================
+
+daily:
+  # Montant de base donne chaque jour.
+  base-amount: 250
+  # XP donnee chaque jour.
+  xp: 50
+  # Bonus en pourcentage par jour de serie.
+  streak-bonus-percent: 10
+  # Bonus maximum (pourcentage).
+  max-streak-bonus: 100
+  # Delai entre deux recompenses (heures).
+  cooldown-hours: 24
+  # Si le joueur attend plus que cela, la serie repart a 1.
+  reset-after-hours: 48
+  # Objets donnes en plus de l'argent.
+  items:
+    - { material: GOLDEN_APPLE, amount: 4 }
+    - { material: EXPERIENCE_BOTTLE, amount: 8 }
+  # Message affiche dans l'interface.
+  description:
+    - "&7Reviens chaque jour pour augmenter"
+    - "&7ta serie et gagner plus d'argent."
+
+# Menu /rewards : acces rapides.
+menu:
+  title: "&8» &6&lRecompenses"
+  items:
+    daily:
+      material: CLOCK
+      name: "&e&lRecompense quotidienne"
+      slot: 20
+      lore:
+        - "&7Une recompense par jour."
+        - "&7Serie de connexions et bonus."
+    calendar:
+      material: FIREWORK_ROCKET
+      name: "&c&lCalendrier de l'Avent"
+      slot: 22
+      lore:
+        - "&724 cases, une par jour de decembre."
+    quests:
+      material: WRITTEN_BOOK
+      name: "&b&lQuetes"
+      slot: 24
+      lore:
+        - "&7Quetes quotidiennes et hebdomadaires."

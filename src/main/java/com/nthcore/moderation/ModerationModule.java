@@ -1,0 +1,182 @@
+package com.nthcore.moderation;
+
+import com.nthcore.NTHCore;
+import com.nthcore.core.Fx;
+import com.nthcore.core.Module;
+import com.nthcore.core.Text;
+import com.nthcore.model.Sanction;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.player.AsyncPlayerChatEvent;
+import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** Module de moderation : sanctions persistantes, mutes et immobilisations. */
+public final class ModerationModule implements Module, Listener {
+
+    private static final List<String> COMMANDS = List.of(
+            "ban", "tempban", "unban", "banip", "unbanip", "mute", "tempmute",
+            "unmute", "kick", "freeze", "history", "staffchat");
+
+    private final NTHCore plugin;
+    private final Set<UUID> frozen = ConcurrentHashMap.newKeySet();
+    private BukkitTask cleanupTask;
+
+    public ModerationModule(NTHCore plugin) {
+        this.plugin = plugin;
+    }
+
+    @Override
+    public String id() {
+        return "moderation";
+    }
+
+    @Override
+    public void enable() {
+        Bukkit.getPluginManager().registerEvents(this, plugin);
+        ModerationCommand command = new ModerationCommand(plugin, this);
+        for (String name : COMMANDS) {
+            plugin.command(name, command);
+        }
+        cleanupTask = Bukkit.getScheduler().runTaskTimerAsynchronously(plugin,
+                () -> plugin.sanctionsDao().expireOutdated(), 200L, 1200L);
+    }
+
+    @Override
+    public void disable() {
+        if (cleanupTask != null) {
+            cleanupTask.cancel();
+        }
+        frozen.clear();
+    }
+
+    @Override
+    public String status() {
+        return "actif, " + frozen.size() + " joueur(s) immobilise(s)";
+    }
+
+    public boolean isFrozen(UUID uuid) {
+        return frozen.contains(uuid);
+    }
+
+    /** Bascule l'immobilisation et retourne le nouvel etat. */
+    public boolean toggleFrozen(UUID uuid) {
+        if (frozen.remove(uuid)) {
+            return false;
+        }
+        frozen.add(uuid);
+        return true;
+    }
+
+    // ------------------------------------------------------------- connexions
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onPreLogin(AsyncPlayerPreLoginEvent event) {
+        UUID uuid = event.getUniqueId();
+        if (uuid == null) {
+            return;
+        }
+        String ip = event.getAddress() == null ? null : event.getAddress().getHostAddress();
+        String reason = null;
+
+        Sanction ban = plugin.sanctionsDao().active(uuid, Sanction.SanctionType.BAN);
+        if (ban != null) {
+            reason = ban.reason();
+            if (ban.expiresAt() != null) {
+                reason = reason + " &8(&7" + Text.timeUntil(ban.expiresAt()) + "&8)";
+            }
+        } else if (ip != null) {
+            Sanction ipBan = plugin.sanctionsDao().activeByIpValue(ip);
+            if (ipBan != null) {
+                reason = ipBan.reason();
+            }
+        }
+        if (reason != null) {
+            event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_BANNED,
+                    Text.color("&cTu es banni de ce serveur.\n&7Raison : &f" + reason));
+        }
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        if (player.getAddress() != null && player.getAddress().getAddress() != null) {
+            plugin.sanctionsDao().saveIp(player.getUniqueId(),
+                    player.getAddress().getAddress().getHostAddress());
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        frozen.remove(event.getPlayer().getUniqueId());
+    }
+
+    // ------------------------------------------------------------------ chat
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onChat(AsyncPlayerChatEvent event) {
+        Player player = event.getPlayer();
+        Sanction mute = plugin.sanctionsDao().active(player.getUniqueId(), Sanction.SanctionType.MUTE);
+        if (mute == null) {
+            return;
+        }
+        event.setCancelled(true);
+        String reason = mute.reason() == null || mute.reason().isBlank() ? "Non precisee" : mute.reason();
+        String extra = mute.expiresAt() == null ? "" : " &8(&7" + Text.timeUntil(mute.expiresAt()) + "&8)";
+        String message = Text.color("&cTu es rendu muet. Raison : &f" + reason + extra);
+        plugin.sync(() -> {
+            if (player.isOnline()) {
+                player.sendMessage(message);
+                Fx.error(player);
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------- freeze
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onMove(PlayerMoveEvent event) {
+        Player player = event.getPlayer();
+        if (!frozen.contains(player.getUniqueId())) {
+            return;
+        }
+        if (!event.hasChangedPosition()) {
+            return;
+        }
+        org.bukkit.Location from = event.getFrom().clone();
+        from.setYaw(event.getTo().getYaw());
+        from.setPitch(event.getTo().getPitch());
+        event.setTo(from);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onDamage(EntityDamageEvent event) {
+        if (event.getEntity() instanceof Player player && frozen.contains(player.getUniqueId())) {
+            event.setCancelled(true);
+            return;
+        }
+        if (event instanceof EntityDamageByEntityEvent byEntity
+                && byEntity.getDamager() instanceof Player damager
+                && frozen.contains(damager.getUniqueId())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @Override
+    public void reload() {
+        // Aucun cache de configuration a reconstruire.
+    }
+}

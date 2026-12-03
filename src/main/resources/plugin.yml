@@ -1,0 +1,390 @@
+name: NTHCore
+version: '${project.version}'
+main: com.nthcore.NTHCore
+api-version: '26.2'
+description: 'NTHCore - Plugin SMP premium : economie, boutique, marche, moderation, homes, recompenses.'
+author: NTH
+website: https://github.com/nth-oficiell/NTHCore
+softdepend: [LuckPerms, Vault]
+load: POSTWORLD
+
+commands:
+  nthcore:
+    description: Administration de NTHCore.
+    usage: /nthcore <reload|modules|version>
+    aliases: [nth, nthc]
+  balance:
+    description: Affiche ton solde.
+    usage: /balance [joueur]
+    aliases: [bal, money, argent]
+  pay:
+    description: Envoie de l'argent a un joueur.
+    usage: /pay <joueur> <montant>
+  baltop:
+    description: Classement des joueurs les plus riches.
+    usage: /baltop [nombre]
+  bank:
+    description: Ouvre ta banque.
+    usage: /bank
+  deposit:
+    description: Depose de l'argent a la banque.
+    usage: /deposit <montant>
+    aliases: [dep]
+  withdraw:
+    description: Retire de l'argent de la banque.
+    usage: /withdraw <montant>
+    aliases: [with]
+  shop:
+    description: Ouvre la boutique.
+    usage: /shop [categorie]
+    aliases: [boutique]
+  sell:
+    description: Ouvre le menu de vente.
+    usage: /sell [all|hand]
+  orders:
+    description: Marche des commandes d'achat.
+    usage: /orders [creer|mes|rechercher]
+    aliases: [order, demandes]
+  ah:
+    description: Hotel des ventes.
+    usage: /ah [vendre <prix> [duree]|mes|rechercher <nom>]
+    aliases: [hdv, auction]
+  ban:
+    description: Bannit definitivement un joueur.
+    usage: /ban <joueur> <raison>
+  tempban:
+    description: Bannit temporairement un joueur.
+    usage: /tempban <joueur> <duree> <raison>
+  unban:
+    description: Retire un bannissement.
+    usage: /unban <joueur>
+  banip:
+    description: Bannit l'adresse IP d'un joueur.
+    usage: /banip <joueur> [raison]
+  unbanip:
+    description: Retire un bannissement IP.
+    usage: /unbanip <ip|joueur>
+  mute:
+    description: Rend un joueur muet.
+    usage: /mute <joueur> [raison]
+  tempmute:
+    description: Rend un joueur muet temporairement.
+    usage: /tempmute <joueur> <duree> [raison]
+  unmute:
+    description: Retire un mute.
+    usage: /unmute <joueur>
+  kick:
+    description: Expulse un joueur.
+    usage: /kick <joueur> [raison]
+  freeze:
+    description: Immobilise un joueur.
+    usage: /freeze <joueur>
+  history:
+    description: Historique des sanctions d'un joueur.
+    usage: /history <joueur>
+  staffchat:
+    description: Discussion privee du staff.
+    usage: /staffchat <message>
+    aliases: [sc]
+  register:
+    description: Cree ton compte.
+    usage: /register <motdepasse> <confirmation>
+  login:
+    description: Connecte-toi.
+    usage: /login <motdepasse>
+  changepassword:
+    description: Change ton mot de passe.
+    usage: /changepassword <ancien> <nouveau>
+    aliases: [changepass]
+  home:
+    description: Teleporte-toi a un home.
+    usage: /home [nom]
+  sethome:
+    description: Cree un home.
+    usage: /sethome [nom]
+  delhome:
+    description: Supprime un home.
+    usage: /delhome <nom>
+  homes:
+    description: Liste tes homes.
+    usage: /homes
+  spawn:
+    description: Teleporte-toi au spawn.
+    usage: /spawn
+  setspawn:
+    description: Definit le spawn du serveur.
+    usage: /setspawn
+  tpa:
+    description: Demande une teleportation.
+    usage: /tpa <joueur>
+  tpaccept:
+    description: Accepte une demande de teleportation.
+    usage: /tpaccept [joueur]
+    aliases: [tpyes]
+  tpdeny:
+    description: Refuse une demande de teleportation.
+    usage: /tpdeny [joueur]
+  back:
+    description: Retourne a ta position precedente.
+    usage: /back
+  rtp:
+    description: Teleportation aleatoire securisee.
+    usage: /rtp [monde]
+  daily:
+    description: Recompense quotidienne.
+    usage: /daily
+  calendrier:
+    description: Calendrier de l'Avent.
+    usage: /calendrier [test <jour>]
+    aliases: [calendar, advent]
+  rewards:
+    description: Menu des recompenses.
+    usage: /rewards
+    aliases: [recompenses]
+  quests:
+    description: Menu des quetes.
+    usage: /quests
+    aliases: [quetes]
+  level:
+    description: Affiche ton niveau et ta progression.
+    usage: /level [joueur]
+  profile:
+    description: Affiche ton profil.
+    usage: /profile [joueur]
+    aliases: [profil]
+  stats:
+    description: Statistiques detaillees.
+    usage: /stats [joueur]
+  playtime:
+    description: Temps de jeu.
+    usage: /playtime [joueur]
+    aliases: [tempsdejeu]
+  leaderboard:
+    description: Classements du serveur.
+    usage: /leaderboard [richesse|kills|temps|niveau]
+    aliases: [top, classement]
+  settings:
+    description: Parametres personnels.
+    usage: /settings
+    aliases: [parametres]
+  tags:
+    description: Choisis ton titre.
+    usage: /tags
+  nick:
+    description: Change ton pseudo visuel.
+    usage: /nick <pseudo|reset> [joueur]
+  kit:
+    description: Menu des kits.
+    usage: /kit [nom]
+    aliases: [kits]
+  invsee:
+    description: Consulte l'inventaire d'un joueur.
+    usage: /invsee <joueur>
+    aliases: [inv]
+  ecsee:
+    description: Consulte l'enderchest d'un joueur.
+    usage: /ecsee <joueur>
+    aliases: [ec]
+  menu:
+    description: Menu principal.
+    usage: /menu
+    aliases: [nthmenu]
+
+permissions:
+  nthcore.admin:
+    description: Acces administrateur complet a NTHCore.
+    default: op
+    children:
+      nthcore.reload: true
+      nthcore.shop.admin: true
+      nthcore.orders.admin: true
+      nthcore.ah.admin: true
+      nthcore.mod.ban: true
+      nthcore.mod.tempban: true
+      nthcore.mod.unban: true
+      nthcore.mod.banip: true
+      nthcore.mod.unbanip: true
+      nthcore.mod.mute: true
+      nthcore.mod.tempmute: true
+      nthcore.mod.unmute: true
+      nthcore.mod.kick: true
+      nthcore.mod.freeze: true
+      nthcore.mod.history: true
+      nthcore.mod.staffchat: true
+      nthcore.mod.ipview: true
+      nthcore.spawn.admin: true
+      nthcore.calendar.test: true
+      nthcore.nick.others: true
+      nthcore.kit.admin: true
+      nthcore.invsee: true
+      nthcore.invsee.edit: true
+      nthcore.ecsee: true
+      nthcore.ecsee.edit: true
+  nthcore.reload:
+    description: Recharge la configuration.
+    default: op
+  nthcore.economy.balance.others:
+    description: Voir le solde des autres joueurs.
+    default: op
+  nthcore.economy.pay:
+    description: Utiliser /pay.
+    default: true
+  nthcore.economy.baltop:
+    description: Voir le classement d'argent.
+    default: true
+  nthcore.economy.bank:
+    description: Utiliser la banque.
+    default: true
+  nthcore.shop.use:
+    description: Utiliser la boutique.
+    default: true
+  nthcore.shop.admin:
+    description: Administration de la boutique.
+    default: op
+  nthcore.sell.use:
+    description: Utiliser le menu de vente.
+    default: true
+  nthcore.sell.all:
+    description: Utiliser /sell all.
+    default: true
+  nthcore.sell.hand:
+    description: Utiliser /sell hand.
+    default: true
+  nthcore.orders.use:
+    description: Consulter les commandes.
+    default: true
+  nthcore.orders.create:
+    description: Creer des commandes d'achat.
+    default: true
+  nthcore.orders.cancel.others:
+    description: Annuler les commandes des autres.
+    default: op
+  nthcore.orders.admin:
+    description: Administration des commandes.
+    default: op
+  nthcore.ah.use:
+    description: Utiliser l'hotel des ventes.
+    default: true
+  nthcore.ah.sell:
+    description: Mettre en vente.
+    default: true
+  nthcore.ah.admin:
+    description: Administration de l'hotel des ventes.
+    default: op
+  nthcore.mod.ban:
+    description: Bannir.
+    default: op
+  nthcore.mod.tempban:
+    description: Bannir temporairement.
+    default: op
+  nthcore.mod.unban:
+    description: Debannir.
+    default: op
+  nthcore.mod.banip:
+    description: Bannir une IP.
+    default: op
+  nthcore.mod.unbanip:
+    description: Debannir une IP.
+    default: op
+  nthcore.mod.mute:
+    description: Muter.
+    default: op
+  nthcore.mod.tempmute:
+    description: Muter temporairement.
+    default: op
+  nthcore.mod.unmute:
+    description: Demuter.
+    default: op
+  nthcore.mod.kick:
+    description: Expulser.
+    default: op
+  nthcore.mod.freeze:
+    description: Immobiliser.
+    default: op
+  nthcore.mod.history:
+    description: Voir l'historique des sanctions.
+    default: op
+  nthcore.mod.staffchat:
+    description: Utiliser le chat staff.
+    default: op
+  nthcore.mod.ipview:
+    description: Voir les adresses IP.
+    default: op
+  nthcore.homes.use:
+    description: Utiliser les homes.
+    default: true
+  nthcore.spawn:
+    description: Utiliser /spawn.
+    default: true
+  nthcore.spawn.admin:
+    description: Definir le spawn.
+    default: op
+  nthcore.tpa:
+    description: Utiliser /tpa.
+    default: true
+  nthcore.back:
+    description: Utiliser /back.
+    default: true
+  nthcore.rtp:
+    description: Teleportation aleatoire.
+    default: true
+  nthcore.daily:
+    description: Recompense quotidienne.
+    default: true
+  nthcore.calendar:
+    description: Calendrier de l'Avent.
+    default: true
+  nthcore.calendar.test:
+    description: Mode test du calendrier.
+    default: op
+  nthcore.quests:
+    description: Utiliser les quetes.
+    default: true
+  nthcore.rewards:
+    description: Menu des recompenses.
+    default: true
+  nthcore.level:
+    description: Voir son niveau.
+    default: true
+  nthcore.profile:
+    description: Voir son profil.
+    default: true
+  nthcore.stats:
+    description: Voir ses statistiques.
+    default: true
+  nthcore.playtime:
+    description: Voir son temps de jeu.
+    default: true
+  nthcore.leaderboard:
+    description: Voir les classements.
+    default: true
+  nthcore.settings:
+    description: Gerer ses parametres.
+    default: true
+  nthcore.tags:
+    description: Choisir un titre.
+    default: true
+  nthcore.nick:
+    description: Changer son pseudo visuel.
+    default: op
+  nthcore.nick.others:
+    description: Changer le pseudo des autres.
+    default: op
+  nthcore.kit.use:
+    description: Utiliser les kits.
+    default: true
+  nthcore.invsee:
+    description: Voir les inventaires.
+    default: op
+  nthcore.invsee.edit:
+    description: Modifier les inventaires.
+    default: op
+  nthcore.ecsee:
+    description: Voir les enderchests.
+    default: op
+  nthcore.ecsee.edit:
+    description: Modifier les enderchests.
+    default: op
+  nthcore.menu:
+    description: Ouvrir le menu principal.
+    default: true

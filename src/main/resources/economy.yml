@@ -1,0 +1,39 @@
+# ============================================================
+#  NTHCore - economie
+#  Les prix sont volontairement bas : un joueur doit pouvoir
+#  s'equiper en PvP sans farmer des heures.
+# ============================================================
+
+# Argent donne a la premiere connexion.
+starting-balance: 1000
+
+# Sauvegarde des soldes modifies (secondes).
+autosave-interval-seconds: 5
+
+pay:
+  # Taxe en pourcentage, prelevee sur le montant recu.
+  tax-percent: 2
+  # Au-dela de ce montant, une confirmation est demandee.
+  confirm-threshold: 10000
+  min-amount: 0.01
+
+bank:
+  # Le depot/retrait se fait par saisie dans le chat.
+  use-chat-input: true
+  # Interets automatiques (desactives par defaut).
+  interest:
+    enabled: false
+    percent: 0
+    max: 10000
+
+levels:
+  # XP necessaire pour le niveau 1 -> 2.
+  base-xp: 500
+  # Facteur de croissance par niveau.
+  growth: 1.35
+
+# Recompenses en argent versees par les quetes et divers bonus.
+bonuses:
+  # Bonus de serie quotidienne (pourcentage par jour de serie, plafonne).
+  daily-streak-percent: 10
+  daily-streak-max-percent: 100

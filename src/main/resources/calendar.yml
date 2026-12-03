@@ -1,0 +1,121 @@
+# ============================================================
+#  NTHCore - calendrier de l'Avent
+#  Une case par jour de decembre. Une case ne peut etre
+#  recuperee qu'une seule fois, et jamais avant sa date.
+# ============================================================
+
+# Annee et mois du calendrier (12 = decembre).
+year: 2026
+month: 12
+
+# Mode test : simule une date sans toucher a l'horloge du serveur.
+# Utilisable avec /calendrier test <jour> (permission nthcore.calendar.test).
+test-mode: false
+test-day: 0
+
+# Diffusion d'un message serveur pour la case du 24.
+broadcast-final: true
+
+days:
+  1:
+    money: 250
+    xp: 25
+    message: "&7Le calendrier est ouvert !"
+  2:
+    money: 300
+    xp: 30
+  3:
+    money: 350
+    xp: 35
+    items:
+      - { material: BREAD, amount: 16 }
+  4:
+    money: 400
+    xp: 40
+  5:
+    money: 450
+    xp: 45
+    items:
+      - { material: EXPERIENCE_BOTTLE, amount: 8 }
+  6:
+    money: 500
+    xp: 50
+  7:
+    money: 550
+    xp: 55
+    items:
+      - { material: GOLDEN_APPLE, amount: 2 }
+  8:
+    money: 600
+    xp: 60
+  9:
+    money: 650
+    xp: 65
+  10:
+    money: 700
+    xp: 70
+    items:
+      - { material: DIAMOND, amount: 4 }
+  11:
+    money: 750
+    xp: 75
+  12:
+    money: 800
+    xp: 80
+    items:
+      - { material: ENDER_PEARL, amount: 8 }
+  13:
+    money: 850
+    xp: 85
+  14:
+    money: 900
+    xp: 90
+    items:
+      - { material: GOLDEN_APPLE, amount: 4 }
+  15:
+    money: 1000
+    xp: 100
+  16:
+    money: 1100
+    xp: 110
+    items:
+      - { material: EXPERIENCE_BOTTLE, amount: 16 }
+  17:
+    money: 1200
+    xp: 120
+  18:
+    money: 1300
+    xp: 130
+    items:
+      - { material: DIAMOND, amount: 8 }
+  19:
+    money: 1400
+    xp: 140
+  20:
+    money: 1500
+    xp: 150
+    items:
+      - { material: SHIELD, amount: 1 }
+  21:
+    money: 1600
+    xp: 160
+  22:
+    money: 1800
+    xp: 180
+    items:
+      - { material: END_CRYSTAL, amount: 8 }
+  23:
+    money: 2000
+    xp: 200
+    items:
+      - { material: ENCHANTED_GOLDEN_APPLE, amount: 1 }
+  24:
+    money: 5000
+    xp: 500
+    special: true
+    broadcast: true
+    message: "&6&lJoyeux Noel ! &eRecompense speciale du 24 decembre."
+    items:
+      - { material: TOTEM_OF_UNDYING, amount: 1 }
+      - { material: ENCHANTED_GOLDEN_APPLE, amount: 2 }
+      - { material: NETHERITE_INGOT, amount: 1 }

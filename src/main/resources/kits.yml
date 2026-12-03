@@ -1,0 +1,81 @@
+# ============================================================
+#  NTHCore - kits
+#  cooldown : 30m, 12h, 1j...
+#  permission : permission LuckPerms requise
+# ============================================================
+
+kits:
+  starter:
+    name: "&a&lKit Starter"
+    icon: CHEST
+    slot: 10
+    permission: "nthcore.kit.starter"
+    cooldown: 24h
+    description:
+      - "&7Kit de depart pour bien commencer."
+    items:
+      - { material: STONE_SWORD, amount: 1 }
+      - { material: STONE_PICKAXE, amount: 1 }
+      - { material: BREAD, amount: 16 }
+      - { material: OAK_LOG, amount: 32 }
+      - { material: TORCH, amount: 32 }
+
+  vip:
+    name: "&a&lKit VIP"
+    icon: DIAMOND
+    slot: 12
+    permission: "nthcore.kit.vip"
+    cooldown: 12h
+    description:
+      - "&7Kit reserve aux joueurs VIP."
+    items:
+      - { material: IRON_SWORD, amount: 1, name: "&fEpee VIP" }
+      - { material: IRON_PICKAXE, amount: 1 }
+      - { material: GOLDEN_APPLE, amount: 4 }
+      - { material: COOKED_BEEF, amount: 16 }
+      - { material: EXPERIENCE_BOTTLE, amount: 8 }
+
+  vipplus:
+    name: "&a&lKit VIP&e+"
+    icon: EMERALD
+    slot: 14
+    permission: "nthcore.kit.vipplus"
+    cooldown: 8h
+    description:
+      - "&7Kit reserve aux joueurs VIP+."
+    items:
+      - { material: DIAMOND_SWORD, amount: 1, name: "&bEpee VIP+" }
+      - { material: DIAMOND_PICKAXE, amount: 1 }
+      - { material: GOLDEN_APPLE, amount: 8 }
+      - { material: ENDER_PEARL, amount: 8 }
+      - { material: EXPERIENCE_BOTTLE, amount: 16 }
+
+  pvp:
+    name: "&c&lKit PvP"
+    icon: NETHERITE_SWORD
+    slot: 16
+    permission: "nthcore.kit.pvp"
+    cooldown: 6h
+    description:
+      - "&7Kit PvP accessible, sans farm."
+    items:
+      - { material: SHIELD, amount: 1 }
+      - { material: END_CRYSTAL, amount: 8 }
+      - { material: OBSIDIAN, amount: 16 }
+      - { material: GOLDEN_APPLE, amount: 8 }
+      - { material: ENDER_PEARL, amount: 8 }
+      - { material: TOTEM_OF_UNDYING, amount: 1 }
+
+  staff:
+    name: "&4&lKit Staff"
+    icon: COMMAND_BLOCK
+    slot: 22
+    permission: "nthcore.kit.staff"
+    cooldown: 1h
+    description:
+      - "&7Outils de moderation."
+    items:
+      - { material: DIAMOND_SWORD, amount: 1, name: "&cEpee du staff" }
+      - { material: GOLDEN_APPLE, amount: 16 }
+      - { material: ENDER_PEARL, amount: 16 }
+      - { material: OAK_LOG, amount: 64 }

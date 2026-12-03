@@ -1,0 +1,64 @@
+# ============================================================
+#  NTHCore - homes et teleportations
+# ============================================================
+
+homes:
+  # Limite de homes par defaut (surchargeable par permission).
+  default-limit: 2
+  # Limites par permission : la premiere permission possedee gagne.
+  limits:
+    nthcore.homes.limit.5: 5
+    nthcore.homes.limit.10: 10
+    nthcore.homes.limit.20: 20
+    nthcore.homes.unlimited: -1
+  # Nom maximum d'un home.
+  max-name-length: 16
+  # Icone par defaut d'un home.
+  default-icon: RED_BED
+  # Delai de teleportation (secondes), 0 pour instantane.
+  teleport-delay: 3
+  # Le delai est annule si le joueur bouge ou est blesse.
+  cancel-on-move: true
+  cancel-on-damage: true
+  # Cooldown entre deux teleportations (secondes).
+  teleport-cooldown: 5
+
+spawn:
+  # Monde du spawn (vide = monde par defaut du serveur).
+  world: ""
+  # Le spawn est stocke dans le monde via /setspawn.
+
+tpa:
+  # Delai avant expiration d'une demande (secondes).
+  timeout: 60
+  # Nombre maximum de demandes en attente par joueur.
+  max-pending: 5
+  # Cooldown entre deux demandes (secondes).
+  cooldown: 10
+
+back:
+  # Nombre de positions conservees par joueur.
+  history-size: 5
+
+rtp:
+  # Rayon maximum de teleportation aleatoire.
+  max-radius: 3000
+  # Rayon minimum depuis le spawn.
+  min-radius: 200
+  # Tentatives avant d'abandonner.
+  attempts: 20
+  # Cooldown (secondes).
+  cooldown: 60
+  # Hauteur maximale de recherche d'un sol sur.
+  max-y: 200
+  # Blocs dangereux interdits comme point d'arrivee.
+  unsafe-blocks:
+    - LAVA
+    - WATER
+    - FIRE
+    - MAGMA_BLOCK
+    - CACTUS
+    - SWEET_BERRY_BUSH
+    - POWDER_SNOW
+  # Exclure le Nether et l'End.
+  overworld-only: true

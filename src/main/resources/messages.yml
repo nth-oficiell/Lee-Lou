@@ -1,0 +1,352 @@
+# ============================================================
+#  NTHCore - messages
+#  Couleurs avec &. Placeholders entre accolades : {joueur}
+# ============================================================
+
+prefix: "&8[&b&lNTH&f&8] &7"
+
+general:
+  no-permission: "&cTu n'as pas la permission d'utiliser cette commande."
+  players-only: "&cCette commande est reservee aux joueurs."
+  player-not-found: "&cLe joueur &f{player} &cn'existe pas."
+  target-offline: "&cCe joueur n'est pas en ligne."
+  usage: "&7Utilisation : &f{usage}"
+  cancelled: "&7Action annulee."
+  unknown-command: "&cSous-commande inconnue."
+  reloaded: "&aNTHCore recharge en &f{time} ms&a."
+  reload-failed: "&cLe rechargement a echoue. Consulte la console."
+  world-not-found: "&cMonde introuvable."
+  homes:
+    world-not-found: "&cLe monde de ce home n'est pas charge."
+  invalid-number: "&cNombre invalide."
+  invalid-amount: "&cMontant invalide."
+  no-space: "&cTon inventaire est plein."
+  inventory-full: "&cIl n'y a plus de place dans ton inventaire."
+  cooldown: "&cPatiente encore &f{time}&c."
+  wait: "&7Veuillez patienter..."
+  enabled: "&aActive"
+  disabled: "&cDesactive"
+  confirm: "&eTape &fconfirmer &epour valider."
+  expired: "&cCette action a expire."
+  page: "&7Page &f{page}&7/&f{pages}"
+  back: "&7Retour"
+  close: "&7Fermer"
+  database-error: "&cUne erreur de base de donnees est survenue. Contacte un administrateur."
+  module-disabled: "&cCette fonctionnalite est desactivee."
+  input:
+    prompt: "&e{prompt} &8(&7tape &cannuler &8pour abandonner)"
+    cancelled: "&7Saisie annulee."
+    expired: "&cLa saisie a expire."
+
+economy:
+  welcome-bonus: "&aBienvenue ! Tu recois &e{amount} &apour demarrer."
+  invalid-amount: "&cMontant invalide. Exemple : &f500&c, &f1,5k&c."
+  not-enough: "&cIl te manque de l'argent. Prix : &f{amount} &8| &7Solde : &f{balance}"
+  balance:
+    header: "&8— &b&lSolde de &f{player} &8—"
+  pay:
+    self: "&cTu ne peux pas t'envoyer de l'argent a toi-meme."
+    sent: "&aTu as envoye &e{amount} &aa &f{player}&a. &8(Taxe : {tax})"
+    received: "&aTu as recu &e{amount} &ade la part de &f{player}&a."
+    confirm: "&eTu vas envoyer &f{amount} &ea &f{player}&e. Tape &fconfirmer&e."
+  bank:
+    deposited: "&aDepot de &e{amount}&a. Banque : &6{balance}"
+    withdrawn: "&aRetrait de &e{amount}&a. Banque : &6{balance}"
+    insufficient: "&cSolde insuffisant."
+    history-empty: "&7Aucune operation enregistree."
+  baltop:
+    header: "&8— &6&lClassement des plus riches &8—"
+    entry: "&e#{rank} &f{player} &8- &a{amount}"
+
+shop:
+  title: "&8» &b&lBoutique NTH"
+  disabled: "&cLa boutique est desactivee."
+  not-buyable: "&cCet objet n'est pas disponible a l'achat."
+  not-sellable: "&cCet objet ne peut pas etre revendu ici."
+  no-money: "&cTu n'as pas assez d'argent. Prix : &f{price}"
+  no-space: "&cTon inventaire est plein."
+  buy:
+    success: "&aAchat : &f{amount}x {item} &apour &e{price}&a."
+    confirm: "&eConfirmer l'achat de &f{amount}x {item} &epour &f{price} &e?"
+    cancelled: "&7Achat annule."
+  sell:
+    success: "&aVente : &f{amount}x {item} &apour &e{price}&a."
+  quantity:
+    title: "&8» &b&lChoisir une quantite"
+  empty: "&7Aucun objet dans cette categorie."
+  price:
+    buy: "&7Achat : &a{buy} &8/ {amount}"
+    sell: "&7Vente : &e{sell} &8/ {amount}"
+
+sell:
+  title: "&8» &a&lVente rapide"
+  total: "&7Montant total : &e{amount}"
+  empty: "&7Depose des objets pour commencer."
+  hand-empty: "&cTu ne tiens rien dans la main."
+  sold-on-close: "&aObjets vendus automatiquement : &e{amount} &a(&f{items} objets&a)."
+  all-sold: "&aVente de &f{items} &aobjets pour &e{amount}&a."
+  no-eligible: "&cAucun objet vendable dans ton inventaire."
+  order-bonus: "&aUne commande a fait monter le prix : &e{amount} &ade bonus."
+  confirm: "&aValider la vente"
+  info: "&7Ferme l'inventaire pour tout vendre automatiquement."
+  orders-info: "&7Les commandes /orders sont prises en priorite."
+
+orders:
+  title: "&8» &d&lCommandes d'achat"
+  created: "&aCommande creee : &f{amount}x {item} &aa &e{price} &a/ unite. &8({total} reserves)"
+  cancelled: "&aCommande annulee. Remboursement : &e{refund}"
+  filled: "&aCommande remplie : &f{amount}x {item} &apour &e{total}&a."
+  delivered: "&aTa commande a ete remplie : &f{amount}x {item}&a."
+  not-enough: "&cTu n'as pas assez d'argent pour reserver ce montant."
+  list-empty: "&7Aucune commande ouverte."
+  own-order: "&cTu ne peux pas remplir ta propre commande."
+  full: "&cCette commande est deja complete."
+  max-open: "&cTu as atteint la limite de commandes ouvertes."
+  min-price: "&cLe prix minimum est de &f{price}&c."
+  min-amount: "&cLa quantite minimum est de &f{amount}&c."
+  max-amount: "&cLa quantite maximum est de &f{amount}&c."
+  tax: "&7Taxe : &f{tax}"
+  history:
+    title: "&8» &d&lHistorique des commandes"
+    empty: "&7Aucune transaction."
+  search:
+    prompt: "Quel objet rechercher ?"
+    none: "&7Aucune commande pour cet objet."
+  create:
+    item-prompt: "Quel objet veux-tu acheter ? (nom Minecraft)"
+    amount-prompt: "Quelle quantite ?"
+    price-prompt: "Quel prix unitaire ?"
+    invalid-item: "&cObjet inconnu."
+
+ah:
+  title: "&8» &6&lHotel des ventes"
+  listed: "&aObjet mis en vente pour &e{price}&a pendant &f{duration}&a."
+  bought: "&aTu as achete &f{item} &apour &e{price}&a."
+  cancelled: "&aVente annulee, objet recupere."
+  expired-return: "&eUne vente a expire : &f{item} &7a ete rendu."
+  no-money: "&cTu n'as pas assez d'argent."
+  own-listing: "&cTu ne peux pas acheter ta propre annonce."
+  full: "&cTu as atteint le nombre maximum d'annonces."
+  max-listings: "&cLimite d'annonces atteinte."
+  no-item: "&cTiens un objet en main pour le vendre."
+  price-prompt: "Quel prix pour cet objet ?"
+  duration-prompt: "Duree de la vente ? (1, 3 ou 7 jours)"
+  search:
+    prompt: "Rechercher un objet ?"
+    none: "&7Aucune annonce trouvee."
+  history:
+    title: "&8» &6&lHistorique des ventes"
+    empty: "&7Aucune vente enregistree."
+  tax: "&7Taxe de vente : &f{tax}"
+  expired: "&cCette annonce a expire."
+  sold: "&7Vendu"
+
+moderation:
+  ban:
+    broadcast: "&c{player} &7a ete banni par &f{staff} &7: &f{reason}"
+    target: "&cTu as ete banni. Raison : &f{reason}"
+    already: "&cCe joueur est deja banni."
+    success: "&a{player} a ete banni."
+  tempban:
+    broadcast: "&c{player} &7a ete banni &f{duration} &7par &f{staff} &7: &f{reason}"
+    success: "&a{player} a ete banni pour &f{duration}&a."
+  unban:
+    success: "&a{player} a ete debanni."
+    none: "&cAucun bannissement actif pour ce joueur."
+  ipban:
+    success: "&aIP &f{ip} &abannie."
+    none: "&cAucun bannissement IP actif."
+    hidden: "&7IP : &8{ip}"
+  mute:
+    broadcast: "&e{player} &7a ete rendu muet par &f{staff}&7."
+    target: "&cTu as ete rendu muet. Raison : &f{reason}"
+    success: "&a{player} est maintenant muet."
+    already: "&cCe joueur est deja muet."
+    unmuted: "&a{player} n'est plus muet."
+    none: "&cCe joueur n'est pas muet."
+  kick:
+    success: "&a{player} a ete expulse."
+    target: "&cTu as ete expulse. Raison : &f{reason}"
+    broadcast: "&e{player} &7a ete expulse par &f{staff}&7."
+  freeze:
+    success: "&b{player} &7est immobilise."
+    target: "&bTu es immobilise par le staff. Ne bouge pas."
+    unfrozen: "&b{player} &7n'est plus immobilise."
+    already: "&7Ce joueur est deja immobilise."
+  history:
+    header: "&8— &cSanctions de &f{player} &8—"
+    empty: "&7Aucune sanction."
+    entry: "&8• &f{type} &8| &7{reason} &8| &7par &f{staff} &8| &7{duration}"
+  staffchat:
+    format: "&8[&dStaff&8] &f{player} &8» &d{message}"
+  ip:
+    none: "&7Aucune IP enregistree."
+  sanction:
+    expired: "expiree"
+    active: "active"
+
+auth:
+  register:
+    success: "&aCompte cree ! Connecte-toi avec &f/login <motdepasse>&a."
+    already: "&cTu es deja enregistre."
+    usage: "&7Usage : &f/register <motdepasse> <confirmation>"
+    short: "&cLe mot de passe doit contenir au moins &f{min} &ccaracteres."
+    mismatch: "&cLes deux mots de passe ne correspondent pas."
+  login:
+    success: "&aConnexion reussie. Bon jeu !"
+    wrong: "&cMot de passe incorrect. Tentatives restantes : &f{left}"
+    not-registered: "&cTu n'as pas de compte. Utilise &f/register&c."
+    already: "&7Tu es deja connecte."
+    locked: "&cTrop de tentatives. Reessaie dans &f{time}&c."
+    required: "&cConnecte-toi avec &f/login <motdepasse>&c."
+  change:
+    success: "&aMot de passe modifie."
+    usage: "&7Usage : &f/changepassword <ancien> <nouveau>"
+    wrong: "&cAncien mot de passe incorrect."
+  session:
+    restored: "&aSession restauree, bon retour !"
+  timeout: "&cTemps de connexion ecoule."
+  password:
+    same: "&cLe nouveau mot de passe doit etre different."
+
+homes:
+  set: "&aHome &f{name} &acree."
+  deleted: "&aHome &f{name} &asupprime."
+  limit: "&cTu as atteint la limite de &f{limit} &chomes."
+  not-found: "&cHome &f{name} &cintrouvable."
+  teleported: "&aTeleporte a &f{name}&a."
+  teleport:
+    delay: "&7Teleportation dans &f{time}&7. Ne bouge pas."
+    cancelled: "&cTeleportation annulee."
+  name-too-long: "&cNom trop long (maximum &f{max}&c caracteres)."
+  invalid-name: "&cNom invalide : lettres, chiffres, tirets uniquement."
+  list:
+    header: "&8— &b&lTes homes &8—"
+    empty: "&7Tu n'as aucun home."
+  no-homes: "&7Tu n'as aucun home."
+  tpa:
+    sent: "&aDemande envoyee a &f{player}&a."
+    received: "&e{player} &7veut se teleporter a toi. &a/tpaccept &7ou &c/tpdeny"
+    accepted: "&aDemande acceptee."
+    denied: "&cDemande refusee."
+    sent-accept: "&e{player} &7a accepte ta demande."
+    denied-target: "&e{player} &7a refuse ta demande."
+    none: "&7Aucune demande en attente."
+    expired: "&cLa demande a expire."
+    self: "&cTu ne peux pas te teleporter a toi-meme."
+    pending-limit: "&cTrop de demandes en attente."
+  back:
+    none: "&cAucune position precedente."
+    teleported: "&aRetour a ta position precedente."
+  spawn:
+    set: "&aSpawn du serveur defini."
+    teleported: "&aTeleporte au spawn."
+    not-set: "&cLe spawn n'est pas defini."
+  rtp:
+    searching: "&7Recherche d'un endroit sur... &8(patientez)"
+    teleported: "&aTeleporte aleatoirement en &f{x}, {z}&a."
+    failed: "&cAucun endroit sur trouve, reessaie."
+    cooldown: "&cPatiente &f{time} &cavant de te teleporter a nouveau."
+
+rewards:
+  daily:
+    claimed: "&aRecompense recuperee : &e{amount} &aet &b{xp} XP&a. Serie : &f{streak} jour(s)."
+    already: "&cDeja recuperee. Reviens dans &f{time}&c."
+    streak: "&7Serie actuelle : &f{streak} jour(s) &8(bonus {bonus})"
+    title: "&8» &6&lRecompense quotidienne"
+  menu:
+    title: "&8» &6&lRecompenses"
+  locked: "&cTu n'as pas acces a cette recompense."
+  available: "&aDisponible"
+  claimed: "&7Deja recuperee"
+
+calendar:
+  title: "&8» &c&lCalendrier de l'Avent"
+  claimed: "&aCase &f{day} &arecuperee : &e{reward}"
+  already: "&7Cette case a deja ete recuperee."
+  locked: "&cCette case est encore verrouillee."
+  not-available: "&cCette case n'existe pas."
+  final-broadcast: "&6{player} &ea ouvert la case du 24 ! Joyeux Noel !"
+  test:
+    enabled: "&eMode test active : jour simule &f{day}&e."
+    disabled: "&eMode test desactive."
+    usage: "&7Usage : &f/calendrier test <1-24|off>"
+    no-permission: "&cPermission de test requise."
+
+quests:
+  title: "&8» &b&lQuetes"
+  progress: "&7{quest} : &f{progress}&7/&f{target}"
+  completed: "&aQuete terminee : &f{quest} &a! Recompense : &e{money} &aet &b{xp} XP"
+  claimed: "&aRecompense de quete recuperee."
+  already: "&7Recompense deja recuperee."
+  not-completed: "&cCette quete n'est pas terminee."
+  none: "&7Aucune quete pour cette periode."
+  daily: "&bQuotidiennes"
+  weekly: "&dHebdomadaires"
+  reset: "&7Les quetes se reinitialisent automatiquement."
+
+profile:
+  title: "&8» &b&lProfil &8• &f{player}"
+  stats:
+    header: "&8— &b&lStatistiques de &f{player} &8—"
+    kills: "&7Kills : &c{kills}"
+    deaths: "&7Morts : &8{deaths}"
+    ratio: "&7Ratio K/D : &e{ratio}"
+    blocks: "&7Blocs mines : &f{blocks}"
+    playtime: "&7Temps de jeu : &f{time}"
+    earned: "&7Argent gagne : &a{money}"
+    level: "&7Niveau : &b{level} &8({xp} XP)"
+  playtime: "&7Temps de jeu de &f{player} &7: &f{time}"
+  leaderboard:
+    title: "&8» &6&lClassements"
+    empty: "&7Aucune donnee."
+    entry: "&e#{rank} &f{name} &8- &f{value}"
+  tags:
+    title: "&8» &d&lTitres"
+    selected: "&aTitre selectionne : &f{tag}"
+    locked: "&cTu n'as pas debloque ce titre."
+    none: "&aTitre retire."
+  nick:
+    set: "&aPseudo change en &f{nick}&a."
+    reset: "&aPseudo reinitialise."
+    too-long: "&cPseudo trop long (maximum 16 caracteres)."
+    invalid: "&cCe pseudo est invalide."
+  level:
+    info: "&bNiveau {level} &8| &7XP : &f{xp}&7/&f{needed} &8| &7{bar}"
+    up: "&6&lNiveau superieur ! &eTu es maintenant niveau &f{level}&e."
+  playtime-tracker: "&7Temps de jeu enregistre."
+  settings:
+    title: "&8» &b&lParametres"
+    toggled: "&7{setting} : {state}"
+    sounds: "Sons des interfaces"
+    notifications: "Notifications"
+    actionbar: "Barre d'action"
+    titles: "Titres a l'ecran"
+
+kits:
+  title: "&8» &b&lKits"
+  received: "&aKit &f{kit} &arecu. Bon jeu !"
+  cooldown: "&cKit deja recupere. Disponible dans &f{time}&c."
+  locked: "&cTu n'as pas acces a ce kit."
+  not-found: "&cKit inconnu."
+  preview: "&7Apercu du kit"
+  no-space: "&cFais de la place dans ton inventaire avant de recuperer ce kit."
+
+staff:
+  invsee:
+    title: "&8» &c&lInventaire de &f{player}"
+    readonly: "&7Consultation uniquement."
+    edit: "&7Clic pour deplacer les objets."
+  ecsee:
+    title: "&8» &5&lEnderchest de &f{player}"
+  edit:
+    enabled: "&aMode edition active. Les modifications sont enregistrees a la fermeture."
+    disabled: "&7Mode edition desactive."
+    saved: "&aInventaire mis a jour et journalise."
+  logged: "&7Action journalisee dans &f{file}&7."
+  target-offline: "&cCe joueur n'est plus en ligne."
+  frozen-target: "&cImpossible : le joueur est hors ligne."
+
+menu:
+  title: "&8» &b&lNTHCore"
+  subtitle: "&7Toutes les fonctionnalites du serveur."

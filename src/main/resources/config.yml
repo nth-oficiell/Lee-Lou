@@ -1,0 +1,194 @@
+# ============================================================
+#  NTHCore - configuration principale
+#  Paper 26.2 - Java 25
+#  Toutes les valeurs sont rechargeables avec /nthcore reload
+# ============================================================
+
+database:
+  # SQLITE (par defaut) ou MYSQL
+  type: SQLITE
+  file: nthcore.db
+  mysql:
+    host: 127.0.0.1
+    port: 3306
+    database: nthcore
+    user: nthcore
+    password: ""
+    ssl: false
+
+performance:
+  # Threads utilises pour les sauvegardes asynchrones.
+  async-threads: 3
+  # Intervalle de rafraichissement des interfaces animees (en ticks).
+  gui-refresh-ticks: 10
+
+orders:
+  # Taxe prelevee sur chaque remplissage de commande (pourcentage).
+  tax-percent: 2
+  # Nombre maximum de commandes ouvertes par joueur.
+  max-open-per-player: 10
+  min-amount: 1
+  max-amount: 2304
+  # Prix unitaire minimum, en dollars.
+  min-price: 0.1
+  # Le vendeur doit-il etre prevenu quand sa commande est remplie ?
+  notify: true
+
+ah:
+  # Taxe prelevee sur le vendeur lors d'une vente (pourcentage).
+  tax-percent: 5
+  min-price: 1
+  max-price: 100000000
+  # Durees proposees, en jours.
+  durations: [1, 3, 7]
+  default-duration-days: 3
+  max-listings-per-player: 10
+  # Nombre d'annonces affichees par page.
+  page-size: 45
+  # Prevenir le vendeur lorsqu'une annonce est achetee.
+  notify-seller: true
+
+profile:
+  # Format du pseudo affiche (nick + tag).
+  nick-format: "&b{nick}"
+  tag-format: "&8[{tag}&8] &f"
+  # Titres debloques par permission.
+  tags:
+    joueur:
+      display: "&7Joueur"
+      permission: "nthcore.tag.joueur"
+    vip:
+      display: "&a&lVIP"
+      permission: "nthcore.tag.vip"
+    vip_plus:
+      display: "&a&lVIP&e+"
+      permission: "nthcore.tag.vipplus"
+    moderateur:
+      display: "&9&lModerateur"
+      permission: "nthcore.tag.moderateur"
+    administrateur:
+      display: "&c&lAdministrateur"
+      permission: "nthcore.tag.administrateur"
+    owner:
+      display: "&4&lOwner"
+      permission: "nthcore.tag.owner"
+
+moderation:
+  # Duree par defaut de /tempban et /tempmute si elle est omise.
+  default-temp-duration: 1d
+  # Diffusion des sanctions dans le chat.
+  broadcast-sanctions: true
+  # Fichier de journalisation des consultations d'inventaire.
+  staff-log-file: staff-actions.log
+
+auth:
+  # Longueur minimale d'un mot de passe.
+  min-password-length: 6
+  # Temps maximal pour se connecter apres avoir rejoint (secondes).
+  login-timeout-seconds: 120
+  # Duree d'une session automatique (heures).
+  session-hours: 6
+  # Nombre de tentatives avant verrouillage temporaire.
+  max-attempts: 5
+  # Duree du verrouillage (minutes).
+  lock-minutes: 5
+  # Cout BCrypt (12 recommande).
+  bcrypt-cost: 12
+  # Cécité et immobilisation tant que le joueur n'est pas connecte.
+  blind-locked-players: true
+
+menu:
+  title: "&8» &b&lNTHCore"
+  # Chaque bouton : slot, material, name, command, lore.
+  items:
+    shop:
+      slot: 10
+      material: CHEST
+      name: "&b&lBoutique"
+      command: shop
+      lore:
+        - "&7Acheter et revendre des objets."
+    homes:
+      slot: 11
+      material: RED_BED
+      name: "&d&lHomes"
+      command: home
+      lore:
+        - "&7Te teleporter a tes homes."
+    ah:
+      slot: 12
+      material: GOLD_INGOT
+      name: "&6&lHotel des ventes"
+      command: ah
+      lore:
+        - "&7Acheter les objets des autres joueurs."
+    orders:
+      slot: 13
+      material: PAPER
+      name: "&e&lCommandes"
+      command: orders
+      lore:
+        - "&7Consulter et remplir les commandes."
+    profile:
+      slot: 14
+      material: PLAYER_HEAD
+      name: "&b&lProfil"
+      command: profile
+      lore:
+        - "&7Ton profil et tes statistiques."
+    quests:
+      slot: 15
+      material: WRITTEN_BOOK
+      name: "&a&lQuetes"
+      command: quests
+      lore:
+        - "&7Quetes quotidiennes et hebdomadaires."
+    rewards:
+      slot: 16
+      material: FIREWORK_ROCKET
+      name: "&6&lRecompenses"
+      command: rewards
+      lore:
+        - "&7Recompense quotidienne et calendrier."
+    calendar:
+      slot: 21
+      material: SNOWBALL
+      name: "&c&lCalendrier de l'Avent"
+      command: calendrier
+      lore:
+        - "&724 cases a ouvrir en decembre."
+    settings:
+      slot: 22
+      material: COMPARATOR
+      name: "&7&lParametres"
+      command: settings
+      lore:
+        - "&7Sons, notifications et interface."
+    kits:
+      slot: 23
+      material: ENDER_CHEST
+      name: "&a&lKits"
+      command: kit
+      lore:
+        - "&7Recuperer tes kits."
+    leaderboard:
+      slot: 24
+      material: DIAMOND
+      name: "&e&lClassements"
+      command: leaderboard
+      lore:
+        - "&7Les meilleurs joueurs du serveur."
+    tags:
+      slot: 25
+      material: NAME_TAG
+      name: "&d&lTitres"
+      command: tags
+      lore:
+        - "&7Choisir un titre devant ton pseudo."
+    close:
+      slot: 49
+      material: BARRIER
+      name: "&c&lFermer"
+      command: ""
+      lore:
+        - "&7Fermer le menu."

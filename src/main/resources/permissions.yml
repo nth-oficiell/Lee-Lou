@@ -1,0 +1,115 @@
+# ============================================================
+#  NTHCore - grades et permissions
+#  Ce fichier sert de reference pour LuckPerms.
+#  Le plugin ne se fie JAMAIS au nom du grade : il verifie
+#  toujours les permissions reelles du joueur.
+# ============================================================
+
+# Application rapide :
+#   lp creategroup vip
+#   lp group vip permission set nthcore.shop.use true
+#   lp user <pseudo> parent add vip
+#
+# Les limites de homes se configurent dans homes.yml et sont
+# surchargees par les permissions nthcore.homes.limit.<n>.
+
+grades:
+  joueur:
+    prefix: "&7Joueur"
+    permissions:
+      - nthcore.menu
+      - nthcore.economy.pay
+      - nthcore.economy.bank
+      - nthcore.economy.baltop
+      - nthcore.shop.use
+      - nthcore.sell.use
+      - nthcore.sell.all
+      - nthcore.sell.hand
+      - nthcore.orders.use
+      - nthcore.orders.create
+      - nthcore.ah.use
+      - nthcore.ah.sell
+      - nthcore.homes.use
+      - nthcore.spawn
+      - nthcore.tpa
+      - nthcore.back
+      - nthcore.rtp
+      - nthcore.daily
+      - nthcore.calendar
+      - nthcore.quests
+      - nthcore.rewards
+      - nthcore.level
+      - nthcore.profile
+      - nthcore.stats
+      - nthcore.playtime
+      - nthcore.leaderboard
+      - nthcore.settings
+      - nthcore.tags
+      - nthcore.kit.use
+      - nthcore.kit.starter
+
+  vip:
+    prefix: "&aVIP"
+    permissions:
+      - nthcore.homes.limit.5
+      - nthcore.kit.vip
+      - nthcore.tag.vip
+      - nthcore.ah.sell
+
+  vip_plus:
+    prefix: "&aVIP&e+"
+    permissions:
+      - nthcore.homes.limit.10
+      - nthcore.kit.vipplus
+      - nthcore.tag.vipplus
+      - nthcore.nick
+
+  moderateur:
+    prefix: "&9Moderateur"
+    permissions:
+      - nthcore.homes.limit.10
+      - nthcore.mod.mute
+      - nthcore.mod.tempmute
+      - nthcore.mod.unmute
+      - nthcore.mod.kick
+      - nthcore.mod.freeze
+      - nthcore.mod.history
+      - nthcore.mod.staffchat
+      - nthcore.mod.ipview
+      - nthcore.invsee
+      - nthcore.ecsee
+      - nthcore.tag.moderateur
+
+  administrateur:
+    prefix: "&cAdministrateur"
+    permissions:
+      - nthcore.homes.unlimited
+      - nthcore.mod.ban
+      - nthcore.mod.tempban
+      - nthcore.mod.unban
+      - nthcore.mod.banip
+      - nthcore.mod.unbanip
+      - nthcore.spawn.admin
+      - nthcore.calendar.test
+      - nthcore.nick
+      - nthcore.nick.others
+      - nthcore.kit.admin
+      - nthcore.invsee.edit
+      - nthcore.ecsee.edit
+      - nthcore.tag.administrateur
+
+  owner:
+    prefix: "&4Owner"
+    permissions:
+      - nthcore.admin
+      - nthcore.tag.owner
+
+# Details des permissions sensibles :
+#   nthcore.admin              acces complet (voir plugin.yml)
+#   nthcore.reload             /nthcore reload
+#   nthcore.economy.balance.others  /balance <joueur>
+#   nthcore.orders.cancel.others    annuler les commandes des autres
+#   nthcore.ah.admin           gerer toutes les annonces
+#   nthcore.mod.ipview         voir les adresses IP
+#   nthcore.invsee / ecsee     consulter les inventaires
+#   nthcore.invsee.edit / ecsee.edit  modifier les inventaires

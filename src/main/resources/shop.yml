@@ -1,0 +1,171 @@
+# ============================================================
+#  NTHCore - boutique
+#  Prix par lot (amount). Achat : ce que paie le joueur.
+#  Vente : ce qu'il recoit. Toujours inferieur a l'achat.
+# ============================================================
+
+settings:
+  # Taxe appliquee aux ventes a la boutique (pourcentage).
+  sell-tax-percent: 2
+  # Taxe appliquee aux achats (0 par defaut).
+  buy-tax-percent: 0
+  # Au-dela de ce montant total, une confirmation est demandee.
+  confirm-threshold: 2000
+  # Quantite maximale achetable en une fois.
+  max-quantity: 2304
+  # Autorise /sell a proposer les commandes /orders plus avantageuses.
+  orders-priority: true
+
+categories:
+  blocs:
+    name: "&b&lBlocs"
+    icon: BRICKS
+    slot: 10
+    description:
+      - "&7Materiaux de construction."
+    items:
+      - { material: STONE, name: "&fPierre", amount: 64, buy: 24, sell: 8 }
+      - { material: COBBLESTONE, name: "&7Pave", amount: 64, buy: 16, sell: 4 }
+      - { material: OAK_LOG, name: "&6Bois de chene", amount: 64, buy: 32, sell: 10 }
+      - { material: GLASS, name: "&fVerre", amount: 64, buy: 48, sell: 12 }
+      - { material: SAND, name: "&eSable", amount: 64, buy: 20, sell: 6 }
+      - { material: DIRT, name: "&8Terre", amount: 64, buy: 8, sell: 2 }
+      - { material: BRICKS, name: "&cBriques", amount: 64, buy: 40, sell: 12 }
+      - { material: QUARTZ_BLOCK, name: "&fBloc de quartz", amount: 32, buy: 96, sell: 28 }
+
+  mineraux:
+    name: "&3&lMineraux"
+    icon: DIAMOND
+    slot: 11
+    description:
+      - "&7Minerais et lingots."
+    items:
+      - { material: COAL, name: "&8Charbon", amount: 32, buy: 64, sell: 20 }
+      - { material: IRON_INGOT, name: "&fLingot de fer", amount: 16, buy: 160, sell: 60 }
+      - { material: COPPER_INGOT, name: "&6Lingot de cuivre", amount: 32, buy: 48, sell: 12 }
+      - { material: GOLD_INGOT, name: "&6Lingot d'or", amount: 16, buy: 320, sell: 120 }
+      - { material: REDSTONE, name: "&cRedstone", amount: 64, buy: 48, sell: 14 }
+      - { material: LAPIS_LAZULI, name: "&9Lapis-lazuli", amount: 32, buy: 96, sell: 30 }
+      - { material: DIAMOND, name: "&bDiamant", amount: 8, buy: 480, sell: 180 }
+      - { material: EMERALD, name: "&aEmeraude", amount: 4, buy: 400, sell: 150 }
+      - { material: ANCIENT_DEBRIS, name: "&4Debris antique", amount: 1, buy: 400, sell: 150 }
+
+  agriculture:
+    name: "&a&lAgriculture"
+    icon: WHEAT
+    slot: 12
+    description:
+      - "&7Cultiver pour revendre."
+    items:
+      - { material: WHEAT, name: "&eBle", amount: 64, buy: 32, sell: 10 }
+      - { material: CARROT, name: "&6Carotte", amount: 64, buy: 28, sell: 8 }
+      - { material: POTATO, name: "&ePatate", amount: 64, buy: 28, sell: 8 }
+      - { material: BEETROOT, name: "&cBetterave", amount: 64, buy: 24, sell: 8 }
+      - { material: SUGAR_CANE, name: "&aCanne a sucre", amount: 64, buy: 40, sell: 14 }
+      - { material: MELON, name: "&aPastèque", amount: 16, buy: 24, sell: 8 }
+      - { material: PUMPKIN, name: "&6Citrouille", amount: 16, buy: 20, sell: 6 }
+      - { material: BAMBOO, name: "&aBambou", amount: 64, buy: 16, sell: 4 }
+      - { material: COCOA_BEANS, name: "&6Cacao", amount: 32, buy: 40, sell: 12 }
+      - { material: NETHER_WART, name: "&cNether wart", amount: 16, buy: 48, sell: 16 }
+
+  nourriture:
+    name: "&6&lNourriture"
+    icon: GOLDEN_CARROT
+    slot: 13
+    description:
+      - "&7Manger pour survivre."
+    items:
+      - { material: BREAD, name: "&6Pain", amount: 16, buy: 48, sell: 12 }
+      - { material: APPLE, name: "&cPomme", amount: 16, buy: 64, sell: 20 }
+      - { material: COOKED_BEEF, name: "&6Steak", amount: 16, buy: 96, sell: 28 }
+      - { material: COOKED_PORKCHOP, name: "&cCotelette", amount: 16, buy: 96, sell: 28 }
+      - { material: GOLDEN_CARROT, name: "&6Carotte doree", amount: 16, buy: 240, sell: 80 }
+      - { material: CAKE, name: "&dGateau", amount: 1, buy: 120, sell: 40 }
+      - { material: COOKIE, name: "&6Cookie", amount: 32, buy: 32, sell: 8 }
+      - { material: MUSHROOM_STEW, name: "&cSoupe", amount: 1, buy: 40, sell: 10 }
+
+  mob_drops:
+    name: "&c&lButin de mobs"
+    icon: ROTTEN_FLESH
+    slot: 14
+    description:
+      - "&7Ressources obtenues sur les mobs."
+    items:
+      - { material: ROTTEN_FLESH, name: "&2Chair putride", amount: 32, buy: 16, sell: 4 }
+      - { material: BONE, name: "&fOs", amount: 32, buy: 32, sell: 10 }
+      - { material: STRING, name: "&fFil", amount: 32, buy: 32, sell: 10 }
+      - { material: SPIDER_EYE, name: "&cOeil d'araignee", amount: 16, buy: 24, sell: 8 }
+      - { material: GUNPOWDER, name: "&8Poudre a canon", amount: 32, buy: 96, sell: 30 }
+      - { material: ENDER_PEARL, name: "&5Perle de l'Ender", amount: 16, buy: 150, sell: 50 }
+      - { material: BLAZE_ROD, name: "&6Baton de blaze", amount: 16, buy: 240, sell: 80 }
+      - { material: SLIME_BALL, name: "&aBoule de slime", amount: 16, buy: 64, sell: 20 }
+      - { material: LEATHER, name: "&6Cuir", amount: 16, buy: 48, sell: 14 }
+      - { material: FEATHER, name: "&fPlume", amount: 32, buy: 24, sell: 8 }
+
+  nether:
+    name: "&4&lNether"
+    icon: NETHERRACK
+    slot: 15
+    description:
+      - "&7Ressources du Nether."
+    items:
+      - { material: NETHERRACK, name: "&cNetherrack", amount: 64, buy: 8, sell: 2 }
+      - { material: SOUL_SAND, name: "&8Sable des ames", amount: 32, buy: 48, sell: 14 }
+      - { material: GLOWSTONE, name: "&eGlowstone", amount: 16, buy: 100, sell: 30 }
+      - { material: MAGMA_BLOCK, name: "&6Bloc de magma", amount: 16, buy: 48, sell: 14 }
+      - { material: QUARTZ, name: "&fQuartz du Nether", amount: 32, buy: 80, sell: 24 }
+      - { material: CRYING_OBSIDIAN, name: "&5Obsidienne pleureuse", amount: 8, buy: 160, sell: 50 }
+      - { material: NETHERITE_SCRAP, name: "&4Fragment de netherite", amount: 1, buy: 600, sell: 200 }
+
+  end:
+    name: "&5&lEnd"
+    icon: END_STONE
+    slot: 16
+    description:
+      - "&7Ressources de l'End."
+    items:
+      - { material: END_STONE, name: "&ePierre de l'End", amount: 64, buy: 32, sell: 10 }
+      - { material: ENDER_EYE, name: "&5Oeil de l'Ender", amount: 8, buy: 240, sell: 80 }
+      - { material: CHORUS_FRUIT, name: "&dChorus", amount: 16, buy: 96, sell: 30 }
+      - { material: SHULKER_SHELL, name: "&dCoquille de shulker", amount: 1, buy: 800, sell: 250 }
+      - { material: PURPUR_BLOCK, name: "&dBloc de purpur", amount: 32, buy: 160, sell: 50 }
+      - { material: DRAGON_BREATH, name: "&5Souffle de dragon", amount: 1, buy: 300, sell: 100 }
+
+  pvp:
+    name: "&c&lPvP"
+    icon: NETHERITE_SWORD
+    slot: 19
+    description:
+      - "&7Equipement PvP a prix accessible."
+      - "&8Aucun farm intensif necessaire."
+    items:
+      - { material: TOTEM_OF_UNDYING, name: "&6&lTotem", amount: 1, buy: 500, sell: 150 }
+      - { material: END_CRYSTAL, name: "&d&lCristal de l'End", amount: 16, buy: 500, sell: 150 }
+      - { material: OBSIDIAN, name: "&5&lObsidienne", amount: 16, buy: 200, sell: 60 }
+      - { material: GOLDEN_APPLE, name: "&6&lPomme doree", amount: 16, buy: 300, sell: 90 }
+      - { material: ENCHANTED_GOLDEN_APPLE, name: "&6&lPomme doree enchantee", amount: 1, buy: 1000, sell: 350 }
+      - { material: ENDER_PEARL, name: "&5&lPerle de l'Ender", amount: 16, buy: 150, sell: 50 }
+      - { material: RESPAWN_ANCHOR, name: "&5&lAncre de reapparition", amount: 1, buy: 300, sell: 90 }
+      - { material: GLOWSTONE, name: "&e&lGlowstone", amount: 16, buy: 100, sell: 30 }
+      - { material: EXPERIENCE_BOTTLE, name: "&a&lFiole d'XP", amount: 16, buy: 150, sell: 45 }
+      - { material: TNT, name: "&c&lTNT", amount: 16, buy: 300, sell: 90 }
+      - { material: SHIELD, name: "&f&lBouclier", amount: 1, buy: 500, sell: 150 }
+      - { material: ARROW, name: "&f&lFleches", amount: 32, buy: 60, sell: 18 }
+
+  divers:
+    name: "&e&lDivers"
+    icon: CHEST
+    slot: 20
+    description:
+      - "&7Outils et objets utiles."
+    items:
+      - { material: TORCH, name: "&eTorche", amount: 64, buy: 16, sell: 5 }
+      - { material: BUCKET, name: "&fSeau", amount: 1, buy: 64, sell: 20 }
+      - { material: WATER_BUCKET, name: "&bSeau d'eau", amount: 1, buy: 96, sell: 30 }
+      - { material: LAVA_BUCKET, name: "&6Seau de lave", amount: 1, buy: 160, sell: 50 }
+      - { material: PAPER, name: "&fPapier", amount: 32, buy: 48, sell: 14 }
+      - { material: BOOK, name: "&fLivre", amount: 16, buy: 64, sell: 20 }
+      - { material: SADDLE, name: "&6Selle", amount: 1, buy: 300, sell: 100 }
+      - { material: NAME_TAG, name: "&fEtiquette", amount: 1, buy: 200, sell: 60 }
+      - { material: ENDER_CHEST, name: "&5Coffre de l'Ender", amount: 1, buy: 1200, sell: 400 }
+      - { material: ELYTRA, name: "&dElytra", amount: 1, buy: 2500, sell: 800 }
