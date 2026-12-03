@@ -6,10 +6,12 @@ import com.nthcore.core.Text;
 import org.bukkit.Material;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Prix et catalogue de la boutique, entierement issus de shop.yml.
@@ -18,15 +20,52 @@ import java.util.Map;
 public final class PriceService implements com.nthcore.core.ShopBridge {
 
     private final NTHCore plugin;
+    /** Prix de repli par mot-cle du nom de l'objet, en dollars. */
+    private static final List<Tier> TIERS = List.of(
+            new Tier("NETHERITE_SCRAP", 20D),
+            new Tier("NETHERITE", 50D),
+            new Tier("ANCIENT_DEBRIS", 30D),
+            new Tier("NETHER_STAR", 30D),
+            new Tier("ELYTRA", 25D),
+            new Tier("TOTEM_OF_UNDYING", 25D),
+            new Tier("ENCHANTED_GOLDEN_APPLE", 15D),
+            new Tier("DIAMOND", 12D),
+            new Tier("EMERALD", 10D),
+            new Tier("ENCHANTED_BOOK", 10D),
+            new Tier("SHULKER", 6D),
+            // Sous-produits d'un lingot : jamais assez chers pour etre rentables.
+            new Tier("NUGGET", 0.10D),
+            new Tier("IRON_BARS", 0.10D),
+            new Tier("GOLDEN_CARROT", 0.50D),
+            new Tier("GOLDEN_APPLE", 1D),
+            new Tier("GOLD", 7D),
+            new Tier("IRON", 4D),
+            new Tier("LAPIS", 1.2D),
+            new Tier("COPPER", 1D),
+            new Tier("AMETHYST", 0.9D),
+            new Tier("QUARTZ", 0.9D),
+            new Tier("REDSTONE", 0.7D),
+            new Tier("COAL", 0.6D));
+
+    /** Blocs techniques jamais revendables. */
+    private static final Set<Material> FALLBACK_BLOCKED = EnumSet.of(
+            Material.AIR, Material.CAVE_AIR, Material.VOID_AIR, Material.BEDROCK, Material.BARRIER,
+            Material.LIGHT, Material.STRUCTURE_BLOCK, Material.STRUCTURE_VOID, Material.JIGSAW,
+            Material.COMMAND_BLOCK, Material.CHAIN_COMMAND_BLOCK, Material.REPEATING_COMMAND_BLOCK,
+            Material.COMMAND_BLOCK_MINECART, Material.DEBUG_STICK, Material.KNOWLEDGE_BOOK);
+
     private final Map<String, ShopCategory> categories = new LinkedHashMap<>();
     private final Map<Material, ShopItem> byMaterial = new LinkedHashMap<>();
     private final Map<Material, ShopItem> bestSell = new LinkedHashMap<>();
+    private final Map<Material, Long> fallbackCache = new LinkedHashMap<>();
 
     private double buyTaxPercent;
     private double sellTaxPercent;
     private long confirmThreshold;
     private int maxQuantity;
     private boolean ordersPriority;
+    private boolean sellAnyItem;
+    private long fallbackBase;
 
     public PriceService(NTHCore plugin) {
         this.plugin = plugin;
@@ -37,6 +76,7 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
         categories.clear();
         byMaterial.clear();
         bestSell.clear();
+        fallbackCache.clear();
 
         Conf conf = plugin.cfg().shop();
         buyTaxPercent = Math.max(0D, conf.dec("settings.buy-tax-percent", 0D));
@@ -44,6 +84,8 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
         confirmThreshold = conf.money("settings.confirm-threshold", "2000");
         maxQuantity = Math.max(1, conf.integer("settings.max-quantity", 2304));
         ordersPriority = conf.bool("settings.orders-priority", true);
+        sellAnyItem = conf.bool("settings.sell-any-item", true);
+        fallbackBase = Math.max(0L, conf.money("settings.fallback-sell-price", "0.05"));
 
         int fallbackSlot = 10;
         for (String id : conf.keys("categories")) {
@@ -74,6 +116,9 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
         }
         plugin.getLogger().info("Boutique chargee : " + categories.size() + " categories, "
                 + byMaterial.size() + " objets.");
+        plugin.getLogger().info("Revente : " + (sellAnyItem
+                ? "tous les objets acceptes (minimum " + Text.money(fallbackBase) + " par objet)"
+                : "seulement les objets du catalogue"));
     }
 
     private ShopItem readItem(String category, Map<?, ?> raw) {
@@ -192,7 +237,7 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
 
     @Override
     public boolean isSellable(Material material) {
-        return sellUnit(material) > 0;
+        return sellValue(material, 1) > 0;
     }
 
     @Override
@@ -216,8 +261,14 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
      * profitable par effet d'arrondi.
      */
     public long sellValue(Material material, int amount) {
+        if (material == null || amount <= 0) {
+            return 0L;
+        }
         ShopItem item = bestSell.get(material);
-        if (item == null || item.sell() <= 0 || amount <= 0) {
+        if (item == null) {
+            return fallbackPrice(material) * amount;
+        }
+        if (item.sell() <= 0) {
             return 0L;
         }
         int bundle = Math.max(1, item.amount());
@@ -227,6 +278,35 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
             value += (long) item.sell() * rest / bundle;
         }
         return value;
+    }
+
+    /** Prix unitaire de repli pour un objet absent du catalogue (0 si refuse). */
+    public long fallbackPrice(Material material) {
+        if (!sellAnyItem || material == null || !material.isItem()
+                || FALLBACK_BLOCKED.contains(material)) {
+            return 0L;
+        }
+        return fallbackCache.computeIfAbsent(material, this::computeFallback);
+    }
+
+    private long computeFallback(Material material) {
+        long unit = fallbackBase;
+        String name = material.name();
+        for (Tier tier : TIERS) {
+            if (name.contains(tier.keyword())) {
+                unit = Math.max(unit, Math.round(tier.dollars() * 100D));
+                break;
+            }
+        }
+        // Jamais plus de 60 % du prix d'achat boutique : aucun achat-revente rentable.
+        ShopItem listed = byMaterial.get(material);
+        if (listed != null && listed.buyUnit() > 0) {
+            unit = Math.min(unit, Math.max(1L, listed.buyUnit() * 3L / 5L));
+        }
+        return Math.max(0L, unit);
+    }
+
+    private record Tier(String keyword, double dollars) {
     }
 
     // --------------------------------------------------------------- options

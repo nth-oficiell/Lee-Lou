@@ -53,6 +53,7 @@ public final class SellGui extends Gui {
         }
         set(45, Items.of(Material.HOPPER, "&a&lDepot",
                 List.of("&7Depose ici les objets a vendre.",
+                        "&7Tous les objets sont repris.",
                         "&7Maj + clic : depose la pile d'un coup.",
                         "&7Garde clique : glisse ton inventaire.",
                         "",

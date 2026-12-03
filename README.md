@@ -117,6 +117,8 @@ Blocs, Minéraux, Agriculture, Nourriture, Butin de mobs, Nether, End, **PvP**, 
 
 ### `/sell`, `/sell all`, `/sell hand`
 
+**Tout est vendable** : les objets du catalogue gardent leur prix, les autres reçoivent un prix de repli (`settings.sell-any-item`, `settings.fallback-sell-price`) calculé selon le matériau — diamant, émeraude, netherite, or, fer, redstone, etc. — et toujours inférieur à 60 % de leur prix d'achat boutique, donc aucun achat-revente rentable. Seuls les blocs techniques (bedrock, barrière, command block…) restent refusés.
+
 Le joueur dépose ses objets dans les 45 slots du menu, soit un par un, soit **Maj + clic depuis son inventaire**, soit avec le bouton **« Tout déposer »** qui range d'un coup tout ce qui est vendable. **La fermeture de l'inventaire vend automatiquement tout le contenu**, confirmé ou non : aucun objet n'est perdu. Les objets non vendables sont rendus, les commandes `/orders` plus avantageuses sont remplies en priorité, puis le reste part à la boutique. Traitement idempotent (pas de double vente).
 
 ### `/orders`

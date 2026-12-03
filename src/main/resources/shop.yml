@@ -13,6 +13,13 @@ settings:
   confirm-threshold: 2000
   # Quantite maximale achetable en une fois.
   max-quantity: 2304
+  # Revendre TOUS les objets, meme ceux absents du catalogue.
+  # Les blocs techniques (bedrock, barriere, command block...) restent refuses.
+  sell-any-item: true
+  # Prix de repli par objet sans prix dans le catalogue (en dollars).
+  # Les objets precieux (diamant, netherite, fer...) ont un prix plus eleve
+  # calcule automatiquement, toujours inferieur a 60 % de leur prix d'achat.
+  fallback-sell-price: 0.05
   # Autorise /sell a proposer les commandes /orders plus avantageuses.
   orders-priority: true
 
