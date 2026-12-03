@@ -16,8 +16,6 @@ general:
   reloaded: "&aNTHCore recharge en &f{time} ms&a."
   reload-failed: "&cLe rechargement a echoue. Consulte la console."
   world-not-found: "&cMonde introuvable."
-  homes:
-    world-not-found: "&cLe monde de ce home n'est pas charge."
   invalid-number: "&cNombre invalide."
   invalid-amount: "&cMontant invalide."
   no-space: "&cTon inventaire est plein."
@@ -211,6 +209,7 @@ auth:
 
 homes:
   set: "&aHome &f{name} &acree."
+  world-not-found: "&cLe monde de ce home n'est pas charge."
   deleted: "&aHome &f{name} &asupprime."
   limit: "&cTu as atteint la limite de &f{limit} &chomes."
   not-found: "&cHome &f{name} &cintrouvable."
