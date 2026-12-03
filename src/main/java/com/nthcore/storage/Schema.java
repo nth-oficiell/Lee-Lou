@@ -134,7 +134,26 @@ public final class Schema {
                         + "uuid " + uid + " NOT NULL,"
                         + "skey " + txt + " NOT NULL,"
                         + "svalue " + txt + ","
-                        + "PRIMARY KEY (uuid, skey))"
+                        + "PRIMARY KEY (uuid, skey))",
+                "CREATE TABLE IF NOT EXISTS reports ("
+                        + "id " + id + ","
+                        + "reporter " + uid + " NOT NULL,"
+                        + "reporter_name " + txt + ","
+                        + "target " + uid + " NOT NULL,"
+                        + "target_name " + txt + ","
+                        + "reason " + txt + " NOT NULL,"
+                        + "created BIGINT NOT NULL,"
+                        + "status " + txt + " NOT NULL DEFAULT 'OPEN',"
+                        + "handled_by " + txt + ","
+                        + "handled_at BIGINT)",
+                "CREATE TABLE IF NOT EXISTS ignores ("
+                        + "uuid " + uid + " NOT NULL,"
+                        + "target " + uid + " NOT NULL,"
+                        + "PRIMARY KEY (uuid, target))",
+                "CREATE TABLE IF NOT EXISTS prefixes ("
+                        + "uuid " + uid + " PRIMARY KEY,"
+                        + "prefix " + txt + " NOT NULL,"
+                        + "updated BIGINT NOT NULL)"
         );
 
         index("idx_orders_material", "CREATE INDEX {IF} idx_orders_material ON orders (material)");
@@ -145,6 +164,8 @@ public final class Schema {
         index("idx_bank_uuid", "CREATE INDEX {IF} idx_bank_uuid ON bank_history (uuid)");
         index("idx_accounts_balance", "CREATE INDEX {IF} idx_accounts_balance ON accounts (balance)");
         index("idx_calendar_uuid", "CREATE INDEX {IF} idx_calendar_uuid ON calendar (uuid)");
+        index("idx_reports_status", "CREATE INDEX {IF} idx_reports_status ON reports (status, created)");
+        index("idx_ignores_uuid", "CREATE INDEX {IF} idx_ignores_uuid ON ignores (uuid)");
     }
 
     private void index(String name, String sql) {

@@ -14,7 +14,7 @@ NTHCore regroupe l'économie, la boutique, la vente, le marché de commandes, l'
 
 1. Installe **Paper 26.2** et **Java 25**.
 2. Copie `NTHCore-1.0.0.jar` dans le dossier `plugins/` du serveur.
-3. Démarre le serveur une première fois : les 10 fichiers de configuration sont générés dans `plugins/NTHCore/`.
+3. Démarre le serveur une première fois : les 12 fichiers de configuration sont générés dans `plugins/NTHCore/`.
 4. Configure `config.yml`, `shop.yml`, etc., puis `/nthcore reload`.
 5. Donne les permissions adaptées à tes grades (voir `permissions.yml` et la section 8).
 
@@ -73,6 +73,12 @@ com.nthcore
 ├── profile/                  profil, stats, classements, paramètres, titres, nick
 ├── kits/                     kits configurables
 ├── staff/                    /invsee, /ecsee et /vanish
+├── staffmode/                mode staff sécurisé (vol, vanish, lecture seule)
+├── social/                   /report, /reports, /ignore, /msg, /reply
+├── ranks/                    préfixes, tab list et scoreboard sans LuckPerms
+├── crates/                   caisses, clés et récompenses pondérées
+├── anticheat/                détections heuristiques et /sus
+├── bedwars/                  mini-jeu BedWars complet (une arène)
 ├── duel/                     duels consentis avec arène et restauration
 ├── schematics/               /schem (Sponge v2/v3, collage par lots)
 └── menu/                     menu central /menu
@@ -230,8 +236,10 @@ Exemples : `nthcore.admin`, `nthcore.reload`, `nthcore.shop.use`, `nthcore.sell.
 
 | Fichier | Contenu |
 |---|---|
-| `config.yml` | Base de données, performance, `orders`, `ah`, `duel`, `schematics`, `auth`, `moderation`, `profile`, `menu` |
-| `messages.yml` | Tous les textes français (318 clés), préfixe et placeholders |
+| `config.yml` | Base de données, performance, `orders`, `ah`, `duel`, `schematics`, `tab`, `scoreboard`, `anticheat`, `auth`, `moderation`, `profile`, `menu` |
+| `crates.yml` | Caisses, clés, icônes, poids et récompenses |
+| `bedwars.yml` | Arène BedWars, lobby, spectateurs, équipes, lits et générateurs |
+| `messages.yml` | Tous les textes français (400+ clés), préfixe et placeholders |
 | `economy.yml` | Solde initial, taxes `/pay`, banque, courbe d'XP, bonus de série |
 | `shop.yml` | Catégories, objets, prix d'achat/vente, seuils et taxes |
 | `rewards.yml` | Récompense quotidienne et menu des récompenses |
@@ -253,22 +261,98 @@ Tout est rechargeable avec `/nthcore reload` (les interfaces ouvertes sont ferm�
 - Fermeture du menu de vente = vente automatique, jamais de perte d'objets ; erreurs SQL gérées et journalisées.
 - Toutes les requêtes SQL sont préparées ; un seul écrivain protégé par verrou (SQLite) ; index sur les colonnes de recherche.
 - BCrypt pour les mots de passe, IP masquées, journal staff séparé.
-- Aucune commande factice : les 57 commandes déclarées sont enregistrées par un module.
+- Aucune commande factice : les 71 commandes déclarées sont enregistrées par un module.
 
 ---
 
 ## 13. Tests effectués
 
 - `mvn clean package` : compilation Java 25 et JAR de 13 Mo (drivers + BCrypt inclus).
-- Démarrage réel sur **Paper 26.2 build 135** avec le JAR final : 16 modules activés, base SQLite créée (16 tables), 10 fichiers YAML générés, dossier `schematics/` créé, `/nthcore reload` en moins de 100 ms, commandes exécutées en console, arrêt propre, aucune exception.
-- Vérification statique : toutes les clés de messages utilisées sont présentes, matériaux YAML validés contre les matériaux de l'API 26.2, 57 commandes déclarées toutes enregistrées.
+- Démarrage réel sur **Paper 26.2 build 135** avec le JAR final : 22 modules activés, base SQLite créée (19 tables + `sqlite_sequence`), `config.yml`/`messages.yml`/`homes.yml` chargés, `crates.yml` et `bedwars.yml` générés, `/nthcore reload` en 62 ms, commandes exécutées en console, arrêt propre, aucune exception.
+- Vérification statique : toutes les clés de messages utilisées sont présentes, aucun doublon de clé YAML, matériaux validés contre l'API 26.2, 71 commandes déclarées toutes enregistrées.
 - Schématiques : lecture d'une fixture Sponge v2 générée indépendamment (dimensions, palette, varints), lecture d'une fixture v3, aller-retour écriture/lecture v2 validé sans serveur.
+- Commandes testées en console : `/reports`, `/crate list`, `/ac info`, `/bw info`, `/nthcore modules`, `/nthcore reload`, plus les commandes joueur qui répondent correctement « réservée aux joueurs ».
 
-**Non testé en conditions réelles** : les parcours GUI complets (clics, dépôts, achats), le collage/sauvegarde `/schem` en jeu, les duels et vanish avec un vrai client, ainsi que MySQL n'ont pas été exercés faute de client Minecraft et de serveur MySQL dans l'environnement de build. Un test en jeu reste recommandé avant ouverture au public, en particulier pour `/sell` (vente à la fermeture), `/invsee` en mode édition, `/duel` et `/schem paste`.
+**Non testé en conditions réelles** : les parcours GUI complets (clics, dépôts, achats), le collage/sauvegarde `/schem` en jeu, les duels, le vanish, le staff mode, l'anti-triche et une partie BedWars avec un vrai client, ainsi que MySQL n'ont pas été exercés faute de client Minecraft et de serveur MySQL dans l'environnement de build. Un test en jeu reste recommandé avant ouverture au public, en particulier pour `/sell`, `/invsee`, `/duel`, `/schem paste`, `/crate`, `/bw` et `/sus`.
 
 ---
 
-## 14. Limites connues
+## 14. Signalements, messages privés, préfixes et caisses
+
+| Commande | Description |
+|---|---|
+| `/report <joueur> <raison>` | Signale un joueur ; notification immédiate au staff, cooldown de 60 s |
+| `/reports [list\|close <id>\|open <id>]` | File des signalements ouverts, traitement staff |
+| `/ignore <joueur\|list>` | Ignore les messages d'un joueur (persistant, filtre aussi le chat) |
+| `/msg <joueur> <message>` | Message privé, alias `/mp`, `/tell`, `/w` |
+| `/reply <message>` | Répond au dernier message privé, alias `/r` |
+| `/tpahere <joueur>` | Demande à un joueur de venir à toi (même logique que `/tpa`) |
+| `/crate [keys\|list]` | Menu des caisses et clés possédées |
+| `/crate give <joueur> <caisse> [n]` | Donne des clés (admin) |
+| `/prefix [joueur] [texte\|reset]` | Préfixe de chat persistant, sans LuckPerms |
+| `/tab` / `/scoreboard` | Active ou désactive la tab list et le sidebar personnels |
+
+- Les signalements sont stockés dans la table `reports` (reporter, cible, raison, statut, staff, date).
+- Les ignorés sont stockés dans `ignores` et mis en cache mémoire pour ne pas interroger SQL à chaque message.
+- Les préfixes sont stockés dans `prefixes`, appliqués au chat, aux noms de la tab list et au sidebar ; couleur `&` autorisée, 24 caractères visibles maximum. Le format de chat reste `préfixe pseudo » message`.
+- `crates.yml` définit trois caisses d'exemple (`vote`, `rare`, `event`) avec matériau de clé, icône, poids et récompenses. Une clé est consommée avant le tirage ; fermer l'animation ne fait jamais perdre la récompense, et une récompense non distribuée est remise à la prochaine connexion.
+
+---
+
+## 15. Staff mode et anti-triche
+
+### `/staffmode` (alias `/sm`)
+
+Réservé au staff (`nthcore.staffmode`). Active le vol, la vision nocturne, le vanish et un inventaire de travail sécurisé. Pendant le mode staff :
+
+- `/give`, `/item`, `/i`, `/exp`, `/xp`, `/enchant`, `/enchanting` et `/gamemode creative|1` sur soi sont bloqués ;
+- `/invsee` et `/ecsee` restent en **lecture seule**, impossible de prendre les objets d'un joueur ;
+- la sortie du mode restaure le gamemode, le vol et la visibilité précédents.
+
+### Anti-triche et `/sus`
+
+`/ac` permet de basculer les alertes, voir l'état et recharger la configuration. Les détections sont **heuristiques** (pas packet-level) : Fly, Speed, Reach, KillAura, AutoClicker, FastBreak, Nuker, Scaffold et NoFall. Fly et Speed peuvent replacer le joueur au sol (`anticheat.setback`) ; les autres alertent sans sanction automatique. Les alertes vont aux joueurs avec `nthcore.ac.alerts`, avec un délai anti-spam par type.
+
+`/sus <joueur>` (permission `nthcore.sus`) ouvre une fiche complète : ping, CPS, portée moyenne, violations par type, **totems pop**, blocs posés/cassés, kills/morts, vie, faim et mode de jeu, avec téléportation vers le joueur. Les mesures sont par session et remises à zéro à la déconnexion.
+
+Un anti-triche maison ne peut pas garantir l'arrêt de tous les cheats, en particulier les cheats packet-level ou les bypasss spécifiques : il sert de première barrière et d'aide à la décision staff, pas de remplacement d'un anti-cheat dédié.
+
+---
+
+## 16. BedWars
+
+`/bw` (alias `/bedwars`) lance un mini-jeu BedWars complet sur **une arène configurable** : lobby, compte à rebours automatique, quatre équipes équilibrées, lits, générateurs fer/or/diamant/émeraude, boutique en ressources, respawn, élimination, spectateurs, victoire et **réinitialisation automatique des blocs modifiés**.
+
+### Configuration de l'arène (une fois)
+
+| Commande | Effet |
+|---|---|
+| `/bw setlobby` | Point d'attente |
+| `/bw setspectator` | Point des spectateurs |
+| `/bw pos1` / `/bw pos2` | Coins de la zone de jeu |
+| `/bw teamspawn <RED\|BLUE\|GREEN\|YELLOW>` | Spawn de l'équipe |
+| `/bw teambed <RED\|BLUE\|GREEN\|YELLOW>` | Lit de l'équipe (vise le lit) |
+| `/bw gen <RED\|...\|diamond\|emerald> <iron\|gold\|diamond\|emerald>` | Générateur |
+| `/bw save` | Sauvegarde dans `bedwars.yml` |
+| `/bw info` | Liste les éléments manquants |
+
+Puis `/bw join`, `/bw leave`, `/bw shop`, `/bw start` et `/bw stop`. La partie démarre automatiquement dès `min-players` joueurs (2 par défaut) après le compte à rebours (30 s).
+
+### Mécaniques
+
+- **Équipes** : quatre couleurs, attribution automatique équilibrée (2 joueurs par équipe au maximum pour 8 joueurs).
+- **Kit** : armure en cuir colorée et épée en bois au départ ; l'inventaire d'avant-partie est mis de côté et restauré à la sortie ou à la fin.
+- **Générateurs** : fer et or dans chaque base, diamant et émeraude aux générateurs centraux, avec plafond d'objets au sol.
+- **Boutique** : six catégories (blocs, armes, armures, outils, nourriture, spéciaux), paiement en fer/or/diamant/émeraude prélevé dans l'inventaire, vérification de la place avant achat.
+- **Lits** : impossible de casser son propre lit ; un ennemi qui le détruit supprime le respawn de l'équipe ; les lits sont restaurés en fin de partie.
+- **Mort** : respawn après 5 s si le lit est intact, sinon élimination en spectateur ; mort dans le vide gérée ; dernière équipe debout gagnante.
+- **Reset** : chaque bloc posé, cassé ou détruit par explosion dans l'arène est mémorisé puis restauré à la fin ; constructions et casses hors zone refusées.
+
+Limites assumées : une seule arène, pas d'améliorations d'équipe ni de pièges, pas de statistiques BedWars persistantes, et l'arène doit être construite et configurée une fois avant la première partie. Les instantanés d'inventaire sont en mémoire : un crash serveur pendant une partie peut empêcher leur restauration (les parties normales et les arrêts propres restaurent tout).
+
+---
+
+## 17. Limites connues
 
 - L'authentification crack ne remplace pas une authentification Mojang : un mot de passe partagé reste partagé.
 - Le freeze est un état mémoire : il est perdu au redémarrage (les sanctions, elles, sont persistantes).
@@ -277,3 +361,7 @@ Tout est rechargeable avec `/nthcore reload` (les interfaces ouvertes sont ferm�
 - Le vanish est un état mémoire : il n'est pas conservé après un redémarrage.
 - Les schématiques WorldEdit v2 et v3 sont lues ; l'écriture se fait en v2. Les blocs inconnus d'une version plus récente sont ignorés au collage.
 - Un duel interrompu par un crash serveur ne peut pas restaurer les instantanés (ils sont en mémoire) ; les inventaires ne sont toutefois jamais vidés au départ, donc aucun objet n'est perdu.
+- BedWars vide l'inventaire au démarrage de la partie : un crash serveur pendant la partie peut empêcher la restauration des inventaires d'avant-partie. Un arrêt propre, une fin de partie ou un `/bw leave` restaure tout.
+- L'anti-triche est heuristique et par session : il ne détecte pas tous les cheats packet-level et ses statistiques `/sus` repartent à zéro à la déconnexion.
+- Le mode staff et le vanish sont des états mémoire, non persistés après un redémarrage.
+- Les signalements et les ignorés sont persistants (SQL) ; les récompenses de caisse en attente d'un joueur hors ligne sont en mémoire et peuvent être perdues si le serveur redémarre avant sa reconnexion.

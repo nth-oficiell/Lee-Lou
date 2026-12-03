@@ -1,0 +1,93 @@
+# ============================================================
+#  NTHCore - caisses et cles
+#  Une caisse = une cle (TRIPWIRE_HOOK par defaut) + des
+#  recompenses ponderees. Plus le poids est eleve, plus la
+#  recompense est frequente.
+# ============================================================
+
+# Materiau utilise pour fabriquer les cles.
+key-material: TRIPWIRE_HOOK
+
+crates:
+  vote:
+    name: "&b&lCaisse Vote"
+    icon: CHEST
+    key-name: "&b&lClé Vote"
+    # Bloc optionnel : clic droit dessus pour ouvrir la caisse.
+    # Laisse vide pour ne pas interferer avec les coffres normaux.
+    block: ""
+    rewards:
+      - material: DIAMOND
+        amount: 8
+        weight: 30
+        name: "&b8 diamants"
+      - material: GOLD_INGOT
+        amount: 32
+        weight: 50
+        name: "&e32 lingots d'or"
+      - material: NETHERITE_INGOT
+        amount: 1
+        weight: 5
+        name: "&81 lingot de netherite"
+      - material: EXPERIENCE_BOTTLE
+        amount: 16
+        weight: 15
+        name: "&a16 fioles d'XP"
+
+  rare:
+    name: "&d&lCaisse Rare"
+    icon: ENDER_CHEST
+    key-name: "&d&lClé Rare"
+    block: ""
+    rewards:
+      - material: TOTEM_OF_UNDYING
+        amount: 1
+        weight: 10
+        name: "&6Totem d'immortalite"
+      - material: ELYTRA
+        amount: 1
+        weight: 4
+        name: "&5Elytra"
+      - material: ENCHANTED_GOLDEN_APPLE
+        amount: 2
+        weight: 20
+        name: "&62 pommes d'or enchantees"
+      - material: NETHERITE_INGOT
+        amount: 3
+        weight: 16
+        name: "&83 lingots de netherite"
+      - material: ENDER_PEARL
+        amount: 16
+        weight: 50
+        name: "&d16 perles de l'Ender"
+
+  event:
+    name: "&6&lCaisse Event"
+    icon: BEACON
+    key-name: "&6&lClé Event"
+    block: ""
+    rewards:
+      - material: NETHERITE_SWORD
+        amount: 1
+        weight: 8
+        name: "&8Epee en netherite"
+      - material: ELYTRA
+        amount: 1
+        weight: 5
+        name: "&5Elytra"
+      - material: ENCHANTED_GOLDEN_APPLE
+        amount: 8
+        weight: 15
+        name: "&68 pommes d'or enchantees"
+      - material: NETHERITE_BLOCK
+        amount: 2
+        weight: 7
+        name: "&82 blocs de netherite"
+      - material: DIAMOND_BLOCK
+        amount: 16
+        weight: 25
+        name: "&b16 blocs de diamant"
+      - material: TOTEM_OF_UNDYING
+        amount: 3
+        weight: 5
+        name: "&63 totems"

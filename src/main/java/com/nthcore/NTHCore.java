@@ -1,6 +1,8 @@
 package com.nthcore;
 
+import com.nthcore.anticheat.AntiCheatModule;
 import com.nthcore.auction.AuctionModule;
+import com.nthcore.bedwars.BedWarsModule;
 import com.nthcore.auth.AuthModule;
 import com.nthcore.core.ChatInput;
 import com.nthcore.core.Configs;
@@ -8,6 +10,7 @@ import com.nthcore.core.Msg;
 import com.nthcore.core.ModuleManager;
 import com.nthcore.core.Prefs;
 import com.nthcore.command.NTHCoreCommand;
+import com.nthcore.crates.CratesModule;
 import com.nthcore.duel.DuelModule;
 import com.nthcore.economy.Accounts;
 import com.nthcore.economy.Economy;
@@ -19,11 +22,14 @@ import com.nthcore.menu.MenuModule;
 import com.nthcore.moderation.ModerationModule;
 import com.nthcore.orders.OrdersModule;
 import com.nthcore.profile.ProfileModule;
+import com.nthcore.ranks.RanksModule;
 import com.nthcore.quests.QuestsModule;
 import com.nthcore.rewards.RewardsModule;
 import com.nthcore.schematics.SchematicsModule;
 import com.nthcore.sell.SellModule;
 import com.nthcore.shop.ShopModule;
+import com.nthcore.social.SocialModule;
+import com.nthcore.staffmode.StaffModeModule;
 import com.nthcore.staff.StaffModule;
 import com.nthcore.storage.AccountsDao;
 import com.nthcore.storage.AuthDao;
@@ -135,6 +141,12 @@ public final class NTHCore extends JavaPlugin {
         modules.register(new MenuModule(this));
         modules.register(new DuelModule(this));
         modules.register(new SchematicsModule(this));
+        modules.register(new SocialModule(this));
+        modules.register(new CratesModule(this));
+        modules.register(new RanksModule(this));
+        modules.register(new StaffModeModule(this));
+        modules.register(new AntiCheatModule(this));
+        modules.register(new BedWarsModule(this));
     }
 
     @Override

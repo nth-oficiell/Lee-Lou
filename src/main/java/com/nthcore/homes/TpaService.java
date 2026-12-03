@@ -19,7 +19,7 @@ public final class TpaService {
     private final Map<UUID, List<Request>> requests = new HashMap<>();
     private final Map<UUID, Long> cooldowns = new HashMap<>();
 
-    private record Request(UUID from, UUID to, long expiresAt) {
+    private record Request(UUID from, UUID to, long expiresAt, boolean here) {
     }
 
     public TpaService(NTHCore plugin, Teleports teleports) {
@@ -28,6 +28,15 @@ public final class TpaService {
     }
 
     public boolean send(Player from, Player to) {
+        return request(from, to, false);
+    }
+
+    /** Demande au joueur cible de venir a la position de l'emetteur. */
+    public boolean sendHere(Player from, Player to) {
+        return request(from, to, true);
+    }
+
+    private boolean request(Player from, Player to, boolean here) {
         if (from.getUniqueId().equals(to.getUniqueId())) {
             plugin.msg().send(from, "homes.tpa.self");
             return false;
@@ -48,10 +57,15 @@ public final class TpaService {
         }
         pending.removeIf(request -> request.from().equals(from.getUniqueId()));
         long timeout = Math.max(1, plugin.cfg().homes().integer("tpa.timeout", 60)) * 1000L;
-        pending.add(new Request(from.getUniqueId(), to.getUniqueId(), now + timeout));
+        pending.add(new Request(from.getUniqueId(), to.getUniqueId(), now + timeout, here));
         cooldowns.put(from.getUniqueId(), now + cooldownMs);
-        plugin.msg().send(from, "homes.tpa.sent", "player", to.getName());
-        plugin.msg().send(to, "homes.tpa.received", "player", from.getName());
+        if (here) {
+            plugin.msg().send(from, "homes.tpahere.sent", "player", to.getName());
+            plugin.msg().send(to, "homes.tpahere.received", "player", from.getName());
+        } else {
+            plugin.msg().send(from, "homes.tpa.sent", "player", to.getName());
+            plugin.msg().send(to, "homes.tpa.received", "player", from.getName());
+        }
         Fx.click(to);
         return true;
     }
@@ -67,6 +81,13 @@ public final class TpaService {
         if (requester == null) {
             plugin.msg().send(target, "general.target-offline");
             return false;
+        }
+        if (request.here()) {
+            plugin.msg().send(target, "homes.tpahere.accepted");
+            plugin.msg().send(requester, "homes.tpahere.accept-target", "player", target.getName());
+            Fx.success(target);
+            teleports.teleportNow(target, requester.getLocation(), "homes.teleported", "name", requester.getName());
+            return true;
         }
         plugin.msg().send(target, "homes.tpa.accepted");
         plugin.msg().send(requester, "homes.tpa.sent-accept", "player", target.getName());

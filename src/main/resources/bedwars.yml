@@ -1,0 +1,153 @@
+# ============================================================
+#  NTHCore - BedWars
+#  Une arene configurable, entierement geree automatiquement.
+#  Configure-la avec /bw setup puis /bw save.
+# ============================================================
+
+# Joueurs minimum pour lancer le compte a rebours.
+min-players: 2
+# Joueurs maximum dans une partie (4 equipes de 2).
+max-players: 8
+# Compte a rebours du lobby (secondes).
+countdown: 30
+# Delai de reapparition apres une mort, lit encore intact (secondes).
+respawn-seconds: 5
+
+arena:
+  # /bw setlobby
+  lobby:
+    world: ""
+    x: 0.0
+    y: 64.0
+    z: 0.0
+    yaw: 0.0
+    pitch: 0.0
+  # /bw setspectator
+  spectator:
+    world: ""
+    x: 0.0
+    y: 64.0
+    z: 0.0
+    yaw: 0.0
+    pitch: 0.0
+  # /bw pos1 et /bw pos2 (coins de la zone de jeu)
+  pos1:
+    x: 0
+    y: 0
+    z: 0
+  pos2:
+    x: 0
+    y: 0
+    z: 0
+
+teams:
+  RED:
+    name: "&cRouge"
+    spawn:
+      world: ""
+      x: 0.0
+      y: 64.0
+      z: 0.0
+      yaw: 0.0
+      pitch: 0.0
+    bed:
+      x: 0
+      y: 0
+      z: 0
+  BLUE:
+    name: "&9Bleu"
+    spawn:
+      world: ""
+      x: 0.0
+      y: 64.0
+      z: 0.0
+      yaw: 0.0
+      pitch: 0.0
+    bed:
+      x: 0
+      y: 0
+      z: 0
+  GREEN:
+    name: "&aVert"
+    spawn:
+      world: ""
+      x: 0.0
+      y: 64.0
+      z: 0.0
+      yaw: 0.0
+      pitch: 0.0
+    bed:
+      x: 0
+      y: 0
+      z: 0
+  YELLOW:
+    name: "&eJaune"
+    spawn:
+      world: ""
+      x: 0.0
+      y: 64.0
+      z: 0.0
+      yaw: 0.0
+      pitch: 0.0
+    bed:
+      x: 0
+      y: 0
+      z: 0
+
+generators:
+  # /bw gen RED iron  et  /bw gen RED gold
+  RED:
+    iron:
+      world: ""
+      x: 0.0
+      y: 64.0
+      z: 0.0
+    gold:
+      world: ""
+      x: 0.0
+      y: 64.0
+      z: 0.0
+  BLUE:
+    iron:
+      world: ""
+      x: 0.0
+      y: 64.0
+      z: 0.0
+    gold:
+      world: ""
+      x: 0.0
+      y: 64.0
+      z: 0.0
+  GREEN:
+    iron:
+      world: ""
+      x: 0.0
+      y: 64.0
+      z: 0.0
+    gold:
+      world: ""
+      x: 0.0
+      y: 64.0
+      z: 0.0
+  YELLOW:
+    iron:
+      world: ""
+      x: 0.0
+      y: 64.0
+      z: 0.0
+    gold:
+      world: ""
+      x: 0.0
+      y: 64.0
+      z: 0.0
+  # /bw gen diamond diamond  et  /bw gen emerald emerald
+  diamond:
+    world: ""
+    x: 0.0
+    y: 64.0
+    z: 0.0
+  emerald:
+    world: ""
+    x: 0.0
+    y: 64.0
+    z: 0.0

@@ -17,7 +17,7 @@ public final class HomesModule implements Module {
 
     private static final List<String> COMMANDS = List.of(
             "home", "sethome", "delhome", "homes", "spawn", "setspawn",
-            "tpa", "tpaccept", "tpdeny", "back", "rtp");
+            "tpa", "tpahere", "tpaccept", "tpdeny", "back", "rtp");
 
     private final NTHCore plugin;
     private HomesService homes;

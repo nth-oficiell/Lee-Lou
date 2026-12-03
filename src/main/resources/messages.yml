@@ -235,6 +235,11 @@ homes:
     expired: "&cLa demande a expire."
     self: "&cTu ne peux pas te teleporter a toi-meme."
     pending-limit: "&cTrop de demandes en attente."
+  tpahere:
+    sent: "&aDemande envoyée à &f{player}&a pour qu'il vienne à toi."
+    received: "&e{player} &7veut que tu te téléportes à lui. &a/tpaccept &7ou &c/tpdeny"
+    accepted: "&aDemande acceptée, téléportation..."
+    accept-target: "&e{player} &7a accepté, il arrive."
   back:
     none: "&cAucune position precedente."
     teleported: "&aRetour a ta position precedente."
@@ -420,3 +425,105 @@ schem:
     - "&f/schem pos1 &8/ &f/schem pos2 &8- &7définir une zone"
     - "&f/schem save <nom> &8- &7sauvegarder la zone"
     - "&f/schem delete <nom> &8- &7supprimer (&cadmin&7)"
+
+report:
+  sent: "&aSignalement transmis au staff. Merci."
+  self: "&cTu ne peux pas te signaler toi-même."
+  online-only: "&cLe joueur doit être en ligne pour être signalé."
+  reason-short: "&cDonne une raison d'au moins 3 caractères."
+  cooldown: "&cPatiente &f{time} &cavant de signaler à nouveau."
+  notify: "&c[Signalement] &f{player} &7signale &f{target} &8: &7{reason}"
+  list-header: "&8— &c&lSignalements ouverts &8—"
+  list-entry: "&e#{id} &f{player} &7→ &f{target} &8: &7{reason}"
+  list-empty: "&7Aucun signalement ouvert."
+  closed: "&aSignalement &f#{id} &atraité."
+  reopened: "&eSignalement &f#{id} &erouvert."
+  unknown: "&cSignalement introuvable."
+
+ignore:
+  added: "&7Tu ignores désormais les messages de &f{player}&7."
+  removed: "&aTu ne ignores plus &f{player}&a."
+  self: "&cImpossible de t'ignorer toi-même."
+  list-header: "&8— &7Joueurs ignorés &8—"
+  list-empty: "&7Tu n'ignores personne."
+  list-entry: "&7• &f{player}"
+
+msg:
+  sent: "&7[&bMoi &7→ &f{player}&7] &f{message}"
+  received: "&7[&f{player} &7→ &bMoi&7] &f{message}"
+  ignored: "&cCe joueur ignore tes messages."
+  no-reply: "&cPersonne à qui répondre."
+  self: "&cTu ne peux pas t'envoyer un message."
+  offline: "&cCe joueur n'est pas en ligne."
+
+crate:
+  no-key: "&cTu n'as pas la clé de cette caisse."
+  opened: "&eOuverture de &f{crate}&e..."
+  reward: "&aTu as gagné &f{reward}&a !"
+  given: "&a{amount} clé(s) &f{crate}&a donnée(s) à &f{player}&a."
+  unknown: "&cCaisse inconnue : &f{crate}&c."
+  disabled: "&cLes caisses sont désactivées."
+  keys-header: "&8— &b&lTes clés &8—"
+  keys-empty: "&7Tu n'as aucune clé."
+  keys-entry: "&7• &f{crate} &8: &e{count}"
+  list-header: "&8— &b&lCaisses &8—"
+  list-entry: "&7• &f{crate} &8: &7{amount} récompense(s)"
+  full: "&cTon inventaire est plein, la récompense a été jetée au sol."
+
+rankprefix:
+  current: "&7Ton préfixe : {prefix}"
+  set: "&aPréfixe défini : {prefix}"
+  reset: "&7Préfixe réinitialisé."
+  admin-set: "&aPréfixe de &f{player} &adéfini : {prefix}"
+  invalid: "&cPréfixe invalide."
+  too-long: "&cPréfixe trop long (24 caractères visibles maximum)."
+
+tab:
+  enabled: "&aTab list personnalisée activée."
+  disabled: "&7Tab list personnalisée désactivée."
+
+scoreboard:
+  enabled: "&aScoreboard activé."
+  disabled: "&7Scoreboard désactivé."
+
+staffmode:
+  enabled: "&aMode staff activé : vol, vanish et lecture seule sur les inventaires."
+  disabled: "&7Mode staff désactivé."
+  no-give: "&cImpossible en mode staff : donne des objets ou change de mode de jeu."
+
+ac:
+  enabled: "&aAlertes anti-triche activées."
+  disabled: "&7Alertes anti-triche désactivées."
+  info: "&7Anti-triche : &f{state}&7, &f{checks} &7vérifications, &f{flagged} &7joueur(s) signalé(s)."
+  reloaded: "&aAnti-triche rechargé."
+  no-permission: "&cTu n'as pas la permission."
+  unknown: "&cAction inconnue."
+
+sus:
+  title: "&8» &c&lVérification : &f{player}"
+  summary: "&c{sus} &f{player} &8» &7ping &f{ping}ms&7, CPS &f{cps}&7, portée &f{reach}&7, violations &f{violations}&7, totems &f{totems}&7, blocs &f{placed}&7/&f{broken}&7, K/D &f{kills}&7/&f{deaths}&7, vie &f{health}&7, faim &f{food}&7, mode &f{gamemode}"
+  no-data: "&7Aucune donnée pour ce joueur."
+
+bw:
+  joined: "&aTu as rejoint la partie BedWars."
+  left: "&7Tu as quitté la partie BedWars."
+  full: "&cLa partie est complète."
+  already: "&eTu es déjà dans la partie."
+  not-in-game: "&7Tu n'es pas dans une partie BedWars."
+  no-arena: "&cL'arène BedWars n'est pas configurée. Un admin doit la définir avec /bw setup."
+  countdown: "&eDébut de la partie dans &f{time}&e..."
+  started: "&a&lLa partie BedWars commence !"
+  team: "&aTu joues dans l'équipe &f{team}&a."
+  bed-broken: "&cLe lit de l'équipe &f{team} &ca été détruit !"
+  bed-protected: "&cTu ne peux pas détruire ton propre lit."
+  respawn: "&eTu réapparais dans &f{time}&e..."
+  eliminated: "&cTu es éliminé. Tu passes en spectateur."
+  win: "&a&lVictoire de l'équipe &f{team}&a !"
+  spectator: "&7Tu es spectateur. &f/bw leave &7pour quitter."
+  shop-title: "&8» &b&lBoutique BedWars"
+  not-enough: "&cRessources insuffisantes pour cet achat."
+  purchased: "&aAchat : &f{item}&a."
+  saved: "&aArène BedWars sauvegardée."
+  setup-incomplete: "&cConfiguration incomplète : utilise &f/bw info&c."
+  stopped: "&ePartie BedWars arrêtée par un administrateur."
+  admin-only: "&cCommande réservée aux administrateurs BedWars."

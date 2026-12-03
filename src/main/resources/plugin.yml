@@ -146,6 +146,55 @@ commands:
     description: Gere les schematiques du serveur.
     usage: /schem <list|paste|save|pos1|pos2|delete|help>
     aliases: [sech, schematic]
+  tpahere:
+    description: Demande a un joueur de venir a toi.
+    usage: /tpahere <joueur>
+  report:
+    description: Signale un joueur au staff.
+    usage: /report <joueur> <raison>
+  reports:
+    description: Liste et traite les signalements.
+    usage: /reports [list|close <id>|open <id>]
+  ignore:
+    description: Ignore les messages d'un joueur.
+    usage: /ignore <joueur|list>
+  msg:
+    description: Envoie un message prive.
+    usage: /msg <joueur> <message>
+    aliases: [mp, tell, w]
+  reply:
+    description: Repond au dernier message prive.
+    usage: /reply <message>
+    aliases: [r]
+  crate:
+    description: Ouvre le menu des caisses.
+    usage: /crate [keys|list|give <joueur> <caisse> [n]]
+    aliases: [caisses]
+  prefix:
+    description: Gere les prefixes de chat.
+    usage: /prefix [joueur] [texte|reset]
+  tab:
+    description: Active ou desactive la tab list personnalisee.
+    usage: /tab
+  scoreboard:
+    description: Active ou desactive le scoreboard.
+    usage: /scoreboard
+    aliases: [sb]
+  staffmode:
+    description: Active le mode staff securise.
+    usage: /staffmode
+    aliases: [sm]
+  ac:
+    description: Gere les alertes anti-triche.
+    usage: /ac [info|reload|test <joueur>]
+    aliases: [anticheat]
+  sus:
+    description: Verification complete d'un joueur.
+    usage: /sus <joueur>
+  bw:
+    description: Rejoint ou gere la partie BedWars.
+    usage: /bw <join|leave|shop|start|stop|info|setup|setlobby|setspectator|pos1|pos2|teamspawn|teambed|gen|save>
+    aliases: [bedwars]
   daily:
     description: Recompense quotidienne.
     usage: /daily
@@ -243,6 +292,15 @@ permissions:
       nthcore.schem.paste: true
       nthcore.schem.save: true
       nthcore.schem.admin: true
+      nthcore.report.notify: true
+      nthcore.reports: true
+      nthcore.crate.admin: true
+      nthcore.prefix.admin: true
+      nthcore.staffmode: true
+      nthcore.ac.alerts: true
+      nthcore.ac.admin: true
+      nthcore.sus: true
+      nthcore.bw.admin: true
   nthcore.reload:
     description: Recharge la configuration.
     default: op
@@ -374,6 +432,57 @@ permissions:
     default: op
   nthcore.schem.admin:
     description: Supprimer des schematiques.
+    default: op
+  nthcore.report:
+    description: Signaler un joueur.
+    default: true
+  nthcore.report.notify:
+    description: Recevoir les signalements.
+    default: op
+  nthcore.reports:
+    description: Traiter les signalements.
+    default: op
+  nthcore.ignore:
+    description: Ignorer des joueurs.
+    default: true
+  nthcore.msg:
+    description: Envoyer des messages prives.
+    default: true
+  nthcore.crate.use:
+    description: Ouvrir les caisses.
+    default: true
+  nthcore.crate.admin:
+    description: Donner des cles de caisse.
+    default: op
+  nthcore.prefix:
+    description: Choisir son prefixe.
+    default: true
+  nthcore.prefix.admin:
+    description: Gerer les prefixes des joueurs.
+    default: op
+  nthcore.tab:
+    description: Activer la tab list personnalisee.
+    default: true
+  nthcore.scoreboard:
+    description: Activer le scoreboard.
+    default: true
+  nthcore.staffmode:
+    description: Activer le mode staff.
+    default: op
+  nthcore.ac.alerts:
+    description: Recevoir les alertes anti-triche.
+    default: op
+  nthcore.ac.admin:
+    description: Administrer l'anti-triche.
+    default: op
+  nthcore.sus:
+    description: Verifier un joueur avec /sus.
+    default: op
+  nthcore.bw:
+    description: Jouer au BedWars.
+    default: true
+  nthcore.bw.admin:
+    description: Configurer et administrer le BedWars.
     default: op
   nthcore.daily:
     description: Recompense quotidienne.

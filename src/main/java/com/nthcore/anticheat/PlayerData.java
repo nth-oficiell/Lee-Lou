@@ -1,0 +1,324 @@
+package com.nthcore.anticheat;
+
+import org.bukkit.Location;
+import org.bukkit.Material;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Mesures en memoire pour un joueur : violations, clics, portee, totems,
+ * blocs et derniere position au sol. Tout est manipule sur le thread principal.
+ */
+final class PlayerData {
+
+    private final EnumMap<CheckType, Integer> violations = new EnumMap<>(CheckType.class);
+    private final EnumMap<CheckType, Long> lastAlerts = new EnumMap<>(CheckType.class);
+    private final EnumMap<CheckType, String> lastInfos = new EnumMap<>(CheckType.class);
+
+    private final Deque<Long> clicks = new ArrayDeque<>();
+    private final Deque<Long> clickIntervals = new ArrayDeque<>();
+    private final Deque<Hit> hits = new ArrayDeque<>();
+    private final Deque<Long> breakTimes = new ArrayDeque<>();
+    private final Deque<Long> placeTimes = new ArrayDeque<>();
+
+    private Location lastGround;
+    private Location lastLocation;
+    private long graceUntil;
+    private int ascendingTicks;
+    private int speedTicks;
+    private long lastClickAt;
+    private long lastAttackAt;
+    private double reachSum;
+    private int reachCount;
+    private int totems;
+    private int placed;
+    private int broken;
+    private int kills;
+    private int deaths;
+    private boolean fallArmed;
+    private long breakStartedAt;
+    private Material breakMaterial;
+    private Location breakBlock;
+    private boolean alerts = true;
+
+    int increment(CheckType type) {
+        int value = violations.getOrDefault(type, 0) + 1;
+        violations.put(type, value);
+        return value;
+    }
+
+    int count(CheckType type) {
+        return violations.getOrDefault(type, 0);
+    }
+
+    int totalViolations() {
+        int total = 0;
+        for (int value : violations.values()) {
+            total += value;
+        }
+        return total;
+    }
+
+    long lastAlert(CheckType type) {
+        return lastAlerts.getOrDefault(type, 0L);
+    }
+
+    void alertAt(CheckType type, long time) {
+        lastAlerts.put(type, time);
+    }
+
+    String lastInfo(CheckType type) {
+        return lastInfos.getOrDefault(type, "");
+    }
+
+    void lastInfo(CheckType type, String info) {
+        lastInfos.put(type, info == null ? "" : info);
+    }
+
+    void decay() {
+        for (Map.Entry<CheckType, Integer> entry : violations.entrySet()) {
+            if (entry.getValue() > 0) {
+                entry.setValue(entry.getValue() - 1);
+            }
+        }
+    }
+
+    Location lastGround() {
+        return lastGround;
+    }
+
+    void lastGround(Location location) {
+        this.lastGround = location == null ? null : location.clone();
+    }
+
+    Location lastLocation() {
+        return lastLocation;
+    }
+
+    void lastLocation(Location location) {
+        this.lastLocation = location == null ? null : location.clone();
+    }
+
+    long graceUntil() {
+        return graceUntil;
+    }
+
+    void graceUntil(long time) {
+        this.graceUntil = time;
+    }
+
+    int ascendingTicks() {
+        return ascendingTicks;
+    }
+
+    void ascendingTicks(int value) {
+        this.ascendingTicks = Math.max(0, value);
+    }
+
+    int speedTicks() {
+        return speedTicks;
+    }
+
+    void speedTicks(int value) {
+        this.speedTicks = Math.max(0, value);
+    }
+
+    void click(long now) {
+        clicks.addLast(now);
+        while (!clicks.isEmpty() && now - clicks.peekFirst() > 1000L) {
+            clicks.removeFirst();
+        }
+        if (lastClickAt > 0L) {
+            clickIntervals.addLast(now - lastClickAt);
+            while (clickIntervals.size() > 40) {
+                clickIntervals.removeFirst();
+            }
+        }
+        lastClickAt = now;
+    }
+
+    int cps() {
+        long now = System.currentTimeMillis();
+        while (!clicks.isEmpty() && now - clicks.peekFirst() > 1000L) {
+            clicks.removeFirst();
+        }
+        return clicks.size();
+    }
+
+    int clickSamples() {
+        return clickIntervals.size();
+    }
+
+    /** Ecart-type des intervalles en millisecondes ; bas = clics machines. */
+    double intervalDeviation() {
+        if (clickIntervals.size() < 2) {
+            return Double.MAX_VALUE;
+        }
+        double mean = 0D;
+        for (long value : clickIntervals) {
+            mean += value;
+        }
+        mean /= clickIntervals.size();
+        double variance = 0D;
+        for (long value : clickIntervals) {
+            double delta = value - mean;
+            variance += delta * delta;
+        }
+        return Math.sqrt(variance / clickIntervals.size());
+    }
+
+    void attack(long now) {
+        this.lastAttackAt = now;
+    }
+
+    long lastAttackAt() {
+        return lastAttackAt;
+    }
+
+    void hit(UUID target, long now) {
+        hits.addLast(new Hit(target, now));
+        while (!hits.isEmpty() && now - hits.peekFirst().time() > 400L) {
+            hits.removeFirst();
+        }
+    }
+
+    int distinctTargets() {
+        Set<UUID> targets = new HashSet<>();
+        for (Hit hit : hits) {
+            targets.add(hit.target());
+        }
+        return targets.size();
+    }
+
+    void addReach(double distance) {
+        reachSum += Math.max(0D, distance);
+        reachCount++;
+    }
+
+    double averageReach() {
+        return reachCount == 0 ? 0D : reachSum / reachCount;
+    }
+
+    int reachSamples() {
+        return reachCount;
+    }
+
+    void totem() {
+        totems++;
+    }
+
+    int totems() {
+        return totems;
+    }
+
+    void placed() {
+        placed++;
+    }
+
+    int placedCount() {
+        return placed;
+    }
+
+    void broken() {
+        broken++;
+    }
+
+    int brokenCount() {
+        return broken;
+    }
+
+    void kill() {
+        kills++;
+    }
+
+    int kills() {
+        return kills;
+    }
+
+    void death() {
+        deaths++;
+    }
+
+    int deaths() {
+        return deaths;
+    }
+
+    void recordBreak(long now) {
+        breakTimes.addLast(now);
+        while (!breakTimes.isEmpty() && now - breakTimes.peekFirst() > 1000L) {
+            breakTimes.removeFirst();
+        }
+    }
+
+    int breaksInSecond() {
+        long now = System.currentTimeMillis();
+        while (!breakTimes.isEmpty() && now - breakTimes.peekFirst() > 1000L) {
+            breakTimes.removeFirst();
+        }
+        return breakTimes.size();
+    }
+
+    void recordPlace(long now) {
+        placeTimes.addLast(now);
+        while (!placeTimes.isEmpty() && now - placeTimes.peekFirst() > 1000L) {
+            placeTimes.removeFirst();
+        }
+    }
+
+    int placesInSecond() {
+        long now = System.currentTimeMillis();
+        while (!placeTimes.isEmpty() && now - placeTimes.peekFirst() > 1000L) {
+            placeTimes.removeFirst();
+        }
+        return placeTimes.size();
+    }
+
+    void startBreak(Material material, Location location, long now) {
+        this.breakMaterial = material;
+        this.breakBlock = location == null ? null : location.clone();
+        this.breakStartedAt = now;
+    }
+
+    long breakStartedAt() {
+        return breakStartedAt;
+    }
+
+    Material breakMaterial() {
+        return breakMaterial;
+    }
+
+    Location breakBlock() {
+        return breakBlock;
+    }
+
+    void clearBreak() {
+        breakStartedAt = 0L;
+        breakMaterial = null;
+        breakBlock = null;
+    }
+
+    boolean fallArmed() {
+        return fallArmed;
+    }
+
+    void fallArmed(boolean value) {
+        this.fallArmed = value;
+    }
+
+    boolean alerts() {
+        return alerts;
+    }
+
+    void toggleAlerts() {
+        alerts = !alerts;
+    }
+
+    private record Hit(UUID target, long time) {
+    }
+}

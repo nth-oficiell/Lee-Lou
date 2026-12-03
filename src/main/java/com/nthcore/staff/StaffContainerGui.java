@@ -5,6 +5,7 @@ import com.nthcore.core.Fx;
 import com.nthcore.core.Items;
 import com.nthcore.core.Text;
 import com.nthcore.gui.Gui;
+import com.nthcore.staffmode.StaffModeModule;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -86,6 +87,12 @@ public final class StaffContainerGui extends Gui {
     }
 
     private boolean canEdit() {
+        // En mode staff, l'inventaire d'un joueur reste strictement en lecture
+        // seule : le staff ne peut rien y prendre.
+        StaffModeModule staffMode = plugin.modules().get("staffmode", StaffModeModule.class);
+        if (staffMode != null && staffMode.isInStaffMode(player)) {
+            return false;
+        }
         return player.hasPermission(ender ? "nthcore.ecsee.edit" : "nthcore.invsee.edit");
     }
 

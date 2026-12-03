@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Regroupe /home, /sethome, /delhome, /homes, /spawn, /setspawn, /tpa, /tpaccept, /tpdeny, /back et /rtp. */
+/** Regroupe /home, /sethome, /delhome, /homes, /spawn, /setspawn, /tpa, /tpahere, /tpaccept, /tpdeny, /back et /rtp. */
 public final class HomesCommands implements CommandExecutor, TabCompleter {
 
     private final NTHCore plugin;
@@ -43,6 +43,7 @@ public final class HomesCommands implements CommandExecutor, TabCompleter {
             case "spawn" -> spawn(sender, target);
             case "setspawn" -> setspawn(sender, target);
             case "tpa" -> tpa(sender, target, args);
+            case "tpahere" -> tpahere(sender, target, args);
             case "tpaccept" -> tpaccept(sender, target, args);
             case "tpdeny" -> tpdeny(sender, target, args);
             case "back" -> back(sender, target);
@@ -196,6 +197,27 @@ public final class HomesCommands implements CommandExecutor, TabCompleter {
         module.tpa().send(player, target);
     }
 
+    private void tpahere(CommandSender sender, Player player, String[] args) {
+        if (player == null) {
+            plugin.msg().send(sender, "general.players-only");
+            return;
+        }
+        if (!permission(player, "nthcore.tpa")) {
+            return;
+        }
+        if (args.length == 0) {
+            plugin.msg().send(player, "general.usage", "usage", "/tpahere <joueur>");
+            return;
+        }
+        Player target = Bukkit.getPlayerExact(args[0]);
+        if (target == null) {
+            plugin.msg().send(player, "general.player-not-found", "player", args[0]);
+            Fx.error(player);
+            return;
+        }
+        module.tpa().sendHere(player, target);
+    }
+
     private void tpaccept(CommandSender sender, Player player, String[] args) {
         if (player == null) {
             plugin.msg().send(sender, "general.players-only");
@@ -256,7 +278,7 @@ public final class HomesCommands implements CommandExecutor, TabCompleter {
                     }
                 }
             }
-            case "tpa" -> {
+            case "tpa", "tpahere" -> {
                 for (Player online : Bukkit.getOnlinePlayers()) {
                     if (!online.equals(player) && online.getName().toLowerCase(Locale.ROOT).startsWith(prefix)) {
                         out.add(online.getName());

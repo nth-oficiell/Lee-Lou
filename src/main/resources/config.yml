@@ -227,3 +227,31 @@ menu:
       command: ""
       lore:
         - "&7Fermer le menu."
+
+tab:
+  # En-tete et pied de la tab list personnalisee.
+  header: "&8» &b&lNTHCore &8«"
+  footer: "&7{online}&8/&7{max} joueurs &8• &bplay.nth"
+
+scoreboard:
+  # Activer le scoreboard lateral par defaut.
+  enabled: true
+  title: "&8» &b&lNTHCore &8«"
+
+anticheat:
+  # Activer les verifications heuristiques.
+  enabled: true
+  # Envoyer les alertes aux joueurs avec nthcore.ac.alerts.
+  alerts: true
+  # Distance maximale d'attaque avant alerte (blocs).
+  max-reach: 3.6
+  # CPS maximal avant alerte.
+  max-cps: 16
+  # Vitesse horizontale maximale par tick.
+  max-speed: 0.66
+  # Ticks de vol stationnaire avant alerte.
+  fly-ticks: 12
+  # Replacer le joueur au sol en cas de fly/speed.
+  setback: true
+  # Delai minimal entre deux alertes du meme type (secondes).
+  alert-cooldown-seconds: 5

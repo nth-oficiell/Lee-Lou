@@ -35,6 +35,14 @@ grades:
       - nthcore.back
       - nthcore.rtp
       - nthcore.duel
+      - nthcore.report
+      - nthcore.ignore
+      - nthcore.msg
+      - nthcore.crate.use
+      - nthcore.prefix
+      - nthcore.tab
+      - nthcore.scoreboard
+      - nthcore.bw
       - nthcore.daily
       - nthcore.calendar
       - nthcore.quests
@@ -81,6 +89,10 @@ grades:
       - nthcore.ecsee
       - nthcore.vanish
       - nthcore.vanish.see
+      - nthcore.reports
+      - nthcore.staffmode
+      - nthcore.ac.alerts
+      - nthcore.sus
       - nthcore.tag.moderateur
 
   administrateur:
@@ -104,6 +116,11 @@ grades:
       - nthcore.schem.paste
       - nthcore.schem.save
       - nthcore.schem.admin
+      - nthcore.crate.admin
+      - nthcore.prefix.admin
+      - nthcore.bw.admin
+      - nthcore.report.notify
+      - nthcore.ac.admin
       - nthcore.tag.administrateur
 
   owner:

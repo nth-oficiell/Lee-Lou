@@ -1,0 +1,892 @@
+package com.nthcore.bedwars;
+
+import com.nthcore.NTHCore;
+import com.nthcore.core.Fx;
+import com.nthcore.core.Items;
+import com.nthcore.core.Text;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.entity.Item;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.LeatherArmorMeta;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Partie BedWars complete : lobby, equipes, generateurs, lits, respawn,
+ * elimination, victoire et restauration de la map. Toutes les operations
+ * Bukkit restent sur le thread principal.
+ */
+public final class BedWarsGame implements Listener {
+
+    private enum State {
+        IDLE, WAITING, COUNTDOWN, RUNNING, ENDING
+    }
+
+    private final NTHCore plugin;
+    private final Arena arena;
+    private final Map<UUID, BedWarsPlayer> players = new LinkedHashMap<>();
+    private final Set<UUID> respawning = new HashSet<>();
+    private final Map<TeamColor, Set<Location>> bedBlocks = new EnumMap<>(TeamColor.class);
+    private final Map<TeamColor, Boolean> bedAlive = new EnumMap<>(TeamColor.class);
+    private final Map<Location, BlockData> changedBlocks = new HashMap<>();
+    private final List<Generator> generators = new ArrayList<>();
+
+    private State state = State.IDLE;
+    private int countdown;
+    private BukkitTask countdownTask;
+    private BukkitTask generatorTask;
+    private BukkitTask scoreboardTask;
+
+    public BedWarsGame(NTHCore plugin, Arena arena) {
+        this.plugin = plugin;
+        this.arena = arena;
+        for (TeamColor team : TeamColor.values()) {
+            bedAlive.put(team, true);
+            bedBlocks.put(team, new HashSet<>());
+        }
+    }
+
+    public Arena arena() {
+        return arena;
+    }
+
+    public String stateName() {
+        return switch (state) {
+            case WAITING -> "attente";
+            case COUNTDOWN -> "compte a rebours";
+            case RUNNING -> "en jeu";
+            case ENDING -> "fin";
+            default -> "inactif";
+        };
+    }
+
+    public int playerCount() {
+        return players.size();
+    }
+
+    public boolean isPlaying(Player player) {
+        BedWarsPlayer bp = players.get(player.getUniqueId());
+        return state == State.RUNNING && bp != null && bp.alive() && !respawning.contains(player.getUniqueId());
+    }
+
+    // ------------------------------------------------------------- lobby
+
+    public void join(Player player) {
+        UUID uuid = player.getUniqueId();
+        if (players.containsKey(uuid)) {
+            plugin.msg().send(player, "bw.already");
+            return;
+        }
+        if (state == State.RUNNING || state == State.ENDING) {
+            plugin.msg().send(player, "bw.already");
+            return;
+        }
+        if (!arena.complete()) {
+            plugin.msg().send(player, "bw.no-arena");
+            return;
+        }
+        int max = Math.max(2, plugin.cfg().get("bedwars").integer("max-players", 8));
+        if (players.size() >= max) {
+            plugin.msg().send(player, "bw.full", "count", max);
+            return;
+        }
+        BedWarsPlayer bp = new BedWarsPlayer(uuid, player.getName(), Snapshot.of(player), player.getScoreboard());
+        players.put(uuid, bp);
+        player.teleport(arena.lobby());
+        player.setGameMode(GameMode.ADVENTURE);
+        player.setAllowFlight(false);
+        player.setFlying(false);
+        player.setFireTicks(0);
+        player.setHealth(maxHealth(player));
+        player.setFoodLevel(20);
+        BedWarsScoreboard.waiting(player, players.size(), minPlayers(), countdown);
+        plugin.msg().send(player, "bw.joined");
+        broadcastRaw("&b" + player.getName() + " &7a rejoint la partie &8(" + players.size() + "/" + max + ")");
+        if (state == State.WAITING || state == State.IDLE) {
+            state = State.WAITING;
+            if (players.size() >= minPlayers()) {
+                startCountdown();
+            }
+        } else {
+            updateWaitingBoards();
+        }
+    }
+
+    public void leave(Player player) {
+        BedWarsPlayer bp = players.remove(player.getUniqueId());
+        if (bp == null) {
+            plugin.msg().send(player, "bw.not-in-game");
+            return;
+        }
+        respawning.remove(player.getUniqueId());
+        if (state == State.RUNNING && bp.alive()) {
+            broadcastRaw("&c" + player.getName() + " &7a quitte la partie.");
+        }
+        restore(player, bp);
+        plugin.msg().send(player, "bw.left");
+        if (state == State.COUNTDOWN && players.size() < minPlayers()) {
+            cancelCountdown();
+            state = State.WAITING;
+            updateWaitingBoards();
+        }
+        if (state == State.RUNNING) {
+            checkWin();
+        }
+        if (players.isEmpty() && state != State.RUNNING) {
+            state = State.WAITING;
+        }
+    }
+
+    public void forceStart(Player admin) {
+        if (state != State.WAITING && state != State.COUNTDOWN) {
+            plugin.msg().send(admin, "bw.already");
+            return;
+        }
+        if (players.size() < minPlayers() || !arena.complete()) {
+            plugin.msg().send(admin, "bw.setup-incomplete");
+            return;
+        }
+        cancelCountdown();
+        startGame();
+    }
+
+    public void stop(Player admin) {
+        if (players.isEmpty() && state != State.RUNNING) {
+            plugin.msg().send(admin, "bw.not-in-game");
+            return;
+        }
+        broadcast("bw.stopped");
+        endGame(null);
+    }
+
+    public void shop(Player player) {
+        if (!isPlaying(player)) {
+            plugin.msg().send(player, "bw.not-in-game");
+            return;
+        }
+        new ShopGui(plugin, player, this).open();
+    }
+
+    public void info(org.bukkit.command.CommandSender sender) {
+        List<String> missing = arena.missing();
+        plugin.msg().sendRaw(sender, plugin.msg().prefix() + "&e&lBedWars &8- &7" + stateName());
+        plugin.msg().sendRaw(sender, "&7Joueurs : &f" + players.size() + "&7/&f"
+                + Math.max(2, plugin.cfg().get("bedwars").integer("max-players", 8)));
+        plugin.msg().sendRaw(sender, "&7Equipes : " + teamSummary());
+        plugin.msg().sendRaw(sender, missing.isEmpty()
+                ? "&7Arene : &aconfiguree"
+                : "&7Arene : &c" + String.join(", ", missing));
+    }
+
+    // ------------------------------------------------------------- demarrage
+
+    private int minPlayers() {
+        return Math.max(2, plugin.cfg().get("bedwars").integer("min-players", 2));
+    }
+
+    private int maxPerTeam() {
+        int max = Math.max(2, plugin.cfg().get("bedwars").integer("max-players", 8));
+        return Math.max(1, (int) Math.ceil(max / 4.0D));
+    }
+
+    private int countdownSeconds() {
+        return Math.max(5, plugin.cfg().get("bedwars").integer("countdown", 30));
+    }
+
+    private int respawnSeconds() {
+        return Math.max(1, plugin.cfg().get("bedwars").integer("respawn-seconds", 5));
+    }
+
+    private void startCountdown() {
+        if (state == State.COUNTDOWN || state == State.RUNNING) {
+            return;
+        }
+        state = State.COUNTDOWN;
+        countdown = countdownSeconds();
+        broadcast("bw.countdown", "time", countdown + "s");
+        updateWaitingBoards();
+        countdownTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (state != State.COUNTDOWN) {
+                return;
+            }
+            if (players.size() < minPlayers()) {
+                cancelCountdown();
+                state = State.WAITING;
+                broadcastRaw("&cPas assez de joueurs, compte a rebours annule.");
+                updateWaitingBoards();
+                return;
+            }
+            countdown--;
+            updateWaitingBoards();
+            if (countdown <= 0) {
+                cancelCountdown();
+                startGame();
+                return;
+            }
+            if (countdown <= 5 || countdown % 10 == 0) {
+                broadcast("bw.countdown", "time", countdown + "s");
+                for (UUID uuid : players.keySet()) {
+                    Player player = Bukkit.getPlayer(uuid);
+                    if (player != null) {
+                        Fx.actionBar(player, "&eDepart dans &f" + countdown + "s");
+                    }
+                }
+            }
+        }, 20L, 20L);
+    }
+
+    private void cancelCountdown() {
+        if (countdownTask != null) {
+            countdownTask.cancel();
+            countdownTask = null;
+        }
+        countdown = 0;
+    }
+
+    private void startGame() {
+        if (state == State.RUNNING || state == State.ENDING
+                || players.size() < minPlayers() || !arena.complete()) {
+            return;
+        }
+        cancelCountdown();
+        state = State.RUNNING;
+        initBeds();
+        assignTeams();
+        for (BedWarsPlayer bp : players.values()) {
+            Player player = Bukkit.getPlayer(bp.uuid());
+            if (player == null) {
+                continue;
+            }
+            prepare(player, bp);
+        }
+        startGenerators();
+        scoreboardTask = Bukkit.getScheduler().runTaskTimer(plugin, this::updateGameBoards, 20L, 20L);
+        broadcast("bw.started");
+        for (BedWarsPlayer bp : players.values()) {
+            Player player = Bukkit.getPlayer(bp.uuid());
+            if (player != null) {
+                plugin.msg().send(player, "bw.team", "team", bp.team().display());
+                Fx.title(player, "&e&lBED WARS", "&7Bonne chance !", 0, 40, 10);
+            }
+        }
+        updateGameBoards();
+    }
+
+    private void assignTeams() {
+        Map<TeamColor, Integer> counts = new EnumMap<>(TeamColor.class);
+        for (TeamColor team : TeamColor.values()) {
+            counts.put(team, 0);
+        }
+        List<BedWarsPlayer> list = new ArrayList<>(players.values());
+        for (BedWarsPlayer bp : list) {
+            TeamColor best = null;
+            int bestCount = Integer.MAX_VALUE;
+            for (TeamColor team : TeamColor.values()) {
+                int count = counts.get(team);
+                if (count < maxPerTeam() && count < bestCount) {
+                    best = team;
+                    bestCount = count;
+                }
+            }
+            if (best == null) {
+                best = TeamColor.RED;
+            }
+            bp.team(best);
+            counts.put(best, counts.get(best) + 1);
+        }
+    }
+
+    private void prepare(Player player, BedWarsPlayer bp) {
+        player.getInventory().clear();
+        player.getInventory().setArmorContents(null);
+        player.getInventory().setItemInOffHand(null);
+        player.setGameMode(GameMode.SURVIVAL);
+        player.setAllowFlight(false);
+        player.setFlying(false);
+        player.setFireTicks(0);
+        player.setHealth(maxHealth(player));
+        player.setFoodLevel(20);
+        player.setSaturation(5F);
+        giveKit(player, bp.team());
+        Location spawn = arena.spawn(bp.team());
+        if (spawn != null) {
+            player.teleport(spawn);
+        }
+        bp.alive(true);
+        BedWarsScoreboard.game(player, bp.team(), bedAlive.get(bp.team()), bp.kills(),
+                activeTeams(), alivePlayers());
+    }
+
+    private void giveKit(Player player, TeamColor team) {
+        player.getInventory().setHelmet(leather(Material.LEATHER_HELMET, team));
+        player.getInventory().setChestplate(leather(Material.LEATHER_CHESTPLATE, team));
+        player.getInventory().setLeggings(leather(Material.LEATHER_LEGGINGS, team));
+        player.getInventory().setBoots(leather(Material.LEATHER_BOOTS, team));
+        player.getInventory().addItem(new ItemStack(Material.WOODEN_SWORD));
+    }
+
+    private ItemStack leather(Material material, TeamColor team) {
+        ItemStack item = new ItemStack(material);
+        if (item.getItemMeta() instanceof LeatherArmorMeta meta) {
+            meta.setColor(team.leather());
+            meta.setUnbreakable(true);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    // ------------------------------------------------------------- lits
+
+    private void initBeds() {
+        bedBlocks.clear();
+        for (TeamColor team : TeamColor.values()) {
+            Set<Location> blocks = new HashSet<>();
+            Location center = arena.bed(team);
+            if (center != null && center.getWorld() != null) {
+                for (int dx = -2; dx <= 2; dx++) {
+                    for (int dy = -2; dy <= 2; dy++) {
+                        for (int dz = -2; dz <= 2; dz++) {
+                            Block block = center.getWorld().getBlockAt(
+                                    center.getBlockX() + dx, center.getBlockY() + dy, center.getBlockZ() + dz);
+                            if (isBed(block.getType())) {
+                                blocks.add(block.getLocation());
+                            }
+                        }
+                    }
+                }
+                if (blocks.isEmpty() && isBed(center.getBlock().getType())) {
+                    blocks.add(center.getBlock().getLocation());
+                }
+                if (blocks.isEmpty()) {
+                    blocks.add(center.toBlockLocation());
+                }
+            }
+            bedBlocks.put(team, blocks);
+            bedAlive.put(team, true);
+        }
+    }
+
+    private boolean isBed(Material material) {
+        return material != null && material.name().endsWith("_BED");
+    }
+
+    private TeamColor bedOwner(Location location) {
+        for (Map.Entry<TeamColor, Set<Location>> entry : bedBlocks.entrySet()) {
+            if (entry.getValue().contains(location)) {
+                return entry.getKey();
+            }
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------- generateurs
+
+    private void startGenerators() {
+        generators.clear();
+        for (TeamColor team : TeamColor.values()) {
+            if (teamPlayers(team).isEmpty()) {
+                continue;
+            }
+            Location iron = arena.teamGenerator(team, Material.IRON_INGOT);
+            Location gold = arena.teamGenerator(team, Material.GOLD_INGOT);
+            if (iron == null) {
+                iron = arena.spawn(team);
+            }
+            if (gold == null) {
+                gold = arena.spawn(team);
+            }
+            if (iron != null) {
+                generators.add(new Generator(iron, Material.IRON_INGOT, 30));
+            }
+            if (gold != null) {
+                generators.add(new Generator(gold, Material.GOLD_INGOT, 120));
+            }
+        }
+        Location diamond = arena.midGenerator(Material.DIAMOND);
+        Location emerald = arena.midGenerator(Material.EMERALD);
+        if (diamond != null) {
+            generators.add(new Generator(diamond, Material.DIAMOND, 300));
+        }
+        if (emerald != null) {
+            generators.add(new Generator(emerald, Material.EMERALD, 600));
+        }
+        if (generatorTask != null) {
+            generatorTask.cancel();
+        }
+        generatorTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickGenerators, 20L, 20L);
+    }
+
+    private void tickGenerators() {
+        if (state != State.RUNNING) {
+            return;
+        }
+        for (Generator generator : generators) {
+            if (!generator.tick()) {
+                continue;
+            }
+            Location location = generator.location();
+            World world = location.getWorld();
+            if (world == null) {
+                continue;
+            }
+            long nearby = world.getNearbyEntities(location, 4D, 4D, 4D, entity -> entity instanceof Item).size();
+            if (nearby >= 48) {
+                continue;
+            }
+            world.dropItemNaturally(location, new ItemStack(generator.resource()));
+        }
+    }
+
+    // ------------------------------------------------------------- evenements
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onFriendlyFire(EntityDamageByEntityEvent event) {
+        if (state != State.RUNNING || !(event.getEntity() instanceof Player victim)) {
+            return;
+        }
+        Player attacker = event.getDamager() instanceof Player player
+                ? player
+                : event.getDamager() instanceof Projectile projectile
+                && projectile.getShooter() instanceof Player shooter ? shooter : null;
+        if (attacker == null) {
+            return;
+        }
+        BedWarsPlayer victimBp = players.get(victim.getUniqueId());
+        BedWarsPlayer attackerBp = players.get(attacker.getUniqueId());
+        if (victimBp != null && attackerBp != null && victimBp.team() != null
+                && victimBp.team() == attackerBp.team()) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onPlace(BlockPlaceEvent event) {
+        Player player = event.getPlayer();
+        if (!isPlaying(player)) {
+            return;
+        }
+        if (isBed(event.getBlockPlaced().getType())) {
+            event.setCancelled(true);
+            return;
+        }
+        if (!arena.inside(event.getBlock().getLocation())) {
+            event.setCancelled(true);
+            plugin.msg().sendRaw(player, plugin.msg().prefix() + "&cTu ne peux pas construire en dehors de l'arene.");
+            return;
+        }
+        // Memoriser l'etat AVANT la pose (souvent de l'air) pour que le reset
+        // de fin de partie supprime bien les constructions des joueurs.
+        changedBlocks.putIfAbsent(event.getBlock().getLocation(),
+                event.getBlockReplacedState().getBlockData());
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onBreak(BlockBreakEvent event) {
+        Player player = event.getPlayer();
+        if (!isPlaying(player)) {
+            return;
+        }
+        Block block = event.getBlock();
+        if (!arena.inside(block.getLocation())) {
+            event.setCancelled(true);
+            plugin.msg().sendRaw(player, plugin.msg().prefix() + "&cTu ne peux pas casser en dehors de l'arene.");
+            return;
+        }
+        BedWarsPlayer bp = players.get(player.getUniqueId());
+        if (isBed(block.getType())) {
+            TeamColor owner = bedOwner(block.getLocation());
+            if (owner != null) {
+                if (owner == bp.team()) {
+                    event.setCancelled(true);
+                    plugin.msg().send(player, "bw.bed-protected");
+                    return;
+                }
+                if (Boolean.FALSE.equals(bedAlive.get(owner))) {
+                    return;
+                }
+                record(block);
+                for (Location location : bedBlocks.get(owner)) {
+                    Block bedPart = location.getBlock();
+                    if (isBed(bedPart.getType())) {
+                        record(bedPart);
+                        if (!bedPart.getLocation().equals(block.getLocation())) {
+                            bedPart.setBlockData(Material.AIR.createBlockData(), false);
+                        }
+                    }
+                }
+                bedAlive.put(owner, false);
+                event.setDropItems(false);
+                broadcast("bw.bed-broken", "team", owner.display());
+                for (UUID uuid : players.keySet()) {
+                    Player online = Bukkit.getPlayer(uuid);
+                    if (online != null) {
+                        online.playSound(online.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6F, 1.2F);
+                    }
+                }
+                return;
+            }
+        }
+        record(block);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onExplode(EntityExplodeEvent event) {
+        if (state != State.RUNNING) {
+            return;
+        }
+        // Les lits sont proteges des explosions et rien ne doit casser hors arene.
+        event.blockList().removeIf(block -> isBed(block.getType()) || !arena.inside(block.getLocation()));
+        for (Block block : event.blockList()) {
+            record(block);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onDeath(PlayerDeathEvent event) {
+        Player player = event.getEntity();
+        BedWarsPlayer bp = players.get(player.getUniqueId());
+        if (bp == null || state != State.RUNNING) {
+            return;
+        }
+        event.getDrops().clear();
+        event.setDroppedExp(0);
+        event.setKeepInventory(true);
+        event.setKeepLevel(true);
+        bp.addDeath();
+        Player killer = player.getKiller();
+        if (killer != null) {
+            BedWarsPlayer killerBp = players.get(killer.getUniqueId());
+            if (killerBp != null && killerBp.team() != bp.team()) {
+                killerBp.addKill();
+            }
+        }
+        if (!bedAlive.getOrDefault(bp.team(), true)) {
+            eliminate(player, bp);
+            return;
+        }
+        respawning.add(player.getUniqueId());
+        plugin.msg().send(player, "bw.respawn", "time", respawnSeconds() + "s");
+        BedWarsScoreboard.game(player, bp.team(), true, bp.kills(), activeTeams(), alivePlayers());
+        plugin.later(() -> {
+            if (player.isOnline() && state == State.RUNNING && players.containsKey(player.getUniqueId())) {
+                player.spigot().respawn();
+            }
+        }, 1L);
+    }
+
+    @EventHandler
+    public void onRespawn(PlayerRespawnEvent event) {
+        Player player = event.getPlayer();
+        BedWarsPlayer bp = players.get(player.getUniqueId());
+        if (bp == null || state != State.RUNNING) {
+            return;
+        }
+        Location spawn = bp.eliminated() ? arena.spectator() : arena.spawn(bp.team());
+        if (spawn != null) {
+            event.setRespawnLocation(spawn);
+        }
+        if (bp.eliminated()) {
+            player.setGameMode(GameMode.SPECTATOR);
+            return;
+        }
+        player.setGameMode(GameMode.SPECTATOR);
+        int seconds = respawnSeconds();
+        plugin.later(() -> {
+            if (!player.isOnline() || state != State.RUNNING
+                    || !players.containsKey(player.getUniqueId()) || bp.eliminated()) {
+                return;
+            }
+            player.setGameMode(GameMode.SURVIVAL);
+            player.getInventory().clear();
+            player.getInventory().setArmorContents(null);
+            giveKit(player, bp.team());
+            Location target = arena.spawn(bp.team());
+            if (target != null) {
+                player.teleport(target);
+            }
+            player.setHealth(maxHealth(player));
+            player.setFoodLevel(20);
+            player.setFireTicks(0);
+            respawning.remove(player.getUniqueId());
+            plugin.msg().send(player, "bw.respawn", "time", "0s");
+        }, seconds * 20L);
+    }
+
+    @EventHandler
+    public void onMove(PlayerMoveEvent event) {
+        if (state != State.RUNNING || !event.hasChangedPosition()) {
+            return;
+        }
+        Player player = event.getPlayer();
+        BedWarsPlayer bp = players.get(player.getUniqueId());
+        if (bp == null || bp.eliminated() || player.getGameMode() == GameMode.SPECTATOR) {
+            return;
+        }
+        if (event.getTo().getY() < event.getTo().getWorld().getMinHeight() - 3) {
+            player.setHealth(0);
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        Player player = event.getPlayer();
+        BedWarsPlayer bp = players.remove(player.getUniqueId());
+        if (bp == null) {
+            return;
+        }
+        respawning.remove(player.getUniqueId());
+        restore(player, bp);
+        if (state == State.COUNTDOWN && players.size() < minPlayers()) {
+            cancelCountdown();
+            state = State.WAITING;
+        }
+        if (state == State.RUNNING) {
+            checkWin();
+        }
+    }
+
+    // ------------------------------------------------------------- fin
+
+    private void eliminate(Player player, BedWarsPlayer bp) {
+        if (bp.eliminated()) {
+            return;
+        }
+        bp.eliminate();
+        respawning.remove(player.getUniqueId());
+        player.getInventory().clear();
+        player.getInventory().setArmorContents(null);
+        player.getInventory().setItemInOffHand(null);
+        player.setGameMode(GameMode.SPECTATOR);
+        if (arena.spectator() != null) {
+            player.teleport(arena.spectator());
+        }
+        plugin.msg().send(player, "bw.eliminated");
+        plugin.msg().send(player, "bw.spectator");
+        broadcastRaw("&c" + player.getName() + " &7est elimine.");
+        checkWin();
+    }
+
+    private void checkWin() {
+        if (state != State.RUNNING) {
+            return;
+        }
+        List<TeamColor> alive = new ArrayList<>();
+        for (TeamColor team : TeamColor.values()) {
+            if (!teamPlayers(team).isEmpty()) {
+                alive.add(team);
+            }
+        }
+        if (alive.size() <= 1) {
+            endGame(alive.isEmpty() ? null : alive.get(0));
+        }
+    }
+
+    private void endGame(TeamColor winner) {
+        if (state == State.ENDING) {
+            return;
+        }
+        state = State.ENDING;
+        cancelCountdown();
+        if (generatorTask != null) {
+            generatorTask.cancel();
+            generatorTask = null;
+        }
+        if (scoreboardTask != null) {
+            scoreboardTask.cancel();
+            scoreboardTask = null;
+        }
+        if (winner != null) {
+            broadcast("bw.win", "team", winner.display());
+            for (BedWarsPlayer bp : players.values()) {
+                Player player = Bukkit.getPlayer(bp.uuid());
+                if (player != null) {
+                    Fx.title(player, "&a&lVICTOIRE", "&7Equipe " + winner.display(), 0, 60, 10);
+                    player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1F, 1F);
+                }
+            }
+        } else {
+            broadcastRaw("&ePartie terminee : aucune equipe gagnante.");
+        }
+        for (BedWarsPlayer bp : new ArrayList<>(players.values())) {
+            Player player = Bukkit.getPlayer(bp.uuid());
+            if (player != null) {
+                restore(player, bp);
+            }
+        }
+        players.clear();
+        respawning.clear();
+        generators.clear();
+        restoreMap();
+        bedBlocks.clear();
+        for (TeamColor team : TeamColor.values()) {
+            bedAlive.put(team, true);
+        }
+        state = State.WAITING;
+        countdown = 0;
+    }
+
+    private void restoreMap() {
+        for (Map.Entry<Location, BlockData> entry : changedBlocks.entrySet()) {
+            Location location = entry.getKey();
+            if (location.getWorld() == null) {
+                continue;
+            }
+            location.getWorld().getBlockAt(location).setBlockData(entry.getValue(), false);
+        }
+        changedBlocks.clear();
+    }
+
+    private void record(Block block) {
+        if (block == null || block.getWorld() == null) {
+            return;
+        }
+        changedBlocks.putIfAbsent(block.getLocation(), block.getBlockData());
+    }
+
+    private void restore(Player player, BedWarsPlayer bp) {
+        Snapshot snapshot = bp.snapshot();
+        player.getInventory().setContents(Snapshot.copy(snapshot.contents()));
+        player.getInventory().setArmorContents(Snapshot.copy(snapshot.armor()));
+        player.getInventory().setItemInOffHand(Snapshot.copy(snapshot.offhand()));
+        player.setLevel(snapshot.level());
+        player.setExp(snapshot.exp());
+        player.setGameMode(snapshot.gameMode());
+        player.setAllowFlight(snapshot.allowFlight());
+        player.setFlying(snapshot.allowFlight() && snapshot.flying());
+        player.setFireTicks(0);
+        player.setFallDistance(0F);
+        player.setFoodLevel(Math.max(1, snapshot.food()));
+        double max = maxHealth(player);
+        player.setHealth(Math.min(max, Math.max(1D, snapshot.health())));
+        BedWarsScoreboard.clear(player, bp.previousScoreboard());
+        if (snapshot.location() != null && snapshot.location().getWorld() != null) {
+            player.teleport(snapshot.location());
+        } else if (arena.lobby() != null) {
+            player.teleport(arena.lobby());
+        }
+    }
+
+    private void updateGameBoards() {
+        if (state != State.RUNNING) {
+            return;
+        }
+        for (BedWarsPlayer bp : players.values()) {
+            Player player = Bukkit.getPlayer(bp.uuid());
+            if (player == null) {
+                continue;
+            }
+            BedWarsScoreboard.game(player, bp.team(),
+                    bedAlive.getOrDefault(bp.team(), false), bp.kills(),
+                    activeTeams(), alivePlayers());
+        }
+    }
+
+    private void updateWaitingBoards() {
+        for (BedWarsPlayer bp : players.values()) {
+            Player player = Bukkit.getPlayer(bp.uuid());
+            if (player == null) {
+                continue;
+            }
+            BedWarsScoreboard.waiting(player, players.size(), minPlayers(), countdown);
+        }
+    }
+
+    private int activeTeams() {
+        int count = 0;
+        for (TeamColor team : TeamColor.values()) {
+            if (!teamPlayers(team).isEmpty()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private int alivePlayers() {
+        int count = 0;
+        for (BedWarsPlayer bp : players.values()) {
+            if (bp.alive()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private List<BedWarsPlayer> teamPlayers(TeamColor team) {
+        List<BedWarsPlayer> list = new ArrayList<>();
+        for (BedWarsPlayer bp : players.values()) {
+            if (bp.team() == team && !bp.eliminated()) {
+                list.add(bp);
+            }
+        }
+        return list;
+    }
+
+    private String teamSummary() {
+        StringBuilder sb = new StringBuilder();
+        for (TeamColor team : TeamColor.values()) {
+            if (!sb.isEmpty()) {
+                sb.append("&8, ");
+            }
+            sb.append(team.colored()).append(" &7").append(teamPlayers(team).size());
+        }
+        return Text.color(sb.toString());
+    }
+
+    private double maxHealth(Player player) {
+        var attribute = player.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
+        return attribute == null ? 20D : attribute.getValue();
+    }
+
+    private void broadcast(String key, Object... placeholders) {
+        for (UUID uuid : players.keySet()) {
+            Player player = Bukkit.getPlayer(uuid);
+            if (player != null) {
+                plugin.msg().send(player, key, placeholders);
+            }
+        }
+    }
+
+    private void broadcastRaw(String message) {
+        for (UUID uuid : players.keySet()) {
+            Player player = Bukkit.getPlayer(uuid);
+            if (player != null) {
+                plugin.msg().sendRaw(player, plugin.msg().prefix() + message);
+            }
+        }
+    }
+
+    public void shutdown() {
+        if (state == State.RUNNING || state == State.COUNTDOWN || state == State.WAITING) {
+            endGame(null);
+        }
+    }
+}
