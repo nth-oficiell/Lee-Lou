@@ -13,7 +13,9 @@ public enum CheckType {
     SCAFFOLD("Scaffold"),
     FASTPLACE("FastPlace"),
     JESUS("Jesus"),
-    NOFALL("NoFall");
+    NOFALL("NoFall"),
+    TIMER("Timer"),
+    BADPACKETS("BadPackets");
 
     private final String display;
 

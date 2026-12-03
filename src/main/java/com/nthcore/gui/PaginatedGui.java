@@ -6,6 +6,7 @@ import com.nthcore.core.Items;
 import com.nthcore.core.Text;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
@@ -39,6 +40,11 @@ public abstract class PaginatedGui<T> extends Gui {
     protected abstract ItemStack entryItem(T entry);
 
     protected void onEntryClick(T entry) {
+    }
+
+    /** Variante avec le clic, pour distinguer clic simple, maj et clic droit. */
+    protected void onEntryClick(T entry, InventoryClickEvent event) {
+        onEntryClick(entry);
     }
 
     /** Elements fixes a dessiner avant la liste (titre, categories...). */
@@ -108,7 +114,7 @@ public abstract class PaginatedGui<T> extends Gui {
                 T entry = entries.get(index);
                 set(slots.get(i), entryItem(entry), event -> {
                     Fx.click(player);
-                    onEntryClick(entry);
+                    onEntryClick(entry, event);
                 });
             }
         }

@@ -19,7 +19,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Menu de vente : le joueur depose ses objets dans les 45 premiers slots.
+ * Menu de vente : le joueur depose ses objets dans les 45 premiers slots,
+ * objet par objet, par glisser, ou d'un coup avec Maj + clic / "Tout deposer".
  * La fermeture de l'inventaire declenche TOUJOURS la vente, confirmee ou non,
  * afin qu'aucun objet ne soit perdu. Le traitement est idempotent.
  */
@@ -52,9 +53,21 @@ public final class SellGui extends Gui {
         }
         set(45, Items.of(Material.HOPPER, "&a&lDepot",
                 List.of("&7Depose ici les objets a vendre.",
-                        "&7Commandes &f/orders &7prises en priorite.",
+                        "&7Maj + clic : depose la pile d'un coup.",
+                        "&7Garde clique : glisse ton inventaire.",
                         "",
                         "&8Tout est vendu a la fermeture.")));
+        set(47, Items.of(Material.CHEST, "&b&lTout deposer",
+                        List.of("&7Depose tous les objets vendables",
+                                "&7de ton inventaire d'un coup.",
+                                "",
+                                "&eClic pour tout deposer"),
+                        1, true),
+                event -> {
+                    Fx.click(player);
+                    depositAll();
+                    scheduleUpdate();
+                });
         updateTotal();
         closeButton(53);
     }
@@ -71,12 +84,28 @@ public final class SellGui extends Gui {
 
     @Override
     public void handleClick(InventoryClickEvent event) {
-        // Un shift-clic depuis l'inventaire du joueur pourrait fusionner avec
-        // les boutons du menu (vitres, beton) : on l'interdit.
+        // Maj + clic depuis l'inventaire du joueur : on deplace nous-memes la
+        // pile dans la zone de depot pour ne jamais toucher aux boutons.
         if (event.getClickedInventory() != null
                 && !event.getClickedInventory().equals(getInventory())
                 && event.isShiftClick()) {
             event.setCancelled(true);
+            if (event.getCurrentItem() == null || event.getCurrentItem().getType().isAir()) {
+                return;
+            }
+            int moved = deposit(event.getCurrentItem());
+            if (moved > 0) {
+                int left = event.getCurrentItem().getAmount() - moved;
+                if (left <= 0) {
+                    event.setCurrentItem(null);
+                } else {
+                    ItemStack rest = event.getCurrentItem().clone();
+                    rest.setAmount(left);
+                    event.setCurrentItem(rest);
+                }
+                Fx.click(player);
+                scheduleUpdate();
+            }
             return;
         }
         super.handleClick(event);
@@ -102,6 +131,76 @@ public final class SellGui extends Gui {
         plugin.later(this::updateTotal, 1L);
     }
 
+    /** Deplace une pile dans la zone de depot, retourne la quantite deplacee. */
+    private int deposit(ItemStack stack) {
+        Inventory inventory = getInventory();
+        if (inventory == null || stack == null || stack.getType().isAir()) {
+            return 0;
+        }
+        int max = Math.max(1, stack.getMaxStackSize());
+        int remaining = stack.getAmount();
+
+        for (int slot = 0; slot < INPUT_SLOTS && remaining > 0; slot++) {
+            ItemStack current = inventory.getItem(slot);
+            if (current == null || current.getType().isAir() || !current.isSimilar(stack)) {
+                continue;
+            }
+            int space = max - current.getAmount();
+            if (space <= 0) {
+                continue;
+            }
+            int add = Math.min(space, remaining);
+            ItemStack merged = current.clone();
+            merged.setAmount(current.getAmount() + add);
+            inventory.setItem(slot, merged);
+            remaining -= add;
+        }
+        for (int slot = 0; slot < INPUT_SLOTS && remaining > 0; slot++) {
+            ItemStack current = inventory.getItem(slot);
+            if (current != null && !current.getType().isAir()) {
+                continue;
+            }
+            int add = Math.min(max, remaining);
+            ItemStack placed = stack.clone();
+            placed.setAmount(add);
+            inventory.setItem(slot, placed);
+            remaining -= add;
+        }
+        return stack.getAmount() - remaining;
+    }
+
+    /** Depose tout ce qui est vendable depuis l'inventaire du joueur. */
+    private void depositAll() {
+        Inventory inventory = player.getInventory();
+        int moved = 0;
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack current = inventory.getItem(slot);
+            if (current == null || current.getType().isAir() || Items.isMenuItem(current)) {
+                continue;
+            }
+            if (!service.canSell(current)) {
+                continue;
+            }
+            int amount = deposit(current);
+            if (amount <= 0) {
+                continue;
+            }
+            moved += amount;
+            int left = current.getAmount() - amount;
+            if (left <= 0) {
+                inventory.setItem(slot, null);
+            } else {
+                ItemStack rest = current.clone();
+                rest.setAmount(left);
+                inventory.setItem(slot, rest);
+            }
+        }
+        if (moved <= 0) {
+            plugin.msg().send(player, "sell.empty");
+            Fx.error(player);
+        }
+    }
+
     private void updateTotal() {
         if (!isOpen() || getInventory() == null) {
             return;
@@ -116,7 +215,7 @@ public final class SellGui extends Gui {
             total += service.estimate(stack);
             items += stack.getAmount();
         }
-        set(49, Items.of(Material.EMERALD, "&e&lTotal estimé", List.of(
+        set(49, Items.of(Material.EMERALD, "&e&lTotal estime", List.of(
                 "&7Objets : &f" + items,
                 "&7Montant : &e" + Text.money(total),
                 "",

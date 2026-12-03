@@ -133,7 +133,7 @@ auth:
   blind-locked-players: true
 
 menu:
-  title: "&8» &b&lNTHCore"
+  title: "&8» &b&lMatrix SMP"
   # Chaque bouton : slot, material, name, command, lore.
   items:
     shop:
@@ -230,31 +230,38 @@ menu:
 
 tab:
   # En-tete et pied de la tab list personnalisee.
-  header: "&8» &b&lNTHCore &8«"
-  footer: "&7{online}&8/&7{max} joueurs &8• &bplay.nth"
+  header: "&8» &b&lMatrix SMP &8«"
+  footer: "&7{online}&8/&7{max} joueurs &8• &bMatrix SMP"
 
 scoreboard:
   # Activer le scoreboard lateral par defaut.
   enabled: true
-  title: "&8» &b&lNTHCore &8«"
+  title: "&8» &b&lMatrix SMP &8«"
 
 anticheat:
-  # Activer les verifications heuristiques.
+  # Activer les verifications de Matrix.
   enabled: true
-  # Envoyer les alertes aux joueurs avec nthcore.ac.alerts.
+  # Envoyer les alertes aux joueurs avec nthcore.ac.alerts (et a la console).
   alerts: true
   # Distance maximale d'attaque avant alerte (blocs).
   max-reach: 3.6
   # CPS maximal avant alerte.
   max-cps: 16
-  # Vitesse horizontale maximale par tick.
-  max-speed: 0.66
-  # Ticks de vol stationnaire avant alerte.
+  # Vitesse horizontale maximale par tick (sprint ~0.28, sprint-saut ~0.36).
+  # Cle renommee : l'ancienne valeur max-speed: 0.66 etait trop permissive.
+  max-speed-per-tick: 0.44
+  # Ticks de montee anormale avant alerte de fly.
   fly-ticks: 12
-  # Replacer le joueur au sol en cas de fly/speed.
+  # Ticks de vol stationnaire sans support avant alerte de fly.
+  hover-ticks: 25
+  # Mouvements autorises sur 5 secondes (20/s en jeu normal).
+  max-moves-per-5s: 130
+  # Replacer le joueur au sol en cas de fly/speed triche.
   setback: true
   # Delai minimal entre deux alertes du meme type (secondes).
   alert-cooldown-seconds: 5
   # Kick automatique apres un cumul de violations (desactive par defaut).
   auto-kick: false
   kick-after: 40
+  # Note : la permission nthcore.ac.bypass n'est donnee a personne par
+  # defaut, pas meme aux operateurs. A accorder explicitement en jeu.

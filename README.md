@@ -113,11 +113,11 @@ Toutes les opérations sensibles (soldes, banque, achats, ventes, commandes, ven
 
 ### `/shop` — 9 catégories
 
-Blocs, Minéraux, Agriculture, Nourriture, Butin de mobs, Nether, End, **PvP**, Divers. Chaque objet affiche icône, nom, prix d'achat, prix de vente, quantité du lot et description. Les lots s'achètent par 1×, 2×, 4× ou 8×, avec vérification du solde **et** de la place avant débit, puis confirmation au-delà du seuil. La catégorie PvP applique les prix demandés (totem 500 $, cristaux 16× 500 $, obsidienne 16× 200 $, pommes dorées 16× 300 $, pomme enchantée 1 000 $, perles 16× 150 $, ancre 300 $, glowstone 16× 100 $, fioles d'XP 16× 150 $, TNT 16× 300 $, bouclier 500 $), tous modifiables dans `shop.yml`.
+Blocs, Minéraux, Agriculture, Nourriture, Butin de mobs, Nether, End, **PvP**, Divers. Le menu est volontairement simple : une carte par catégorie, puis les articles sur une seule grille. **Un clic achete un lot immédiatement** et le menu reste ouvert, ce qui permet d'enchainer les achats sans confirmation ni changement d'écran ; **Maj + clic** achete le plus gros lot abordable, **clic droit** ouvre le choix 1×/2×/4×/8×. Le solde et la place sont vérifiés avant chaque débit. La catégorie PvP applique les prix demandés (totem 500 $, cristaux 16× 500 $, obsidienne 16× 200 $, pommes dorées 16× 300 $, pomme enchantée 1 000 $, perles 16× 150 $, ancre 300 $, glowstone 16× 100 $, fioles d'XP 16× 150 $, TNT 16× 300 $, bouclier 500 $), tous modifiables dans `shop.yml`.
 
 ### `/sell`, `/sell all`, `/sell hand`
 
-Le joueur dépose ses objets dans les 45 slots du menu. **La fermeture de l'inventaire vend automatiquement tout le contenu**, confirmé ou non : aucun objet n'est perdu. Les objets non vendables sont rendus, les commandes `/orders` plus avantageuses sont remplies en priorité, puis le reste part à la boutique. Traitement idempotent (pas de double vente), shift-clics verrouillés.
+Le joueur dépose ses objets dans les 45 slots du menu, soit un par un, soit **Maj + clic depuis son inventaire**, soit avec le bouton **« Tout déposer »** qui range d'un coup tout ce qui est vendable. **La fermeture de l'inventaire vend automatiquement tout le contenu**, confirmé ou non : aucun objet n'est perdu. Les objets non vendables sont rendus, les commandes `/orders` plus avantageuses sont remplies en priorité, puis le reste part à la boutique. Traitement idempotent (pas de double vente).
 
 ### `/orders`
 
@@ -314,7 +314,12 @@ Réservé au staff (`nthcore.staffmode`). Active le vol, la vision nocturne, le 
 
 ### Anti-triche et `/sus`
 
-`/ac` permet de basculer les alertes, voir l'état et recharger la configuration. Les détections sont **heuristiques** (pas packet-level) : Fly, Speed, Reach, KillAura, AutoClicker, FastBreak, Nuker, Scaffold, NoFall, **Jesus** et **FastPlace**. Fly et Speed peuvent replacer le joueur au sol (`anticheat.setback`) ; les autres alertent sans sanction automatique. Les alertes vont aux joueurs avec `nthcore.ac.alerts`, avec un délai anti-spam par type et un bypass `nthcore.ac.bypass`.
+L'anti-triche s'appelle **Matrix** (`/ac`, alias `/anticheat`). `/ac` bascule les alertes, affiche l'état et recharge la configuration. Les détections sont **heuristiques** (pas packet-level) : Fly (montée **et** vol stationnaire), Speed, Reach, KillAura, AutoClicker, FastBreak, Nuker, Scaffold, NoFall, **Jesus**, **FastPlace**, **Timer** (cadence de déplacements) et **BadPackets** (positions, rotations et sauts impossibles). Fly, Speed et BadPackets peuvent replacer le joueur (`anticheat.setback`) ; les autres alertent sans sanction automatique.
+
+- Chaque alerte est **aussi écrite dans la console** avec le joueur, son ping, le check et le total : un staff seul en jeu voit donc passer les flags.
+- Le sol et la montée sont vérifiés **côté serveur** : un client qui ment sur `onGround` ne passe plus entre les mailles.
+- Le seuil de vitesse (`anticheat.max-speed`, 0.44 par défaut) attrape les speed hacks modérés, avec exonération glace/slime/liquide/élévateur, potions de vitesse et **une seconde de tolérance après un recul**.
+- Les alertes vont aux joueurs avec `nthcore.ac.alerts` (délai anti-spam par type). `nthcore.ac.bypass` n'est accordée à **personne par défaut, pas même aux opérateurs** : il faut l'attribuer explicitement.
 
 - `/ac log <joueur>` affiche les derniers flags horodatés d'un joueur en ligne.
 - `/ac reset <joueur>` remet à zéro ses violations et son historique de session.

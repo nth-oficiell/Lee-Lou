@@ -27,12 +27,15 @@ final class PlayerData {
     private final Deque<Hit> hits = new ArrayDeque<>();
     private final Deque<Long> breakTimes = new ArrayDeque<>();
     private final Deque<Long> placeTimes = new ArrayDeque<>();
+    private final Deque<Long> moveTimes = new ArrayDeque<>();
 
     private Location lastGround;
     private Location lastLocation;
     private long graceUntil;
     private int ascendingTicks;
     private int speedTicks;
+    private int hoverTicks;
+    private long knockbackUntil;
     private long lastClickAt;
     private long lastAttackAt;
     private double reachSum;
@@ -102,8 +105,11 @@ final class PlayerData {
         hits.clear();
         breakTimes.clear();
         placeTimes.clear();
+        moveTimes.clear();
         ascendingTicks = 0;
         speedTicks = 0;
+        hoverTicks = 0;
+        knockbackUntil = 0L;
         lastClickAt = 0L;
         lastAttackAt = 0L;
         reachSum = 0D;
@@ -179,6 +185,40 @@ final class PlayerData {
 
     void speedTicks(int value) {
         this.speedTicks = Math.max(0, value);
+    }
+
+    int hoverTicks() {
+        return hoverTicks;
+    }
+
+    void hoverTicks(int value) {
+        this.hoverTicks = Math.max(0, value);
+    }
+
+    long knockbackUntil() {
+        return knockbackUntil;
+    }
+
+    void knockbackUntil(long time) {
+        this.knockbackUntil = time;
+    }
+
+    void recordMove(long now) {
+        moveTimes.addLast(now);
+        while (!moveTimes.isEmpty() && now - moveTimes.peekFirst() > 5000L) {
+            moveTimes.removeFirst();
+        }
+    }
+
+    int movesInFiveSeconds(long now) {
+        while (!moveTimes.isEmpty() && now - moveTimes.peekFirst() > 5000L) {
+            moveTimes.removeFirst();
+        }
+        return moveTimes.size();
+    }
+
+    void clearMoves() {
+        moveTimes.clear();
     }
 
     void click(long now) {

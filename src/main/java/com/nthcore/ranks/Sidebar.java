@@ -26,7 +26,7 @@ import java.util.UUID;
 public final class Sidebar implements Listener {
 
     private static final String OBJECTIVE = "nthcore";
-    private static final String DEFAULT_TITLE = "&8» &b&lNTHCore &8«";
+    private static final String DEFAULT_TITLE = "&8» &b&lMatrix SMP &8«";
     private static final int MAX_LINES = 15;
     private static final String SEPARATOR = "&8▬▬▬▬▬▬▬▬▬▬";
 

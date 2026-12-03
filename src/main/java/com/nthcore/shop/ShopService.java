@@ -48,8 +48,31 @@ public final class ShopService {
         return best;
     }
 
+    /** Plus gros multiplicateur que le joueur peut payer (0 si aucun). */
+    public int maxAffordableMultiplier(Player player, ShopItem item) {
+        if (player == null || item == null) {
+            return 0;
+        }
+        int best = 0;
+        for (int multiplier : MULTIPLIERS) {
+            if (multiplier <= maxMultiplier(item)
+                    && plugin.economy().has(player.getUniqueId(), total(item, multiplier))) {
+                best = multiplier;
+            }
+        }
+        return best;
+    }
+
     /** Tente un achat. Retourne true seulement si l'argent a ete debite et les objets donnes. */
     public boolean buy(Player player, ShopItem item, int multiplier) {
+        return buy(player, item, multiplier, true);
+    }
+
+    /**
+     * Achat avec option de silence : les achats rapides depuis le menu sont
+     * confirmes en action bar pour ne pas noyer le chat quand on enchaine.
+     */
+    public boolean buy(Player player, ShopItem item, int multiplier, boolean announce) {
         if (player == null || item == null || multiplier <= 0) {
             return false;
         }
@@ -88,13 +111,18 @@ public final class ShopService {
         give(player, item.material(), totalItems);
         plugin.economy().log(player.getUniqueId(), "ACHAT", -total,
                 totalItems + "x " + item.material().name() + (tax > 0 ? " (taxe " + Text.money(tax) + ")" : ""));
-        plugin.msg().send(player, "shop.buy.success",
-                "amount", totalItems,
-                "item", Text.plain(item.name()),
-                "price", Text.money(total));
-        if (tax > 0) {
-            plugin.msg().sendRaw(player, plugin.msg().prefix() + "&8Taxe incluse : &7" + Text.money(tax)
-                    + " &8(base " + Text.money(base) + ")");
+        if (announce) {
+            plugin.msg().send(player, "shop.buy.success",
+                    "amount", totalItems,
+                    "item", Text.plain(item.name()),
+                    "price", Text.money(total));
+            if (tax > 0) {
+                plugin.msg().sendRaw(player, plugin.msg().prefix() + "&8Taxe incluse : &7" + Text.money(tax)
+                        + " &8(base " + Text.money(base) + ")");
+            }
+        } else {
+            Fx.actionBar(player, "&aAchat &f" + totalItems + "x " + Text.plain(item.name())
+                    + " &7» &e-" + Text.money(total));
         }
         Fx.money(player);
         return true;

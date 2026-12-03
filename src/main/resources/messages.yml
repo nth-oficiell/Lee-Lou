@@ -3,7 +3,7 @@
 #  Couleurs avec &. Placeholders entre accolades : {joueur}
 # ============================================================
 
-prefix: "&8[&b&lNTH&f&8] &7"
+prefix: "&8[&b&lMatrix&f&8] &7"
 
 general:
   no-permission: "&cTu n'as pas la permission d'utiliser cette commande."
@@ -57,7 +57,7 @@ economy:
     entry: "&e#{rank} &f{player} &8- &a{amount}"
 
 shop:
-  title: "&8» &b&lBoutique NTH"
+  title: "&8» &b&lBoutique Matrix"
   disabled: "&cLa boutique est desactivee."
   not-buyable: "&cCet objet n'est pas disponible a l'achat."
   not-sellable: "&cCet objet ne peut pas etre revendu ici."
@@ -353,7 +353,7 @@ staff:
   frozen-target: "&cImpossible : le joueur est hors ligne."
 
 menu:
-  title: "&8» &b&lNTHCore"
+  title: "&8» &b&lMatrix SMP"
   subtitle: "&7Toutes les fonctionnalites du serveur."
 
 vanish:
@@ -494,15 +494,15 @@ staffmode:
 ac:
   enabled: "&aAlertes anti-triche activées."
   disabled: "&7Alertes anti-triche désactivées."
-  info: "&7Anti-triche : &f{state}&7, &f{checks} &7vérifications, &f{flagged} &7joueur(s) signalé(s)."
-  reloaded: "&aAnti-triche rechargé."
+  info: "&7Matrix : &f{state}&7, &f{checks} &7vérifications, &f{flagged} &7joueur(s) signalé(s)."
+  reloaded: "&aMatrix rechargé."
   no-permission: "&cTu n'as pas la permission."
   unknown: "&cAction inconnue."
   log-empty: "&7Aucune violation récente pour &f{player}&7."
   reset: "&aCompteurs anti-triche remis à zéro pour &f{player}&a."
 
 sus:
-  title: "&8» &c&lVérification : &f{player}"
+  title: "&8» &c&lMatrix : &f{player}"
   summary: "&c{sus} &f{player} &8» &7ping &f{ping}ms&7, CPS &f{cps}&7, portée &f{reach}&7, violations &f{violations}&7, totems &f{totems}&7, blocs &f{placed}&7/&f{broken}&7, K/D &f{kills}&7/&f{deaths}&7, vie &f{health}&7, faim &f{food}&7, mode &f{gamemode}"
   no-data: "&7Aucune donnée pour ce joueur."
 

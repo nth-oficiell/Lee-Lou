@@ -7,6 +7,7 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Tag;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -37,13 +38,15 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Anti-triche heuristique : mouvement, portee, clics, minage et scaffold.
+ * Matrix, l'anti-triche de Matrix SMP : mouvement, portee, clics, minage,
+ * scaffold, cadence de paquets et donnees de deplacement impossibles.
  *
  * <p>Ce n'est pas un anticheat packet-level : il ne voit pas les paquets du
  * client et ne peut donc pas garantir le blocage de tous les cheats ou de
- * leurs contournements. Les detections de combat et de minage declenchent des
- * alertes ; seuls Fly et Speed provoquent un setback. Aucun kick/ban
- * automatique n'est effectue : le staff garde la decision.</p>
+ * leurs contournements. Fly, Speed et les packets invalides provoquent un
+ * setback ; les autres detections alertent le staff. Un kick automatique
+ * optionnel existe (anticheat.auto-kick). La permission nthcore.ac.bypass
+ * n'est accordee a personne par defaut, meme aux operateurs.</p>
  */
 public final class AntiCheatModule implements Module, Listener {
 
@@ -145,13 +148,21 @@ public final class AntiCheatModule implements Module, Listener {
             return;
         }
         data.alertAt(type, now);
-        String message = plugin.msg().prefix() + "&c[AC] &f" + player.getName()
+        // Toujours tracer dans la console : un staff seul en jeu voit le cheat.
+        plugin.getLogger().warning("[Matrix] " + player.getName() + " (" + player.getPing()
+                + "ms) » " + type.display() + " (" + info + ") total=" + total);
+        String message = plugin.msg().prefix() + "&c[Matrix] &f" + player.getName()
                 + " &8(&7" + player.getPing() + "ms&8) &7» &c" + type.display()
                 + " &8(" + info + ")";
         for (Player staff : plugin.getServer().getOnlinePlayers()) {
-            if (!staff.equals(player) && staff.hasPermission("nthcore.ac.alerts")) {
-                staff.sendMessage(message);
+            if (!staff.hasPermission("nthcore.ac.alerts")) {
+                continue;
             }
+            // Un admin qui teste doit voir ses propres alertes.
+            if (staff.equals(player) && !player.hasPermission("nthcore.ac.admin")) {
+                continue;
+            }
+            staff.sendMessage(message);
         }
     }
 
@@ -162,14 +173,56 @@ public final class AntiCheatModule implements Module, Listener {
     private boolean exemptMovement(Player player) {
         GameMode mode = player.getGameMode();
         return player.getAllowFlight() || mode == GameMode.CREATIVE || mode == GameMode.SPECTATOR
-                || player.isGliding() || player.isInsideVehicle() || player.isDead();
+                || player.isGliding() || player.isInsideVehicle() || player.isDead()
+                || player.hasPotionEffect(PotionEffectType.SLOW_FALLING)
+                || player.hasPotionEffect(PotionEffectType.LEVITATION);
     }
 
     private boolean inLiquidOrClimbable(Player player) {
         Material feet = player.getLocation().getBlock().getType();
         Material below = player.getLocation().clone().subtract(0D, 0.2D, 0D).getBlock().getType();
         return feet == Material.WATER || feet == Material.LAVA || below == Material.WATER
+                || feet == Material.COBWEB || below == Material.COBWEB
+                || feet == Material.POWDER_SNOW || below == Material.POWDER_SNOW
                 || Tag.CLIMBABLE.isTagged(feet) || Tag.CLIMBABLE.isTagged(below);
+    }
+
+    /**
+     * Bloc sur lequel on peut reellement se tenir, d'apres sa forme de
+     * collision serveur (plaques, rails, tapis comptent ; air, eau, panneaux non).
+     */
+    private boolean standable(Block block) {
+        Material type = block.getType();
+        if (type.isAir() || type == Material.WATER || type == Material.LAVA) {
+            return false;
+        }
+        if (type.isSolid() || type == Material.SCAFFOLDING || type == Material.LILY_PAD) {
+            return true;
+        }
+        return !block.getCollisionShape().getBoundingBoxes().isEmpty();
+    }
+
+    /**
+     * Sol verifie cote serveur : ne depend pas du onGround envoye par le
+     * client. La plage couvre aussi les barrieres et murets (1,5 bloc).
+     */
+    private boolean solidGround(Location location) {
+        for (double depth = 0.05D; depth <= 1.55D; depth += 0.3D) {
+            if (standable(location.clone().subtract(0D, depth, 0D).getBlock())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Un support existe-t-il dans la colonne sous les pieds ? */
+    private boolean hasSupportNear(Location location, int depth) {
+        for (int step = 1; step <= depth; step++) {
+            if (standable(location.clone().subtract(0D, step, 0D).getBlock())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean onSlippery(Player player) {
@@ -180,7 +233,7 @@ public final class AntiCheatModule implements Module, Listener {
     }
 
     private double speedLimit(Player player) {
-        double limit = plugin.cfg().main().dec("anticheat.max-speed", 0.66D);
+        double limit = plugin.cfg().main().dec("anticheat.max-speed-per-tick", 0.44D);
         PotionEffect speed = player.getPotionEffect(PotionEffectType.SPEED);
         if (speed != null) {
             limit *= 1D + 0.2D * (speed.getAmplifier() + 1);
@@ -217,9 +270,20 @@ public final class AntiCheatModule implements Module, Listener {
             return;
         }
 
-        if (player.isOnGround()) {
-            data.lastGround(from.clone());
+        // BadPackets : position ou rotation impossible envoyee par le client.
+        if (!Double.isFinite(to.getX()) || !Double.isFinite(to.getY()) || !Double.isFinite(to.getZ())
+                || !Double.isFinite(to.getYaw()) || !Double.isFinite(to.getPitch())
+                || Math.abs(to.getPitch()) > 90.01D) {
+            flag(player, CheckType.BADPACKETS, "rotation ou position invalide");
+            event.setTo(from);
+            return;
+        }
+
+        boolean ground = solidGround(to);
+        if (ground) {
+            data.lastGround(to.clone());
             data.ascendingTicks(0);
+            data.hoverTicks(0);
             data.fallArmed(false);
         }
         if (player.getFallDistance() > 3F) {
@@ -228,7 +292,7 @@ public final class AntiCheatModule implements Module, Listener {
         if (inLiquidOrClimbable(player) || exemptMovement(player) || grace(player, data)) {
             double liquidDx = to.getX() - from.getX();
             double liquidDz = to.getZ() - from.getZ();
-            if (inLiquidOrClimbable(player) && player.isOnGround() && !player.isSwimming()
+            if (inLiquidOrClimbable(player) && ground && !player.isSwimming()
                     && !player.isFlying()
                     && Math.sqrt(liquidDx * liquidDx + liquidDz * liquidDz) > 0.08D) {
                 flag(player, CheckType.JESUS, "marche sur un liquide");
@@ -240,37 +304,90 @@ public final class AntiCheatModule implements Module, Listener {
             return;
         }
 
-        // Fly : montee ou vol stationnaire anormal, sans support legitime.
-        double dy = to.getY() - from.getY();
-        if (dy >= -0.001D) {
-            data.ascendingTicks(data.ascendingTicks() + 1);
-        } else {
-            data.ascendingTicks(data.ascendingTicks() - 2);
-        }
-        int flyTicks = Math.max(6, plugin.cfg().main().integer("anticheat.fly-ticks", 12));
-        if (!player.isOnGround() && !onSlippery(player) && data.ascendingTicks() > flyTicks) {
-            flag(player, CheckType.FLY, String.format(Locale.ROOT, "dy=%.2f", dy));
-            setback(player, data, from);
+        // Recul : tolerance d'une seconde apres des degats (knockback legitime).
+        long now = System.currentTimeMillis();
+        if (now < data.knockbackUntil()) {
             data.ascendingTicks(0);
+            data.speedTicks(0);
+            data.hoverTicks(0);
+            data.lastLocation(to.clone());
+            return;
+        }
+
+        double dx = to.getX() - from.getX();
+        double dz = to.getZ() - from.getZ();
+        double dy = to.getY() - from.getY();
+        double horizontal = Math.sqrt(dx * dx + dz * dz);
+
+        // BadPackets : saut de position impossible en un seul tick.
+        if (horizontal > 12D || dy > 4D) {
+            flag(player, CheckType.BADPACKETS,
+                    String.format(Locale.ROOT, "deplacement %.1f b/t", Math.max(horizontal, Math.abs(dy))));
+            setback(player, data, from);
+            return;
+        }
+
+        // Fly : montee ou vol stationnaire anormal, sans support legitime.
+        if (!ground) {
+            if (dy >= -0.02D) {
+                data.ascendingTicks(data.ascendingTicks() + 1);
+            } else {
+                data.ascendingTicks(data.ascendingTicks() - 2);
+            }
+            int flyTicks = Math.max(6, plugin.cfg().main().integer("anticheat.fly-ticks", 12));
+            if (!onSlippery(player) && data.ascendingTicks() > flyTicks) {
+                flag(player, CheckType.FLY, String.format(Locale.ROOT, "montee dy=%.2f", dy));
+                setback(player, data, from);
+                data.ascendingTicks(0);
+            }
+            // Vol stationnaire : rien sous les pieds et aucune chute reelle.
+            if (Math.abs(dy) < 0.05D && !hasSupportNear(to, 4)) {
+                data.hoverTicks(data.hoverTicks() + 1);
+            } else {
+                data.hoverTicks(0);
+            }
+            int hoverTicks = Math.max(8, plugin.cfg().main().integer("anticheat.hover-ticks", 25));
+            if (data.hoverTicks() > hoverTicks) {
+                flag(player, CheckType.FLY, "vol stationnaire");
+                setback(player, data, from);
+                data.hoverTicks(0);
+            }
+        } else {
+            data.ascendingTicks(0);
+            data.hoverTicks(0);
         }
 
         // Speed : distance horizontale trop elevee plusieurs ticks de suite.
-        double dx = to.getX() - from.getX();
-        double dz = to.getZ() - from.getZ();
-        double horizontal = Math.sqrt(dx * dx + dz * dz);
-        if (!player.isOnGround() || onSlippery(player) || player.isSwimming()) {
+        if (!ground || onSlippery(player) || player.isSwimming()) {
             data.speedTicks(0);
         } else if (horizontal > speedLimit(player)) {
             data.speedTicks(data.speedTicks() + 1);
         } else {
             data.speedTicks(data.speedTicks() - 1);
         }
-        if (data.speedTicks() >= 8) {
+        if (data.speedTicks() >= 6) {
             flag(player, CheckType.SPEED, String.format(Locale.ROOT, "%.2f b/t", horizontal));
             setback(player, data, from);
             data.speedTicks(0);
         }
+
+        // Timer : cadence de deplacement superieure a ce que le serveur produit.
+        data.recordMove(now);
+        int maxMoves = Math.max(25, plugin.cfg().main().integer("anticheat.max-moves-per-5s", 130));
+        int moves = data.movesInFiveSeconds(now);
+        if (moves > maxMoves) {
+            flag(player, CheckType.TIMER, moves + " mouvements/5 s");
+            data.clearMoves();
+        }
         data.lastLocation(to.clone());
+    }
+
+    /** Recul, explosion ou projectile : on laisse une seconde au joueur. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDamage(EntityDamageEvent event) {
+        if (event.getEntity() instanceof Player player) {
+            data(player).knockbackUntil(System.currentTimeMillis() + 1000L);
+        }
     }
 
     // ---------------------------------------------------------------- combat

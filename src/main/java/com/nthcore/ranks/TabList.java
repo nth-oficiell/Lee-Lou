@@ -14,7 +14,7 @@ import java.util.UUID;
 /** Tab list : noms prefixes, en-tete et pied de page configurables. */
 public final class TabList implements Listener {
 
-    private static final String DEFAULT_HEADER = "&8» &b&lNTHCore &8«";
+    private static final String DEFAULT_HEADER = "&8» &b&lMatrix SMP &8«";
     private static final String DEFAULT_FOOTER = "&7{online}&8/&7{max} joueurs &8• &bplay.nth";
 
     private final NTHCore plugin;
