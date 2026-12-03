@@ -5,8 +5,13 @@ import net.md_5.bungee.api.ChatMessageType;
 import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,6 +20,7 @@ public final class Msg {
 
     private final NTHCore plugin;
     private FileConfiguration yaml;
+    private FileConfiguration defaults;
 
     public Msg(NTHCore plugin) {
         this.plugin = plugin;
@@ -23,6 +29,24 @@ public final class Msg {
 
     public void reload() {
         this.yaml = plugin.cfg().messages().raw();
+        this.defaults = bundled();
+    }
+
+    /**
+     * Copie des messages livree dans le JAR : les cles ajoutees par une mise a
+     * jour restent disponibles meme si le messages.yml du serveur est ancien.
+     */
+    private FileConfiguration bundled() {
+        try (InputStream stream = plugin.getResource("messages.yml")) {
+            if (stream == null) {
+                return null;
+            }
+            return YamlConfiguration.loadConfiguration(
+                    new InputStreamReader(stream, StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            plugin.getLogger().warning("Impossible de lire les messages embarques : " + e.getMessage());
+            return null;
+        }
     }
 
     public String prefix() {
@@ -31,6 +55,9 @@ public final class Msg {
 
     public String raw(String key) {
         String value = yaml.getString(key);
+        if (value == null && defaults != null) {
+            value = defaults.getString(key);
+        }
         if (value == null) {
             return "&cMessage manquant : &f" + key;
         }
@@ -43,6 +70,9 @@ public final class Msg {
 
     public java.util.List<String> list(String key, Object... placeholders) {
         List<String> lines = yaml.getStringList(key);
+        if (lines.isEmpty() && !yaml.contains(key) && defaults != null) {
+            lines = defaults.getStringList(key);
+        }
         List<String> out = new ArrayList<>(lines.size());
         for (String line : lines) {
             out.add(apply(Text.color(line), placeholders));
