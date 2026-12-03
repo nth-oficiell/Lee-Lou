@@ -12,8 +12,14 @@ import com.nthcore.orders.gui.OrdersGui;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Marche des commandes d'achat entre joueurs.
@@ -23,7 +29,7 @@ import java.util.List;
  * donc jamais etre depense deux fois. Toutes les mutations passent par un
  * verrou unique et verifient a nouveau l'etat en base.
  */
-public final class OrdersModule implements Module, OrderBridge {
+public final class OrdersModule implements Module, OrderBridge, Listener {
 
     private final NTHCore plugin;
     private final Object lock = new Object();
@@ -39,6 +45,7 @@ public final class OrdersModule implements Module, OrderBridge {
 
     @Override
     public void enable() {
+        Bukkit.getPluginManager().registerEvents(this, plugin);
         plugin.command("orders", new OrdersCommand(plugin, this));
     }
 
@@ -190,6 +197,10 @@ public final class OrdersModule implements Module, OrderBridge {
         plugin.marketDao().setRemaining(current.id(), current.remaining() - done);
         plugin.marketDao().logFill(current.id(), seller.getUniqueId(), seller.getName(), done, gross);
 
+        // Les objets achetes appartiennent a l'acheteur : livraison immediate
+        // s'il est en ligne, sinon boite de livraison persistante.
+        deliverToOwner(current.owner(), current.material(), done);
+
         Player owner = Bukkit.getPlayer(current.owner());
         if (owner != null && plugin.cfg().main().bool("orders.notify", true)) {
             plugin.msg().send(owner, "orders.delivered",
@@ -198,6 +209,68 @@ public final class OrdersModule implements Module, OrderBridge {
             Fx.money(owner);
         }
         return done;
+    }
+
+    /** Livre des objets au proprietaire d'une commande, en ligne ou non. */
+    private void deliverToOwner(UUID ownerId, Material material, int amount) {
+        int remaining = amount;
+        Player owner = Bukkit.getPlayer(ownerId);
+        if (owner != null) {
+            int max = Math.max(1, material.getMaxStackSize());
+            while (remaining > 0) {
+                int chunk = Math.min(max, remaining);
+                Map<Integer, ItemStack> left = owner.getInventory().addItem(new ItemStack(material, chunk));
+                int leftover = 0;
+                for (ItemStack stack : left.values()) {
+                    leftover += stack.getAmount();
+                }
+                remaining -= (chunk - leftover);
+                if (leftover > 0) {
+                    break;
+                }
+            }
+        }
+        if (remaining > 0) {
+            plugin.marketDao().addDelivery(ownerId, material, remaining);
+            if (owner != null) {
+                plugin.msg().sendRaw(owner, plugin.msg().prefix() + "&eTon inventaire est plein : &f"
+                        + remaining + "x " + Text.niceMaterial(material.name())
+                        + " &esont conserves dans ta boite de livraison.");
+            }
+        }
+    }
+
+    /** Remet les objets en attente a la connexion du joueur. */
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        var pending = plugin.marketDao().deliveries(player.getUniqueId());
+        if (pending.isEmpty()) {
+            return;
+        }
+        int delivered = 0;
+        for (var delivery : pending) {
+            int left = delivery.amount();
+            int max = Math.max(1, delivery.material().getMaxStackSize());
+            while (left > 0) {
+                int chunk = Math.min(max, left);
+                Map<Integer, ItemStack> rest = player.getInventory().addItem(new ItemStack(delivery.material(), chunk));
+                int leftover = 0;
+                for (ItemStack stack : rest.values()) {
+                    leftover += stack.getAmount();
+                }
+                left -= (chunk - leftover);
+                if (leftover > 0) {
+                    break;
+                }
+            }
+            int given = delivery.amount() - left;
+            delivered += given;
+            plugin.marketDao().setDelivery(player.getUniqueId(), delivery.material(), left);
+        }
+        if (delivered > 0) {
+            plugin.msg().send(player, "orders.delivery-pending", "amount", delivered);
+        }
     }
 
     // -------------------------------------------------------------- annulation

@@ -219,7 +219,7 @@ Tout est rechargeable avec `/nthcore reload` (les interfaces ouvertes sont ferm�
 ## 12. Tests effectués
 
 - `mvn clean package` : compilation Java 25 et JAR de 13 Mo (drivers + BCrypt inclus).
-- Démarrage réel sur **Paper 26.2 build 135** avec le JAR final : 14 modules activés, base SQLite créée, 10 fichiers YAML générés, `/nthcore reload` en 52 ms, arrêt propre, aucune exception.
+- Démarrage réel sur **Paper 26.2 build 135** avec le JAR final : 14 modules activés, base SQLite créée (16 tables), 10 fichiers YAML générés, `/nthcore reload` en moins de 100 ms, 53 commandes exécutées en console, arrêt propre, aucune exception.
 - Vérification statique : 160 clés de messages utilisées toutes présentes, matériaux YAML validés contre les 2 154 matériaux de l'API 26.2, 53 commandes déclarées toutes enregistrées.
 
 **Non testé en conditions réelles** : les parcours GUI complets (clics, dépôts, achats) et MySQL n'ont pas été exercés faute de client Minecraft et de serveur MySQL dans l'environnement de build. Un test en jeu reste recommandé avant ouverture au public, en particulier pour `/sell` (vente à la fermeture) et `/invsee` en mode édition.
@@ -230,5 +230,5 @@ Tout est rechargeable avec `/nthcore reload` (les interfaces ouvertes sont ferm�
 
 - L'authentification crack ne remplace pas une authentification Mojang : un mot de passe partagé reste partagé.
 - Le freeze est un état mémoire : il est perdu au redémarrage (les sanctions, elles, sont persistantes).
-- `/invsee` en édition travaille sur un instantané appliqué à la fermeture : éviter d'éditer un joueur qui déplace ses objets en même temps.
+- `/invsee` et `/ecsee` en édition modifient l'inventaire réel du joueur immédiatement (même thread serveur, donc sans duplication) : ne pas éditer un joueur qui manipule son inventaire au même moment.
 - Les annonces AH expirées d'un vendeur hors ligne lui sont rendues à sa prochaine connexion.

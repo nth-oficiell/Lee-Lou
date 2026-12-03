@@ -77,6 +77,11 @@ public final class Schema {
                         + "remaining INTEGER NOT NULL,"
                         + "unit_price BIGINT NOT NULL,"
                         + "created BIGINT NOT NULL)",
+                "CREATE TABLE IF NOT EXISTS deliveries ("
+                        + "uuid " + uid + " NOT NULL,"
+                        + "material " + txt + " NOT NULL,"
+                        + "amount INTEGER NOT NULL,"
+                        + "PRIMARY KEY (uuid, material))",
                 "CREATE TABLE IF NOT EXISTS order_history ("
                         + "id " + id + ","
                         + "order_id BIGINT NOT NULL,"

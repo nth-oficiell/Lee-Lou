@@ -91,6 +91,41 @@ public final class MarketDao {
                 player.toString(), player.toString(), player.toString(), limit);
     }
 
+    // ------------------------------------------------------------- livraisons
+
+    public record PendingDelivery(Material material, int amount) {
+    }
+
+    /** Ajoute des objets a la boite de livraison d'un joueur (commandes remplies hors ligne). */
+    public void addDelivery(UUID owner, Material material, int amount) {
+        if (amount <= 0) {
+            return;
+        }
+        int updated = db.update("UPDATE deliveries SET amount = amount + ? WHERE uuid = ? AND material = ?",
+                amount, owner.toString(), material.name());
+        if (updated == 0) {
+            db.update("INSERT INTO deliveries (uuid, material, amount) VALUES (?, ?, ?)",
+                    owner.toString(), material.name(), amount);
+        }
+    }
+
+    public List<PendingDelivery> deliveries(UUID owner) {
+        return db.query("SELECT material, amount FROM deliveries WHERE uuid = ? AND amount > 0",
+                rs -> {
+                    Material material = Material.matchMaterial(rs.getString("material"));
+                    return material == null ? null : new PendingDelivery(material, rs.getInt("amount"));
+                }, owner.toString());
+    }
+
+    public void setDelivery(UUID owner, Material material, int amount) {
+        if (amount <= 0) {
+            db.update("DELETE FROM deliveries WHERE uuid = ? AND material = ?", owner.toString(), material.name());
+        } else {
+            db.update("UPDATE deliveries SET amount = ? WHERE uuid = ? AND material = ?",
+                    amount, owner.toString(), material.name());
+        }
+    }
+
     // ------------------------------------------------------------------- hui
 
     private Listing mapListing(java.sql.ResultSet rs) throws java.sql.SQLException {

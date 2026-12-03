@@ -95,6 +95,7 @@ orders:
   cancelled: "&aCommande annulee. Remboursement : &e{refund}"
   filled: "&aCommande remplie : &f{amount}x {item} &apour &e{total}&a."
   delivered: "&aTa commande a ete remplie : &f{amount}x {item}&a."
+  delivery-pending: "&a{amount} objet(s) de tes commandes t'attendaient et ont ete livres."
   not-enough: "&cTu n'as pas assez d'argent pour reserver ce montant."
   list-empty: "&7Aucune commande ouverte."
   own-order: "&cTu ne peux pas remplir ta propre commande."
@@ -339,7 +340,7 @@ staff:
   ecsee:
     title: "&8» &5&lEnderchest de &f{player}"
   edit:
-    enabled: "&aMode edition active. Les modifications sont enregistrees a la fermeture."
+    enabled: "&aMode edition active. Les modifications sont appliquees immediatement au joueur."
     disabled: "&7Mode edition desactive."
     saved: "&aInventaire mis a jour et journalise."
   logged: "&7Action journalisee dans &f{file}&7."
