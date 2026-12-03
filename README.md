@@ -67,12 +67,14 @@ com.nthcore
 ├── auction/                  hôtel des ventes
 ├── moderation/               sanctions, IP, mute, freeze, staffchat
 ├── auth/                     comptes crack (/register, /login)
-├── homes/                    homes, spawn, tpa, back, rtp
+├── homes/                    homes, spawn, tpa, back, rtp, /rtpqueue
 ├── rewards/                  /daily, calendrier de l'Avent, menu
 ├── quests/                   quêtes quotidiennes et hebdomadaires
 ├── profile/                  profil, stats, classements, paramètres, titres, nick
 ├── kits/                     kits configurables
-├── staff/                    /invsee et /ecsee
+├── staff/                    /invsee, /ecsee et /vanish
+├── duel/                     duels consentis avec arène et restauration
+├── schematics/               /schem (Sponge v2/v3, collage par lots)
 └── menu/                     menu central /menu
 ```
 
@@ -172,12 +174,51 @@ Temps de jeu suivi et sauvegardé, stats PvP et minage, ratio K/D, classements p
 ## 8. Kits, staff et menu
 
 - `/kit [nom]` : kits configurables (starter, VIP, VIP+, PvP, staff), cooldown, permission, aperçu obligatoire avant récupération, refus si l'inventaire est plein (aucun objet perdu).
-- `/invsee <joueur>`, `/ecsee <joueur>` : consultation en lecture seule rafraîchie en direct. Avec `nthcore.invsee.edit` / `nthcore.ecsee.edit`, un mode édition permet de modifier l'inventaire ; l'écriture se fait à la fermeture, la cible doit être en ligne, et l'action est journalisée dans `plugins/NTHCore/staff-actions.log`. Si la cible est hors ligne, les objets sont rendus au staff.
+- `/invsee <joueur>`, `/ecsee <joueur>` : consultation en lecture seule rafraîchie en direct. Avec `nthcore.invsee.edit` / `nthcore.ecsee.edit`, un mode édition permet de modifier l'inventaire réel du joueur immédiatement (même thread serveur, donc sans duplication) ; la cible doit être en ligne et l'action est journalisée dans `plugins/NTHCore/staff-actions.log`. Si la cible est hors ligne, les objets en cours de déplacement sont rendus au staff.
 - `/menu` : menu central configurable (`config.yml`, section `menu`) avec cadre animé, accès à la boutique, homes, hôtel des ventes, commandes, profil, quêtes, récompenses, calendrier, paramètres, kits, classements et titres.
 
 ---
 
-## 9. Permissions
+## 9. Vanish, file RTP, duels et schématiques
+
+### Vanish
+
+`/vanish` (alias `/v`) bascule l'invisibilité du staff : le joueur disparaît des autres joueurs, les mobs l'ignorent et il ne peut plus être frappé par un joueur qui n'a pas `nthcore.vanish.see`. `/vanish <joueur>` (permission `nthcore.vanish.other`) cible un autre joueur. L'état est en mémoire et repart à zéro au redémarrage ; les permissions sont `nthcore.vanish` et `nthcore.vanish.see`.
+
+### File d'attente RTP
+
+`/rtpqueue` (alias `/rtpqueu`, `/rtpq`) place le joueur dans une file : une seule téléportation aléatoire est traitée à la fois, toutes les `rtp-queue.interval-ticks` ticks (40 par défaut), pour éviter de générer plusieurs chunks d'un coup. `/rtpqueue leave` quitte la file, `/rtpqueue status` affiche la position. Taille maximale et activation dans `homes.yml` (`rtp-queue.max-size`, `rtp-queue.enabled`). La commande réutilise les contrôles, le cooldown et les messages de `/rtp`.
+
+### Duels
+
+| Commande | Description |
+|---|---|
+| `/duel <joueur>` | Envoie une demande de duel (60 s pour répondre) |
+| `/duel accept [joueur]` | Accepte la demande |
+| `/duel deny [joueur]` | Refuse la demande |
+| `/duel leave` | Abandonne le duel en cours (forfait) |
+| `/duel info` | État de l'arène et des duels |
+| `/duel setarena <1\|2>` | Enregistre un point d'arène à ta position (admin) |
+
+L'arène se configure avec `/duel setarena 1` puis `/duel setarena 2` ; les coordonnées sont sauvegardées dans `config.yml` (`duel.arena`). Au démarrage du duel, les deux joueurs sont téléportés, soignés et nourris, avec un compte à rebours de 3 s. **Aucun inventaire n'est vidé** : un instantané est conservé et restauré après la mort, avec suppression des drops (`keepInventory`), puis retour à la position d'avant le duel. Les commandes de téléportation, boutique, vente, AH, commandes et kits sont bloquées pendant le combat (`duel.block-commands`). Les duels sont consentis et sans mise : aucune perte d'objets.
+
+### Schématiques
+
+Au démarrage, NTHCore crée `plugins/NTHCore/schematics/`. Dépose des fichiers **Sponge `.schem`** (WorldEdit v2 ou v3, NBT gzip) dans ce dossier, puis :
+
+| Commande | Description |
+|---|---|
+| `/schem list` | Liste les schématiques disponibles |
+| `/schem paste <nom> [-a]` | Colle la schématique à l'emplacement du joueur (min corner à ses pieds) |
+| `/schem pos1` / `/schem pos2` | Définit les deux coins d'une zone |
+| `/schem save <nom>` | Sauvegarde la zone au format Sponge v2 |
+| `/schem delete <nom>` | Supprime une schématique (admin) |
+
+Par défaut les blocs d'air sont ignorés pour préserver le terrain ; `-a` les colle aussi. Le collage est découpé en lots de `schematics.blocks-per-tick` blocs (4 000 par défaut), limité à `schematics.max-blocks` (500 000) et les fichiers à 64 Mo. Les permissions sont `nthcore.schem.paste`, `nthcore.schem.save` et `nthcore.schem.admin`.
+
+---
+
+## 10. Permissions
 
 Toutes les permissions sont déclarées dans `plugin.yml` et documentées par grade dans `permissions.yml`. Le plugin vérifie toujours `player.hasPermission(...)`, jamais le nom d'un grade.
 
@@ -185,26 +226,26 @@ Exemples : `nthcore.admin`, `nthcore.reload`, `nthcore.shop.use`, `nthcore.sell.
 
 ---
 
-## 10. Fichiers de configuration
+## 11. Fichiers de configuration
 
 | Fichier | Contenu |
 |---|---|
-| `config.yml` | Base de données, performance, `orders`, `ah`, `auth`, `moderation`, `profile`, `menu` |
-| `messages.yml` | Tous les textes français (265 clés), préfixe et placeholders |
+| `config.yml` | Base de données, performance, `orders`, `ah`, `duel`, `schematics`, `auth`, `moderation`, `profile`, `menu` |
+| `messages.yml` | Tous les textes français (318 clés), préfixe et placeholders |
 | `economy.yml` | Solde initial, taxes `/pay`, banque, courbe d'XP, bonus de série |
 | `shop.yml` | Catégories, objets, prix d'achat/vente, seuils et taxes |
 | `rewards.yml` | Récompense quotidienne et menu des récompenses |
 | `calendar.yml` | Calendrier de l'Avent (24 jours) et mode test |
 | `quests.yml` | Quêtes quotidiennes et hebdomadaires |
 | `kits.yml` | Kits, cooldowns, permissions, contenu |
-| `homes.yml` | Limites de homes, délais, TPA, `/back`, `/rtp`, spawn |
+| `homes.yml` | Limites de homes, délais, TPA, `/back`, `/rtp`, file `rtp-queue`, spawn |
 | `permissions.yml` | Référence des grades et permissions pour LuckPerms |
 
 Tout est rechargeable avec `/nthcore reload` (les interfaces ouvertes sont fermées proprement).
 
 ---
 
-## 11. Sécurité et performances
+## 12. Sécurité et performances
 
 - Transactions économiques atomiques, soldes en cache avec sauvegarde asynchrone groupée.
 - Vérification systématique des permissions côté serveur et des inventaires avant retrait/don.
@@ -212,23 +253,27 @@ Tout est rechargeable avec `/nthcore reload` (les interfaces ouvertes sont ferm�
 - Fermeture du menu de vente = vente automatique, jamais de perte d'objets ; erreurs SQL gérées et journalisées.
 - Toutes les requêtes SQL sont préparées ; un seul écrivain protégé par verrou (SQLite) ; index sur les colonnes de recherche.
 - BCrypt pour les mots de passe, IP masquées, journal staff séparé.
-- Aucune commande factice : les 53 commandes déclarées sont enregistrées par un module.
+- Aucune commande factice : les 57 commandes déclarées sont enregistrées par un module.
 
 ---
 
-## 12. Tests effectués
+## 13. Tests effectués
 
 - `mvn clean package` : compilation Java 25 et JAR de 13 Mo (drivers + BCrypt inclus).
-- Démarrage réel sur **Paper 26.2 build 135** avec le JAR final : 14 modules activés, base SQLite créée (16 tables), 10 fichiers YAML générés, `/nthcore reload` en moins de 100 ms, 53 commandes exécutées en console, arrêt propre, aucune exception.
-- Vérification statique : 160 clés de messages utilisées toutes présentes, matériaux YAML validés contre les 2 154 matériaux de l'API 26.2, 53 commandes déclarées toutes enregistrées.
+- Démarrage réel sur **Paper 26.2 build 135** avec le JAR final : 16 modules activés, base SQLite créée (16 tables), 10 fichiers YAML générés, dossier `schematics/` créé, `/nthcore reload` en moins de 100 ms, commandes exécutées en console, arrêt propre, aucune exception.
+- Vérification statique : toutes les clés de messages utilisées sont présentes, matériaux YAML validés contre les matériaux de l'API 26.2, 57 commandes déclarées toutes enregistrées.
+- Schématiques : lecture d'une fixture Sponge v2 générée indépendamment (dimensions, palette, varints), lecture d'une fixture v3, aller-retour écriture/lecture v2 validé sans serveur.
 
-**Non testé en conditions réelles** : les parcours GUI complets (clics, dépôts, achats) et MySQL n'ont pas été exercés faute de client Minecraft et de serveur MySQL dans l'environnement de build. Un test en jeu reste recommandé avant ouverture au public, en particulier pour `/sell` (vente à la fermeture) et `/invsee` en mode édition.
+**Non testé en conditions réelles** : les parcours GUI complets (clics, dépôts, achats), le collage/sauvegarde `/schem` en jeu, les duels et vanish avec un vrai client, ainsi que MySQL n'ont pas été exercés faute de client Minecraft et de serveur MySQL dans l'environnement de build. Un test en jeu reste recommandé avant ouverture au public, en particulier pour `/sell` (vente à la fermeture), `/invsee` en mode édition, `/duel` et `/schem paste`.
 
 ---
 
-## 13. Limites connues
+## 14. Limites connues
 
 - L'authentification crack ne remplace pas une authentification Mojang : un mot de passe partagé reste partagé.
 - Le freeze est un état mémoire : il est perdu au redémarrage (les sanctions, elles, sont persistantes).
 - `/invsee` et `/ecsee` en édition modifient l'inventaire réel du joueur immédiatement (même thread serveur, donc sans duplication) : ne pas éditer un joueur qui manipule son inventaire au même moment.
 - Les annonces AH expirées d'un vendeur hors ligne lui sont rendues à sa prochaine connexion.
+- Le vanish est un état mémoire : il n'est pas conservé après un redémarrage.
+- Les schématiques WorldEdit v2 et v3 sont lues ; l'écriture se fait en v2. Les blocs inconnus d'une version plus récente sont ignorés au collage.
+- Un duel interrompu par un crash serveur ne peut pas restaurer les instantanés (ils sont en mémoire) ; les inventaires ne sont toutefois jamais vidés au départ, donc aucun objet n'est perdu.

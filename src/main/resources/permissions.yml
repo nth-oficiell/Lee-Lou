@@ -34,6 +34,7 @@ grades:
       - nthcore.tpa
       - nthcore.back
       - nthcore.rtp
+      - nthcore.duel
       - nthcore.daily
       - nthcore.calendar
       - nthcore.quests
@@ -78,6 +79,8 @@ grades:
       - nthcore.mod.ipview
       - nthcore.invsee
       - nthcore.ecsee
+      - nthcore.vanish
+      - nthcore.vanish.see
       - nthcore.tag.moderateur
 
   administrateur:
@@ -96,6 +99,11 @@ grades:
       - nthcore.kit.admin
       - nthcore.invsee.edit
       - nthcore.ecsee.edit
+      - nthcore.vanish.other
+      - nthcore.duel.admin
+      - nthcore.schem.paste
+      - nthcore.schem.save
+      - nthcore.schem.admin
       - nthcore.tag.administrateur
 
   owner:
@@ -113,3 +121,8 @@ grades:
 #   nthcore.mod.ipview         voir les adresses IP
 #   nthcore.invsee / ecsee     consulter les inventaires
 #   nthcore.invsee.edit / ecsee.edit  modifier les inventaires
+#   nthcore.vanish             /vanish (soi-meme)
+#   nthcore.vanish.see         voir les joueurs en vanish
+#   nthcore.vanish.other       /vanish <joueur>
+#   nthcore.duel.admin         /duel setarena
+#   nthcore.schem.paste/save/admin  /schem (coller, sauvegarder, supprimer)

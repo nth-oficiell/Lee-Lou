@@ -2,7 +2,7 @@ name: NTHCore
 version: '${project.version}'
 main: com.nthcore.NTHCore
 api-version: '26.2'
-description: 'NTHCore - Plugin SMP premium : economie, boutique, marche, moderation, homes, recompenses.'
+description: 'NTHCore - Plugin SMP premium : economie, boutique, marche, moderation, homes, vanish, duels, schematiques, recompenses.'
 author: NTH
 website: https://github.com/nth-oficiell/NTHCore
 softdepend: [LuckPerms, Vault]
@@ -130,6 +130,22 @@ commands:
   rtp:
     description: Teleportation aleatoire securisee.
     usage: /rtp [monde]
+  rtpqueue:
+    description: File d'attente de teleportation aleatoire.
+    usage: /rtpqueue [leave|status]
+    aliases: [rtpqueu, rtpq]
+  vanish:
+    description: Active ou desactive l'invisibilite du staff.
+    usage: /vanish [joueur]
+    aliases: [v]
+  duel:
+    description: Defie un joueur en duel.
+    usage: /duel <joueur|accept|deny|leave|setarena|info>
+    aliases: [duels]
+  schem:
+    description: Gere les schematiques du serveur.
+    usage: /schem <list|paste|save|pos1|pos2|delete|help>
+    aliases: [sech, schematic]
   daily:
     description: Recompense quotidienne.
     usage: /daily
@@ -220,6 +236,13 @@ permissions:
       nthcore.invsee.edit: true
       nthcore.ecsee: true
       nthcore.ecsee.edit: true
+      nthcore.vanish: true
+      nthcore.vanish.see: true
+      nthcore.vanish.other: true
+      nthcore.duel.admin: true
+      nthcore.schem.paste: true
+      nthcore.schem.save: true
+      nthcore.schem.admin: true
   nthcore.reload:
     description: Recharge la configuration.
     default: op
@@ -326,8 +349,32 @@ permissions:
     description: Utiliser /back.
     default: true
   nthcore.rtp:
-    description: Teleportation aleatoire.
+    description: Teleportation aleatoire et file /rtpqueue.
     default: true
+  nthcore.vanish:
+    description: Activer ou desactiver son vanish.
+    default: op
+  nthcore.vanish.see:
+    description: Voir les joueurs en vanish.
+    default: op
+  nthcore.vanish.other:
+    description: Mettre un autre joueur en vanish.
+    default: op
+  nthcore.duel:
+    description: Defier un joueur en duel.
+    default: true
+  nthcore.duel.admin:
+    description: Configurer l'arene de duel.
+    default: op
+  nthcore.schem.paste:
+    description: Coller une schematique avec /schem.
+    default: op
+  nthcore.schem.save:
+    description: Sauvegarder une schematique avec /schem.
+    default: op
+  nthcore.schem.admin:
+    description: Supprimer des schematiques.
+    default: op
   nthcore.daily:
     description: Recompense quotidienne.
     default: true

@@ -62,3 +62,11 @@ rtp:
     - POWDER_SNOW
   # Exclure le Nether et l'End.
   overworld-only: true
+
+rtp-queue:
+  # Activer la file d'attente /rtpqueue.
+  enabled: true
+  # Intervalle entre deux teleportations de la file (ticks).
+  interval-ticks: 40
+  # Nombre maximum de joueurs en attente.
+  max-size: 30

@@ -73,6 +73,41 @@ profile:
       display: "&4&lOwner"
       permission: "nthcore.tag.owner"
 
+duel:
+  # Temps laisse au joueur defie pour accepter (secondes).
+  request-seconds: 60
+  # Compte a rebours avant le debut du combat (secondes).
+  countdown-seconds: 3
+  # Bloquer les commandes de teleportation pendant un duel.
+  block-commands: true
+  # Points d'apparition, definis avec /duel setarena 1 et /duel setarena 2.
+  arena:
+    world: ""
+    p1:
+      x: 0.0
+      y: 64.0
+      z: 0.0
+      yaw: 0.0
+      pitch: 0.0
+    p2:
+      x: 0.0
+      y: 64.0
+      z: 0.0
+      yaw: 0.0
+      pitch: 0.0
+
+schematics:
+  # Taille maximale d'une schematique collee (en blocs).
+  max-blocks: 500000
+  # Blocs colles par tick (evite de figer le serveur).
+  blocks-per-tick: 4000
+  # Taille maximale d'une zone sauvegardee avec /schem save.
+  max-save-blocks: 500000
+  # Coller aussi les blocs d'air avec /schem paste -a.
+  paste-air: false
+  # Taille maximale d'un fichier .schem (Mo).
+  max-file-mb: 64
+
 moderation:
   # Duree par defaut de /tempban et /tempmute si elle est omise.
   default-temp-duration: 1d

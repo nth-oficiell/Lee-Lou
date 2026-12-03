@@ -4,6 +4,7 @@ import com.nthcore.NTHCore;
 import com.nthcore.core.Fx;
 import com.nthcore.core.Module;
 import com.nthcore.homes.command.HomesCommands;
+import com.nthcore.homes.command.RtpQueueCommand;
 import com.nthcore.homes.gui.HomesGui;
 import com.nthcore.model.Home;
 import org.bukkit.Bukkit;
@@ -22,6 +23,7 @@ public final class HomesModule implements Module {
     private HomesService homes;
     private Teleports teleports;
     private TpaService tpa;
+    private RtpQueueService rtpQueue;
 
     public HomesModule(NTHCore plugin) {
         this.plugin = plugin;
@@ -42,11 +44,20 @@ public final class HomesModule implements Module {
         for (String name : COMMANDS) {
             plugin.command(name, commands);
         }
+
+        this.rtpQueue = new RtpQueueService(plugin, this);
+        Bukkit.getPluginManager().registerEvents(rtpQueue, plugin);
+        rtpQueue.start();
+        plugin.command("rtpqueue", new RtpQueueCommand(plugin, this));
+
         plugin.timer(tpa::expire, 600L, 600L);
     }
 
     @Override
     public void disable() {
+        if (rtpQueue != null) {
+            rtpQueue.shutdown();
+        }
         if (teleports != null) {
             teleports.shutdown();
         }
@@ -70,6 +81,10 @@ public final class HomesModule implements Module {
 
     public TpaService tpa() {
         return tpa;
+    }
+
+    public RtpQueueService rtpQueue() {
+        return rtpQueue;
     }
 
     public void openHomes(Player player) {

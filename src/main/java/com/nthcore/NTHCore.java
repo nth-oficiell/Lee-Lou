@@ -8,6 +8,7 @@ import com.nthcore.core.Msg;
 import com.nthcore.core.ModuleManager;
 import com.nthcore.core.Prefs;
 import com.nthcore.command.NTHCoreCommand;
+import com.nthcore.duel.DuelModule;
 import com.nthcore.economy.Accounts;
 import com.nthcore.economy.Economy;
 import com.nthcore.economy.EconomyModule;
@@ -20,6 +21,7 @@ import com.nthcore.orders.OrdersModule;
 import com.nthcore.profile.ProfileModule;
 import com.nthcore.quests.QuestsModule;
 import com.nthcore.rewards.RewardsModule;
+import com.nthcore.schematics.SchematicsModule;
 import com.nthcore.sell.SellModule;
 import com.nthcore.shop.ShopModule;
 import com.nthcore.staff.StaffModule;
@@ -131,6 +133,8 @@ public final class NTHCore extends JavaPlugin {
         modules.register(new KitsModule(this));
         modules.register(new StaffModule(this));
         modules.register(new MenuModule(this));
+        modules.register(new DuelModule(this));
+        modules.register(new SchematicsModule(this));
     }
 
     @Override

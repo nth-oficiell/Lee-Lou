@@ -350,3 +350,73 @@ staff:
 menu:
   title: "&8» &b&lNTHCore"
   subtitle: "&7Toutes les fonctionnalites du serveur."
+
+vanish:
+  enabled: "&aTu es désormais invisible aux autres joueurs."
+  disabled: "&eTu es de nouveau visible."
+  other: "&aVanish de &f{player} &a: &f{state}&a."
+  actionbar-on: "&7Vanish : &aactivé"
+  actionbar-off: "&7Vanish : &cdésactivé"
+
+rtpqueue:
+  joined: "&aFile RTP rejointe : position &f{position}&a/&f{total}&a."
+  already: "&eTu es déjà dans la file (position &f{position}&e)."
+  left: "&7Tu as quitté la file RTP."
+  full: "&cLa file RTP est pleine (&f{max}&c). Réessaie dans un instant."
+  not-in: "&7Tu n'es pas dans la file RTP."
+  turn: "&aC'est ton tour, téléportation en cours..."
+  position: "&7File RTP : &f{position}&7/&f{total}"
+  disabled: "&cLa file RTP est désactivée."
+
+duel:
+  sent: "&aDemande de duel envoyée à &f{player}&a. Il a &f{time}&a pour répondre."
+  received: "&e{player} &ete défie en duel ! &a/duel accept {player} &7ou &c/duel deny {player}&7."
+  accepted: "&aDuel accepté contre &f{player}&a. Téléportation vers l'arène..."
+  denied: "&c{player} a refusé le duel."
+  expired: "&cLa demande de duel a expiré."
+  self: "&cTu ne peux pas te défier toi-même."
+  busy: "&cCe joueur est déjà en duel ou indisponible."
+  in-duel: "&cTu es déjà en duel."
+  no-arena: "&cArène non configurée. Un administrateur doit définir &f/duel setarena 1 &cet &f/duel setarena 2&c."
+  arena-set: "&aPoint d'arène &f{point}&a défini et sauvegardé."
+  countdown: "&eDuel contre &f{player} &edans &f{time}&e..."
+  start: "&a&lCOMBAT !"
+  win: "&a&lVictoire ! &aTu as battu &f{player}&a."
+  lose: "&cTu as perdu le duel contre &f{player}&c."
+  draw: "&eDuel terminé : égalité."
+  forfeit: "&c{player} a abandonné le duel."
+  left: "&7Tu as quitté le duel (forfait)."
+  no-request: "&cAucune demande de duel de &f{player}&c."
+  no-commands: "&cImpossible d'utiliser cette commande pendant un duel."
+
+schem:
+  folder: "&7Dossier des schématiques : &f{folder}"
+  list:
+    header: "&8— &b&lSchématiques &8—"
+    entry: "&7• &f{name} &8- &7{size}"
+    empty: "&7Aucune schématique. Dépose un fichier &f.schem &7dans &f{folder}&7."
+    total: "&7{count} schématique(s) disponible(s)."
+  paste:
+    started: "&eCollage de &f{name}&e : &f{blocks} &eblocs..."
+    done: "&aSchématique &f{name}&a collée en &f{time}&a."
+    unknown: "&cSchématique introuvable : &f{name}&c."
+    invalid: "&cFichier illisible : ce n'est pas une schématique Sponge valide."
+    too-big: "&cSchématique trop volumineuse : &f{blocks} &cblocs (maximum &f{max}&c)."
+    busy: "&cUn collage est déjà en cours sur le serveur."
+    progress: "&7Collage &f{name}&7 : &b{percent}% &8({done}/{total})"
+  save:
+    pos: "&aPosition &f{point} &adéfinie : &f{x}, {y}, {z}&a."
+    need-pos: "&cDéfinis les deux coins avec &f/schem pos1 &cet &f/schem pos2&c."
+    done: "&aSchématique &f{name}&a sauvegardée : &f{blocks} &ablocs."
+    too-big: "&cSélection trop volumineuse : &f{blocks} &cblocs (maximum &f{max}&c)."
+    invalid-name: "&cNom invalide : lettres, chiffres, tirets et underscores (32 max)."
+  delete:
+    done: "&aSchématique &f{name}&a supprimée."
+    unknown: "&cSchématique introuvable : &f{name}&c."
+  help:
+    - "&8— &b&lSchématiques &8—"
+    - "&f/schem list &8- &7lister les fichiers"
+    - "&f/schem paste <nom> [-a] &8- &7coller à ta position"
+    - "&f/schem pos1 &8/ &f/schem pos2 &8- &7définir une zone"
+    - "&f/schem save <nom> &8- &7sauvegarder la zone"
+    - "&f/schem delete <nom> &8- &7supprimer (&cadmin&7)"

@@ -1,0 +1,117 @@
+package com.nthcore.staff;
+
+import com.nthcore.NTHCore;
+import com.nthcore.core.Fx;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Mode vanish du staff : le joueur disparait des autres joueurs (sauf ceux qui
+ * possedent la permission de voir les joueurs vanishes) et les mobs l'ignorent.
+ * L'etat reste en memoire et est retire a la deconnexion.
+ */
+public final class VanishService implements Listener {
+
+    private static final String SEE_PERMISSION = "nthcore.vanish.see";
+
+    private final NTHCore plugin;
+    private final Set<UUID> vanished = new HashSet<>();
+
+    public VanishService(NTHCore plugin) {
+        this.plugin = plugin;
+    }
+
+    public boolean isVanished(UUID uuid) {
+        return vanished.contains(uuid);
+    }
+
+    /** Bascule le vanish et retourne le nouvel etat. */
+    public boolean toggle(Player player) {
+        if (vanished.remove(player.getUniqueId())) {
+            show(player);
+            plugin.msg().send(player, "vanish.disabled");
+            Fx.actionBar(player, plugin.msg().text("vanish.actionbar-off"));
+            return false;
+        }
+        vanished.add(player.getUniqueId());
+        hide(player);
+        plugin.msg().send(player, "vanish.enabled");
+        Fx.actionBar(player, plugin.msg().text("vanish.actionbar-on"));
+        return true;
+    }
+
+    public void shutdown() {
+        for (UUID uuid : vanished) {
+            Player player = Bukkit.getPlayer(uuid);
+            if (player != null) {
+                show(player);
+            }
+        }
+        vanished.clear();
+    }
+
+    private void hide(Player player) {
+        for (Player other : Bukkit.getOnlinePlayers()) {
+            if (!other.equals(player) && !other.hasPermission(SEE_PERMISSION)) {
+                other.hidePlayer(plugin, player);
+            }
+        }
+    }
+
+    private void show(Player player) {
+        for (Player other : Bukkit.getOnlinePlayers()) {
+            other.showPlayer(plugin, player);
+        }
+    }
+
+    // ------------------------------------------------------------- evenements
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        Player joining = event.getPlayer();
+        if (!joining.hasPermission(SEE_PERMISSION)) {
+            for (UUID uuid : vanished) {
+                Player invisible = Bukkit.getPlayer(uuid);
+                if (invisible != null && !invisible.equals(joining)) {
+                    joining.hidePlayer(plugin, invisible);
+                }
+            }
+        }
+        if (vanished.contains(joining.getUniqueId())) {
+            hide(joining);
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        vanished.remove(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler
+    public void onTarget(EntityTargetLivingEntityEvent event) {
+        if (event.getTarget() instanceof Player target && vanished.contains(target.getUniqueId())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onDamage(EntityDamageByEntityEvent event) {
+        if (!(event.getEntity() instanceof Player victim) || !vanished.contains(victim.getUniqueId())) {
+            return;
+        }
+        if (event.getDamager() instanceof Player damager && damager.hasPermission(SEE_PERMISSION)) {
+            return;
+        }
+        event.setCancelled(true);
+    }
+}
