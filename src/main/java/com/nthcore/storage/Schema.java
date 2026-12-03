@@ -153,7 +153,16 @@ public final class Schema {
                 "CREATE TABLE IF NOT EXISTS prefixes ("
                         + "uuid " + uid + " PRIMARY KEY,"
                         + "prefix " + txt + " NOT NULL,"
-                        + "updated BIGINT NOT NULL)"
+                        + "updated BIGINT NOT NULL)",
+                "CREATE TABLE IF NOT EXISTS bw_stats ("
+                        + "uuid " + uid + " PRIMARY KEY,"
+                        + "name " + txt + ","
+                        + "wins INTEGER NOT NULL DEFAULT 0,"
+                        + "losses INTEGER NOT NULL DEFAULT 0,"
+                        + "kills INTEGER NOT NULL DEFAULT 0,"
+                        + "deaths INTEGER NOT NULL DEFAULT 0,"
+                        + "beds INTEGER NOT NULL DEFAULT 0,"
+                        + "games INTEGER NOT NULL DEFAULT 0)"
         );
 
         index("idx_orders_material", "CREATE INDEX {IF} idx_orders_material ON orders (material)");
@@ -166,6 +175,7 @@ public final class Schema {
         index("idx_calendar_uuid", "CREATE INDEX {IF} idx_calendar_uuid ON calendar (uuid)");
         index("idx_reports_status", "CREATE INDEX {IF} idx_reports_status ON reports (status, created)");
         index("idx_ignores_uuid", "CREATE INDEX {IF} idx_ignores_uuid ON ignores (uuid)");
+        index("idx_bw_stats_wins", "CREATE INDEX {IF} idx_bw_stats_wins ON bw_stats (wins, kills)");
     }
 
     private void index(String name, String sql) {

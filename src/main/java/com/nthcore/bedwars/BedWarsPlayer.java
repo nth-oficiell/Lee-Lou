@@ -16,6 +16,7 @@ public final class BedWarsPlayer {
     private boolean eliminated;
     private int kills;
     private int deaths;
+    private int beds;
 
     public BedWarsPlayer(UUID uuid, String name, Snapshot snapshot, Scoreboard previousScoreboard) {
         this.uuid = uuid;
@@ -79,5 +80,13 @@ public final class BedWarsPlayer {
 
     public void addDeath() {
         this.deaths++;
+    }
+
+    public int beds() {
+        return beds;
+    }
+
+    public void addBed() {
+        this.beds++;
     }
 }

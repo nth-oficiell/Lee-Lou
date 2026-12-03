@@ -11,6 +11,8 @@ public enum CheckType {
     FASTBREAK("FastBreak"),
     NUKER("Nuker"),
     SCAFFOLD("Scaffold"),
+    FASTPLACE("FastPlace"),
+    JESUS("Jesus"),
     NOFALL("NoFall");
 
     private final String display;

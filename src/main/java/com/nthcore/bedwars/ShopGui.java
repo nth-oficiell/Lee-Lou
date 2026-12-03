@@ -67,6 +67,15 @@ public final class ShopGui extends Gui {
             ShopEntry entry = entries.get(i);
             set(SLOTS[i], entry.display(player), event -> buy(entry));
         }
+        set(48, Items.button(Material.NETHER_STAR, "&b&lAméliorations d'équipe", List.of(
+                        "&7Forge, armure, épée, pioche, soin et respawn.",
+                        "&7Achète aussi des pièges pour ta base.",
+                        "",
+                        "&eClic pour ouvrir")),
+                event -> {
+                    Fx.click(player);
+                    new UpgradeGui(plugin, player, game).open();
+                });
         closeButton(49);
     }
 

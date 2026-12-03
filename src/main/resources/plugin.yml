@@ -186,14 +186,14 @@ commands:
     aliases: [sm]
   ac:
     description: Gere les alertes anti-triche.
-    usage: /ac [info|reload|test <joueur>]
+    usage: /ac [info|reload|test <joueur>|log <joueur>|reset <joueur>]
     aliases: [anticheat]
   sus:
     description: Verification complete d'un joueur.
     usage: /sus <joueur>
   bw:
     description: Rejoint ou gere la partie BedWars.
-    usage: /bw <join|leave|shop|start|stop|info|setup|generate|setlobby|setspectator|pos1|pos2|teamspawn|teambed|gen|save>
+    usage: /bw <join|leave|shop|upgrades|spectate|stats|top|vote|start|stop|info|setup|generate|setlobby|setspectator|pos1|pos2|teamspawn|teambed|gen|save>
     aliases: [bedwars]
   daily:
     description: Recompense quotidienne.
@@ -475,6 +475,9 @@ permissions:
   nthcore.ac.admin:
     description: Administrer l'anti-triche.
     default: op
+  nthcore.ac.bypass:
+    description: Ne pas etre analyse par l'anti-triche (tests staff, a accorder explicitement).
+    default: false
   nthcore.sus:
     description: Verifier un joueur avec /sus.
     default: op

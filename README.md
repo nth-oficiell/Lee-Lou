@@ -36,7 +36,7 @@ database:
     ssl: false
 ```
 
-Le schéma est créé automatiquement au démarrage (tables `accounts`, `homes`, `sanctions`, `orders`, `ah`, `daily`, `calendar`, `quest_progress`, `settings`, etc.). Sauvegarde la base avant toute mise à jour importante.
+Le schéma est créé automatiquement au démarrage (tables `accounts`, `homes`, `sanctions`, `orders`, `ah`, `daily`, `calendar`, `quest_progress`, `bw_stats`, `settings`, etc.). Sauvegarde la base avant toute mise à jour importante.
 
 ### Compilation
 
@@ -78,7 +78,8 @@ com.nthcore
 ├── ranks/                    préfixes, tab list et scoreboard sans LuckPerms
 ├── crates/                   caisses, clés et récompenses pondérées
 ├── anticheat/                détections heuristiques et /sus
-├── bedwars/                  mini-jeu BedWars complet (une arène)
+├── bedwars/                  mini-jeu BedWars : deux arènes, vote, upgrades,
+│                             pièges, stats, boussole et snapshots d'inventaire
 ├── duel/                     duels consentis avec arène et restauration
 ├── schematics/               /schem (Sponge v2/v3, collage par lots)
 └── menu/                     menu central /menu
@@ -238,7 +239,7 @@ Exemples : `nthcore.admin`, `nthcore.reload`, `nthcore.shop.use`, `nthcore.sell.
 |---|---|
 | `config.yml` | Base de données, performance, `orders`, `ah`, `duel`, `schematics`, `tab`, `scoreboard`, `anticheat`, `auth`, `moderation`, `profile`, `menu` |
 | `crates.yml` | Caisses, clés, icônes, poids et récompenses |
-| `bedwars.yml` | Arène BedWars, lobby, spectateurs, équipes, lits et générateurs |
+| `bedwars.yml` | Deux arènes BedWars, lobby, spectateurs, équipes, lits, générateurs et vote |
 | `messages.yml` | Tous les textes français (400+ clés), préfixe et placeholders |
 | `economy.yml` | Solde initial, taxes `/pay`, banque, courbe d'XP, bonus de série |
 | `shop.yml` | Catégories, objets, prix d'achat/vente, seuils et taxes |
@@ -268,11 +269,12 @@ Tout est rechargeable avec `/nthcore reload` (les interfaces ouvertes sont ferm�
 ## 13. Tests effectués
 
 - `mvn clean package` : compilation Java 25 et JAR de 13 Mo (drivers + BCrypt inclus).
-- Démarrage réel sur **Paper 26.2 build 135** avec le JAR final : 22 modules activés, base SQLite créée (19 tables + `sqlite_sequence`), `config.yml`/`messages.yml`/`homes.yml` chargés, `crates.yml` et `bedwars.yml` générés, `/nthcore reload` en 62 ms, commandes exécutées en console, arrêt propre, aucune exception.
+- Démarrage réel sur **Paper 26.2 build 135** avec le JAR final : 22 modules activés, base SQLite créée (20 tables + `sqlite_sequence`, dont `bw_stats`), `config.yml`/`messages.yml`/`homes.yml` chargés, `crates.yml` et `bedwars.yml` générés, deux arènes BedWars chargées et générées, `/nthcore reload` en 93 ms, commandes exécutées en console, arrêt propre, aucune exception.
 - Vérification statique : toutes les clés de messages utilisées sont présentes, aucun doublon de clé YAML, matériaux validés contre l'API 26.2, 71 commandes déclarées toutes enregistrées.
 - Schématiques : lecture d'une fixture Sponge v2 générée indépendamment (dimensions, palette, varints), lecture d'une fixture v3, aller-retour écriture/lecture v2 validé sans serveur.
-- Commandes testées en console : `/reports`, `/crate list`, `/ac info`, `/bw generate`, `/bw info`, `/nthcore modules`, `/nthcore reload`, plus les commandes joueur qui répondent correctement « réservée aux joueurs ».
-- Génération BedWars testée sur une installation vierge : monde plat créé, lobby/4 îles/lits/générateurs construits, arène `configuree` dans `/bw info`, configuration sauvegardée, puis monde rechargé au redémarrage suivant sans régénération.
+- Commandes testées en console : `/reports`, `/crate list`, `/ac info`, `/ac log`, `/bw generate`, `/bw info`, `/bw stats`, `/bw top`, `/nthcore modules`, `/nthcore reload`, plus les commandes joueur qui répondent correctement « réservée aux joueurs ».
+- Génération BedWars testée sur une installation vierge : deux mondes plats créés, lobby/4 îles/lits/générateurs construits dans les deux arènes, arène `configuree` dans `/bw info`, configuration sauvegardée, puis mondes rechargés au redémarrage suivant sans régénération. `/bw info` affiche bien 2 arènes et `/bw vote` est proposé.
+- Table `bw_stats` vérifiée en SQLite, avec lecture réelle par `/bw top` et `/bw stats` après insertion d'une ligne de test ; `SnapshotStore` testé en jeu sur un `ItemStack` (écriture YAML, encodage Base64, relecture et suppression).
 
 **Non testé en conditions réelles** : les parcours GUI complets (clics, dépôts, achats), le collage/sauvegarde `/schem` en jeu, les duels, le vanish, le staff mode, l'anti-triche et une partie BedWars avec un vrai client, ainsi que MySQL n'ont pas été exercés faute de client Minecraft et de serveur MySQL dans l'environnement de build. Un test en jeu reste recommandé avant ouverture au public, en particulier pour `/sell`, `/invsee`, `/duel`, `/schem paste`, `/crate`, `/bw` et `/sus`.
 
@@ -312,7 +314,12 @@ Réservé au staff (`nthcore.staffmode`). Active le vol, la vision nocturne, le 
 
 ### Anti-triche et `/sus`
 
-`/ac` permet de basculer les alertes, voir l'état et recharger la configuration. Les détections sont **heuristiques** (pas packet-level) : Fly, Speed, Reach, KillAura, AutoClicker, FastBreak, Nuker, Scaffold et NoFall. Fly et Speed peuvent replacer le joueur au sol (`anticheat.setback`) ; les autres alertent sans sanction automatique. Les alertes vont aux joueurs avec `nthcore.ac.alerts`, avec un délai anti-spam par type.
+`/ac` permet de basculer les alertes, voir l'état et recharger la configuration. Les détections sont **heuristiques** (pas packet-level) : Fly, Speed, Reach, KillAura, AutoClicker, FastBreak, Nuker, Scaffold, NoFall, **Jesus** et **FastPlace**. Fly et Speed peuvent replacer le joueur au sol (`anticheat.setback`) ; les autres alertent sans sanction automatique. Les alertes vont aux joueurs avec `nthcore.ac.alerts`, avec un délai anti-spam par type et un bypass `nthcore.ac.bypass`.
+
+- `/ac log <joueur>` affiche les derniers flags horodatés d'un joueur en ligne.
+- `/ac reset <joueur>` remet à zéro ses violations et son historique de session.
+- `anticheat.auto-kick` et `anticheat.kick-after` permettent de kick automatiquement un joueur après un nombre de flags (désactivé par défaut pour éviter les faux positifs).
+- Le check Reach tient compte du ping ; Jesus vérifie les déplacements horizontaux au-dessus de l'eau/lave et FastPlace les poses trop rapides.
 
 `/sus <joueur>` (permission `nthcore.sus`) ouvre une fiche complète : ping, CPS, portée moyenne, violations par type, **totems pop**, blocs posés/cassés, kills/morts, vie, faim et mode de jeu, avec téléportation vers le joueur. Les mesures sont par session et remises à zéro à la déconnexion.
 
@@ -322,16 +329,17 @@ Un anti-triche maison ne peut pas garantir l'arrêt de tous les cheats, en parti
 
 ## 16. BedWars
 
-`/bw` (alias `/bedwars`) lance un mini-jeu BedWars complet sur une **arène générée automatiquement** : lobby, quatre îles, lits, générateurs fer/or/diamant/émeraude, compte à rebours, équipes équilibrées, boutique en ressources, respawn, élimination, spectateurs, victoire et **réinitialisation automatique des blocs modifiés**.
+`/bw` (alias `/bedwars`) lance un mini-jeu BedWars complet sur **deux arènes générées automatiquement**, avec vote avant la partie : lobby, quatre îles, lits, générateurs fer/or/diamant/émeraude, compte à rebours, équipes équilibrées, boutique en ressources, respawn, élimination, spectateurs, victoire et **réinitialisation automatique des blocs modifiés**.
 
 ### Génération automatique
 
-Au premier démarrage, si aucune arène n'est configurée, NTHCore crée un monde plat dédié (`nthcore_bedwars` par défaut), construit le lobby, les quatre îles d'équipe, les lits, les générateurs et le centre, puis sauvegarde toute la configuration dans `bedwars.yml`. La map est ensuite rechargée automatiquement aux démarrages suivants ; il n'y a **aucun setup manuel obligatoire**.
+Au premier démarrage, si aucune arène n'est configurée, NTHCore crée deux mondes plats dédiés (`nthcore_bedwars` et `nthcore_bedwars_2` par défaut), construit dans chacun le lobby, les quatre îles d'équipe, les lits, les générateurs et le centre, puis sauvegarde toute la configuration dans `bedwars.yml`. Les maps sont ensuite rechargées automatiquement aux démarrages suivants ; il n'y a **aucun setup manuel obligatoire**.
 
-- `/bw generate` reconstruit la carte (admin ou console).
-- Sans arène configurée, le premier `/bw join` la génère aussi automatiquement.
-- Le monde et les réglages sont contrôlés par la section `generator` de `bedwars.yml` : `enabled`, `world`, `center-x`, `center-z`, `base-y`, `lobby-y` et `team-distance`.
-- Le monde généré est dédié : ne le confonds pas avec le monde principal, et évite de le modifier à la main si tu veux pouvoir le régénérer.
+- `/bw generate` reconstruit les deux cartes (admin ou console).
+- Sans arène configurée, le premier `/bw join` génère aussi la carte principale automatiquement.
+- Les mondes et les réglages sont contrôlés par la section `generator` de `bedwars.yml` : `enabled`, `world`, `center-x`, `center-z`, `second-world`, `second-center-x`, `second-center-z`, `base-y`, `lobby-y` et `team-distance`.
+- Laisse `second-world` vide pour revenir à une seule arène ; dans ce cas `/bw vote` répond que le vote est inutile.
+- Les mondes générés sont dédiés : ne les confonds pas avec le monde principal, et évite de les modifier à la main si tu veux pouvoir les régénérer.
 
 ### Personnalisation (optionnelle)
 
@@ -347,21 +355,30 @@ Une arène construite à la main reste possible : les commandes de configuration
 | `/bw teambed <RED\|BLUE\|GREEN\|YELLOW>` | Lit de l'équipe (vise le lit) |
 | `/bw gen <RED\|...\|diamond\|emerald> <iron\|gold\|diamond\|emerald>` | Générateur |
 | `/bw save` | Sauvegarde dans `bedwars.yml` |
-| `/bw info` | Liste les éléments manquants |
+| `/bw info` | Liste les éléments manquants, les arènes et le vote |
+| `/bw vote <1\|2>` | Vote pour l'arène de la prochaine partie |
+| `/bw spectate <joueur>` | Rejoint un joueur en spectateur |
+| `/bw upgrades` | Ouvre le menu des améliorations et pièges d'équipe |
+| `/bw stats [joueur]` | Affiche les statistiques BedWars persistantes |
+| `/bw top` | Classement des victoires BedWars |
 
-Puis `/bw join`, `/bw leave`, `/bw shop`, `/bw start` et `/bw stop`. La partie démarre automatiquement dès `min-players` joueurs (2 par défaut) après le compte à rebours (30 s).
+Puis `/bw join`, `/bw leave`, `/bw shop`, `/bw start` et `/bw stop`. La partie démarre automatiquement dès `min-players` joueurs (2 par défaut) après le compte à rebours (30 s). Les votes sont comptés au démarrage ; l'arène gagnante est annoncée, avec repli sur l'arène principale si la seconde est incomplète.
 
 ### Mécaniques
 
 - **Équipes** : quatre couleurs, attribution automatique équilibrée (2 joueurs par équipe au maximum pour 8 joueurs).
-- **Kit** : armure en cuir colorée et épée en bois au départ ; l'inventaire d'avant-partie est mis de côté et restauré à la sortie ou à la fin.
-- **Générateurs** : fer et or dans chaque base, diamant et émeraude aux générateurs centraux, avec plafond d'objets au sol.
-- **Boutique** : six catégories (blocs, armes, armures, outils, nourriture, spéciaux), paiement en fer/or/diamant/émeraude prélevé dans l'inventaire, vérification de la place avant achat.
+- **Kit** : armure en cuir colorée et épée en bois au départ ; l'inventaire d'avant-partie est sauvegardé dans `bedwars-inventories.yml` et restauré à la sortie, à la fin de la partie ou à la connexion suivante après un crash. La restauration normale supprime l'instantané.
+- **Générateurs** : fer et or dans chaque base, diamant et émeraude aux générateurs centraux, avec plafond d'objets au sol ; l'amélioration Forge accélère la production.
+- **Boutique** : six catégories (blocs, armes, armures, outils, nourriture, spéciaux), paiement en fer/or/diamant/émeraude prélevé dans l'inventaire, vérification de la place avant achat. Un bouton ouvre aussi les améliorations d'équipe.
+- **Améliorations d'équipe** : Forge, Protection, Tranchant, Efficacité, régénération près du spawn et respawn plus rapide, achetées avec les ressources de l'équipe et appliquées immédiatement à ses joueurs.
+- **Pièges** : alerte d'intrusion, cécité, contre-attaque et ralentissement, déclenchés par un ennemi qui entre dans la base.
 - **Lits** : impossible de casser son propre lit ; un ennemi qui le détruit supprime le respawn de l'équipe ; les lits sont restaurés en fin de partie.
 - **Mort** : respawn après 5 s si le lit est intact, sinon élimination en spectateur ; mort dans le vide gérée ; dernière équipe debout gagnante.
+- **Spectateurs** : boussole de téléportation vers les joueurs vivants et `/bw spectate <joueur>`.
+- **Statistiques** : victoires, défaites, kills, morts, lits cassés et parties dans la table SQL `bw_stats`, avec `/bw stats` et `/bw top`.
 - **Reset** : chaque bloc posé, cassé ou détruit par explosion dans l'arène est mémorisé puis restauré à la fin ; constructions et casses hors zone refusées.
 
-Limites assumées : la map générée est un modèle fonctionnel simple, pas une reproduction de map Hypixel ; une seule arène, pas d'améliorations d'équipe ni de pièges, pas de statistiques BedWars persistantes. Tu peux la personnaliser ou la remplacer par une construction manuelle. Les instantanés d'inventaire sont en mémoire : un crash serveur pendant une partie peut empêcher leur restauration (les parties normales et les arrêts propres restaurent tout).
+Limites assumées : les maps générées sont des modèles fonctionnels simples, pas des reproductions de maps Hypixel ; une seule partie tourne à la fois et les votes portent sur la partie suivante. Les améliorations et pièges sont volontairement limités à ceux listés ci-dessus ; les statistiques ne comptent que les parties terminées par le module. Tu peux personnaliser ou remplacer une arène par une construction manuelle.
 
 ---
 
@@ -374,8 +391,9 @@ Limites assumées : la map générée est un modèle fonctionnel simple, pas une
 - Le vanish est un état mémoire : il n'est pas conservé après un redémarrage.
 - Les schématiques WorldEdit v2 et v3 sont lues ; l'écriture se fait en v2. Les blocs inconnus d'une version plus récente sont ignorés au collage.
 - Un duel interrompu par un crash serveur ne peut pas restaurer les instantanés (ils sont en mémoire) ; les inventaires ne sont toutefois jamais vidés au départ, donc aucun objet n'est perdu.
-- BedWars vide l'inventaire au démarrage de la partie : un crash serveur pendant la partie peut empêcher la restauration des inventaires d'avant-partie. Un arrêt propre, une fin de partie ou un `/bw leave` restaure tout.
-- La map BedWars générée est volontairement simple (lobby, quatre îles, centre, lits, générateurs) : pour une map décorée, remplace-la par ta propre construction et utilise les commandes de personnalisation. La génération initiale ajoute environ 2 secondes au premier démarrage.
+- BedWars sauvegarde les inventaires d'avant-partie dans `plugins/NTHCore/bedwars-inventories.yml` : après un crash, ils sont restaurés à la prochaine connexion, puis supprimés. Un arrêt propre, une fin de partie ou un `/bw leave` les restaure immédiatement.
+- Les maps BedWars générées sont volontairement simples (lobby, quatre îles, centre, lits, générateurs) : pour une map décorée, remplace-les par tes propres constructions et utilise les commandes de personnalisation. La génération initiale des deux maps ajoute environ 4 secondes au premier démarrage.
+- Les statistiques BedWars sont enregistrées en fin de partie ; un crash pendant une partie peut perdre les statistiques de cette partie, mais pas les inventaires d'avant-partie.
 - L'anti-triche est heuristique et par session : il ne détecte pas tous les cheats packet-level et ses statistiques `/sus` repartent à zéro à la déconnexion.
 - Le mode staff et le vanish sont des états mémoire, non persistés après un redémarrage.
 - Les signalements et les ignorés sont persistants (SQL) ; les récompenses de caisse en attente d'un joueur hors ligne sont en mémoire et peuvent être perdues si le serveur redémarre avant sa reconnexion.

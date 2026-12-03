@@ -41,7 +41,15 @@ public final class MapGenerator {
      */
     public static World load(NTHCore plugin) {
         Conf conf = plugin.cfg().get("bedwars");
-        String worldName = conf.str("generator.world", "nthcore_bedwars").trim();
+        return load(plugin, conf.str("generator.world", "nthcore_bedwars"));
+    }
+
+    public static World load(NTHCore plugin, String worldName) {
+        Conf conf = plugin.cfg().get("bedwars");
+        if (worldName == null) {
+            return null;
+        }
+        worldName = worldName.trim();
         if (worldName.isEmpty() || !worldName.matches("[A-Za-z0-9_-]{1,40}")) {
             return null;
         }
@@ -76,10 +84,17 @@ public final class MapGenerator {
      */
     public static String generate(NTHCore plugin, Arena arena) {
         Conf conf = plugin.cfg().get("bedwars");
-        String worldName = conf.str("generator.world", "nthcore_bedwars").trim();
-        if (worldName.isEmpty()) {
+        return generate(plugin, arena, conf.str("generator.world", "nthcore_bedwars").trim(),
+                conf.integer("generator.center-x", 0), conf.integer("generator.center-z", 0));
+    }
+
+    public static String generate(NTHCore plugin, Arena arena, String worldName,
+                                  int centerX, int centerZ) {
+        Conf conf = plugin.cfg().get("bedwars");
+        if (worldName == null || worldName.isBlank()) {
             worldName = "nthcore_bedwars";
         }
+        worldName = worldName.trim();
         if (!worldName.matches("[A-Za-z0-9_-]{1,40}")) {
             return "nom de monde invalide";
         }
@@ -104,8 +119,6 @@ public final class MapGenerator {
             return "le monde " + worldName + " contient déjà des joueurs";
         }
 
-        int centerX = conf.integer("generator.center-x", 0);
-        int centerZ = conf.integer("generator.center-z", 0);
         int baseY = conf.integer("generator.base-y", 64);
         int lobbyY = conf.integer("generator.lobby-y", 100);
         int distance = Math.max(32, conf.integer("generator.team-distance", 46));

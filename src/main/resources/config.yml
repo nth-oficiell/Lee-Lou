@@ -255,3 +255,6 @@ anticheat:
   setback: true
   # Delai minimal entre deux alertes du meme type (secondes).
   alert-cooldown-seconds: 5
+  # Kick automatique apres un cumul de violations (desactive par defaut).
+  auto-kick: false
+  kick-after: 40

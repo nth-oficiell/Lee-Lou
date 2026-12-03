@@ -22,6 +22,7 @@ final class PlayerData {
     private final EnumMap<CheckType, String> lastInfos = new EnumMap<>(CheckType.class);
 
     private final Deque<Long> clicks = new ArrayDeque<>();
+    private final Deque<Flag> flags = new ArrayDeque<>();
     private final Deque<Long> clickIntervals = new ArrayDeque<>();
     private final Deque<Hit> hits = new ArrayDeque<>();
     private final Deque<Long> breakTimes = new ArrayDeque<>();
@@ -46,6 +47,7 @@ final class PlayerData {
     private Material breakMaterial;
     private Location breakBlock;
     private boolean alerts = true;
+    private boolean punished;
 
     int increment(CheckType type) {
         int value = violations.getOrDefault(type, 0) + 1;
@@ -71,6 +73,56 @@ final class PlayerData {
 
     void alertAt(CheckType type, long time) {
         lastAlerts.put(type, time);
+    }
+
+    void logFlag(CheckType type, String info) {
+        flags.addLast(new Flag(System.currentTimeMillis(), type, info == null ? "" : info));
+        while (flags.size() > 40) {
+            flags.removeFirst();
+        }
+    }
+
+    java.util.List<Flag> recentFlags(int limit) {
+        java.util.List<Flag> out = new java.util.ArrayList<>();
+        int max = Math.max(1, limit);
+        var iterator = flags.descendingIterator();
+        while (iterator.hasNext() && out.size() < max) {
+            out.add(iterator.next());
+        }
+        return out;
+    }
+
+    void reset() {
+        violations.clear();
+        lastAlerts.clear();
+        lastInfos.clear();
+        flags.clear();
+        clicks.clear();
+        clickIntervals.clear();
+        hits.clear();
+        breakTimes.clear();
+        placeTimes.clear();
+        ascendingTicks = 0;
+        speedTicks = 0;
+        lastClickAt = 0L;
+        lastAttackAt = 0L;
+        reachSum = 0D;
+        reachCount = 0;
+        totems = 0;
+        placed = 0;
+        broken = 0;
+        kills = 0;
+        deaths = 0;
+        fallArmed = false;
+        punished = false;
+    }
+
+    boolean punished() {
+        return punished;
+    }
+
+    void punished(boolean punished) {
+        this.punished = punished;
     }
 
     String lastInfo(CheckType type) {
@@ -320,5 +372,8 @@ final class PlayerData {
     }
 
     private record Hit(UUID target, long time) {
+    }
+
+    public record Flag(long time, CheckType type, String info) {
     }
 }

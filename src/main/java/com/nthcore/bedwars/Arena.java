@@ -16,6 +16,8 @@ import java.util.Map;
 public final class Arena {
 
     private final NTHCore plugin;
+    private final Conf conf;
+    private final String root;
     private Location lobby;
     private Location spectator;
     private Location pos1;
@@ -25,49 +27,63 @@ public final class Arena {
     private final Map<TeamColor, Map<Material, Location>> teamGenerators = new EnumMap<>(TeamColor.class);
     private final Map<Material, Location> midGenerators = new EnumMap<>(Material.class);
 
-    public Arena(NTHCore plugin) {
+    public Arena(NTHCore plugin, Conf conf, String root) {
         this.plugin = plugin;
+        this.conf = conf;
+        this.root = root == null ? "" : root;
         for (TeamColor team : TeamColor.values()) {
             teamGenerators.put(team, new EnumMap<>(Material.class));
         }
     }
 
     public static Arena load(NTHCore plugin) {
-        Arena arena = new Arena(plugin);
-        Conf conf = plugin.cfg().get("bedwars");
-        arena.lobby = readLocation(conf, "arena.lobby");
-        arena.spectator = readLocation(conf, "arena.spectator");
-        arena.pos1 = readLocation(conf, "arena.pos1");
-        arena.pos2 = readLocation(conf, "arena.pos2");
+        return load(plugin, plugin.cfg().get("bedwars"), "");
+    }
+
+    public static Arena load(NTHCore plugin, Conf conf, String root) {
+        Arena arena = new Arena(plugin, conf, root);
+        arena.lobby = readLocation(conf, arena.path("arena.lobby"));
+        arena.spectator = readLocation(conf, arena.path("arena.spectator"));
+        arena.pos1 = readLocation(conf, arena.path("arena.pos1"));
+        arena.pos2 = readLocation(conf, arena.path("arena.pos2"));
         for (TeamColor team : TeamColor.values()) {
-            arena.spawns.put(team, readLocation(conf, "teams." + team.name() + ".spawn"));
-            arena.beds.put(team, readLocation(conf, "teams." + team.name() + ".bed"));
+            arena.spawns.put(team, readLocation(conf, arena.path("teams." + team.name() + ".spawn")));
+            arena.beds.put(team, readLocation(conf, arena.path("teams." + team.name() + ".bed")));
             arena.teamGenerators.get(team).put(Material.IRON_INGOT,
-                    readLocation(conf, "generators." + team.name() + ".iron"));
+                    readLocation(conf, arena.path("generators." + team.name() + ".iron")));
             arena.teamGenerators.get(team).put(Material.GOLD_INGOT,
-                    readLocation(conf, "generators." + team.name() + ".gold"));
+                    readLocation(conf, arena.path("generators." + team.name() + ".gold")));
         }
-        arena.midGenerators.put(Material.DIAMOND, readLocation(conf, "generators.diamond"));
-        arena.midGenerators.put(Material.EMERALD, readLocation(conf, "generators.emerald"));
+        arena.midGenerators.put(Material.DIAMOND,
+                readLocation(conf, arena.path("generators.diamond")));
+        arena.midGenerators.put(Material.EMERALD,
+                readLocation(conf, arena.path("generators.emerald")));
         return arena;
     }
 
+    private String path(String path) {
+        return root.isBlank() ? path : root + "." + path;
+    }
+
+    public String root() {
+        return root;
+    }
+
     public void save() {
-        Conf conf = plugin.cfg().get("bedwars");
-        writeLocation(conf, "arena.lobby", lobby);
-        writeLocation(conf, "arena.spectator", spectator);
-        writeLocation(conf, "arena.pos1", pos1);
-        writeLocation(conf, "arena.pos2", pos2);
+        writeLocation(conf, path("arena.lobby"), lobby);
+        writeLocation(conf, path("arena.spectator"), spectator);
+        writeLocation(conf, path("arena.pos1"), pos1);
+        writeLocation(conf, path("arena.pos2"), pos2);
         for (TeamColor team : TeamColor.values()) {
-            writeLocation(conf, "teams." + team.name() + ".spawn", spawns.get(team));
-            writeLocation(conf, "teams." + team.name() + ".bed", beds.get(team));
+            writeLocation(conf, path("teams." + team.name() + ".spawn"), spawns.get(team));
+            writeLocation(conf, path("teams." + team.name() + ".bed"), beds.get(team));
             for (Map.Entry<Material, Location> entry : teamGenerators.get(team).entrySet()) {
                 String key = entry.getKey() == Material.IRON_INGOT ? "iron" : "gold";
-                writeLocation(conf, "generators." + team.name() + "." + key, entry.getValue());
+                writeLocation(conf, path("generators." + team.name() + "." + key), entry.getValue());
             }
         }
-        writeLocation(conf, "generators.diamond", midGenerators.get(Material.DIAMOND));
-        writeLocation(conf, "generators.emerald", midGenerators.get(Material.EMERALD));
+        writeLocation(conf, path("generators.diamond"), midGenerators.get(Material.DIAMOND));
+        writeLocation(conf, path("generators.emerald"), midGenerators.get(Material.EMERALD));
         conf.save();
     }
 

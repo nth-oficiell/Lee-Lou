@@ -12,22 +12,30 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayList;
@@ -52,8 +60,13 @@ public final class BedWarsGame implements Listener {
     }
 
     private final NTHCore plugin;
-    private final Arena arena;
+    private final List<Arena> arenaChoices;
+    private final BedWarsStatsDao statsDao;
+    private final SnapshotStore snapshotStore;
+    private Arena arena;
+    private final Map<UUID, Integer> arenaVotes = new HashMap<>();
     private final Map<UUID, BedWarsPlayer> players = new LinkedHashMap<>();
+    private final EnumMap<TeamColor, TeamUpgrades> teamUpgrades = new EnumMap<>(TeamColor.class);
     private final Set<UUID> respawning = new HashSet<>();
     private final Map<TeamColor, Set<Location>> bedBlocks = new EnumMap<>(TeamColor.class);
     private final Map<TeamColor, Boolean> bedAlive = new EnumMap<>(TeamColor.class);
@@ -65,13 +78,23 @@ public final class BedWarsGame implements Listener {
     private BukkitTask countdownTask;
     private BukkitTask generatorTask;
     private BukkitTask scoreboardTask;
+    private BukkitTask healTask;
 
     public BedWarsGame(NTHCore plugin, Arena arena) {
+        this(plugin, arena, List.of(arena));
+    }
+
+    public BedWarsGame(NTHCore plugin, Arena arena, List<Arena> arenaChoices) {
         this.plugin = plugin;
         this.arena = arena;
+        this.arenaChoices = arenaChoices == null || arenaChoices.isEmpty()
+                ? List.of(arena) : List.copyOf(arenaChoices);
+        this.statsDao = new BedWarsStatsDao(plugin.db());
+        this.snapshotStore = new SnapshotStore(plugin);
         for (TeamColor team : TeamColor.values()) {
             bedAlive.put(team, true);
             bedBlocks.put(team, new HashSet<>());
+            teamUpgrades.put(team, new TeamUpgrades());
         }
     }
 
@@ -119,8 +142,10 @@ public final class BedWarsGame implements Listener {
             plugin.msg().send(player, "bw.full", "count", max);
             return;
         }
-        BedWarsPlayer bp = new BedWarsPlayer(uuid, player.getName(), Snapshot.of(player), player.getScoreboard());
+        Snapshot snapshot = Snapshot.of(player);
+        BedWarsPlayer bp = new BedWarsPlayer(uuid, player.getName(), snapshot, player.getScoreboard());
         players.put(uuid, bp);
+        snapshotStore.save(uuid, snapshot);
         player.teleport(arena.lobby());
         player.setGameMode(GameMode.ADVENTURE);
         player.setAllowFlight(false);
@@ -202,6 +227,8 @@ public final class BedWarsGame implements Listener {
         plugin.msg().sendRaw(sender, "&7Joueurs : &f" + players.size() + "&7/&f"
                 + Math.max(2, plugin.cfg().get("bedwars").integer("max-players", 8)));
         plugin.msg().sendRaw(sender, "&7Equipes : " + teamSummary());
+        plugin.msg().sendRaw(sender, "&7Arènes : &f" + arenaChoices.size()
+                + (arenaChoices.size() > 1 ? " &8| &7Vote : &f/bw vote <1|2>" : ""));
         plugin.msg().sendRaw(sender, missing.isEmpty()
                 ? "&7Arene : &aconfiguree"
                 : "&7Arene : &c" + String.join(", ", missing) + " &8| &f/bw generate");
@@ -222,8 +249,9 @@ public final class BedWarsGame implements Listener {
         return Math.max(5, plugin.cfg().get("bedwars").integer("countdown", 30));
     }
 
-    private int respawnSeconds() {
-        return Math.max(1, plugin.cfg().get("bedwars").integer("respawn-seconds", 5));
+    private int respawnSeconds(TeamColor team) {
+        int base = Math.max(1, plugin.cfg().get("bedwars").integer("respawn-seconds", 5));
+        return Math.max(1, base - level(team, TeamUpgrade.RESPAWN));
     }
 
     private void startCountdown() {
@@ -264,6 +292,52 @@ public final class BedWarsGame implements Listener {
         }, 20L, 20L);
     }
 
+    public void vote(Player player, int choice) {
+        if (!players.containsKey(player.getUniqueId())) {
+            plugin.msg().send(player, "bw.not-in-game");
+            return;
+        }
+        if (arenaChoices.size() < 2) {
+            plugin.msg().send(player, "bw.vote-unavailable");
+            return;
+        }
+        if (state != State.WAITING && state != State.COUNTDOWN) {
+            plugin.msg().send(player, "bw.vote-closed");
+            return;
+        }
+        if (choice < 1 || choice > arenaChoices.size()) {
+            plugin.msg().send(player, "general.usage", "usage",
+                    "/bw vote <1-" + arenaChoices.size() + ">");
+            return;
+        }
+        arenaVotes.put(player.getUniqueId(), choice - 1);
+        broadcastRaw("&e" + player.getName() + " &7vote pour l'arène &f" + choice + "&7.");
+        plugin.msg().send(player, "bw.vote-cast", "arena", choice);
+    }
+
+    private void selectArena() {
+        if (arenaChoices.size() < 2 || arenaVotes.isEmpty()) {
+            return;
+        }
+        int[] counts = new int[arenaChoices.size()];
+        for (int index : arenaVotes.values()) {
+            if (index >= 0 && index < counts.length) {
+                counts[index]++;
+            }
+        }
+        int best = 0;
+        for (int i = 1; i < counts.length; i++) {
+            if (counts[i] > counts[best]) {
+                best = i;
+            }
+        }
+        Arena selected = arenaChoices.get(best);
+        if (selected != null && selected.complete()) {
+            arena = selected;
+            broadcastRaw("&aArène sélectionnée : &f" + (best + 1) + "&a.");
+        }
+    }
+
     private void cancelCountdown() {
         if (countdownTask != null) {
             countdownTask.cancel();
@@ -278,7 +352,9 @@ public final class BedWarsGame implements Listener {
             return;
         }
         cancelCountdown();
+        selectArena();
         state = State.RUNNING;
+        resetUpgrades();
         initBeds();
         assignTeams();
         for (BedWarsPlayer bp : players.values()) {
@@ -289,6 +365,7 @@ public final class BedWarsGame implements Listener {
             prepare(player, bp);
         }
         startGenerators();
+        startHealing();
         scoreboardTask = Bukkit.getScheduler().runTaskTimer(plugin, this::updateGameBoards, 20L, 20L);
         broadcast("bw.started");
         for (BedWarsPlayer bp : players.values()) {
@@ -347,11 +424,21 @@ public final class BedWarsGame implements Listener {
     }
 
     private void giveKit(Player player, TeamColor team) {
-        player.getInventory().setHelmet(leather(Material.LEATHER_HELMET, team));
-        player.getInventory().setChestplate(leather(Material.LEATHER_CHESTPLATE, team));
-        player.getInventory().setLeggings(leather(Material.LEATHER_LEGGINGS, team));
-        player.getInventory().setBoots(leather(Material.LEATHER_BOOTS, team));
-        player.getInventory().addItem(new ItemStack(Material.WOODEN_SWORD));
+        int armor = level(team, TeamUpgrade.ARMOR);
+        int sword = level(team, TeamUpgrade.SWORD);
+        int pickaxe = level(team, TeamUpgrade.PICKAXE);
+        player.getInventory().setHelmet(enchant(leather(Material.LEATHER_HELMET, team),
+                Enchantment.PROTECTION, armor));
+        player.getInventory().setChestplate(enchant(leather(Material.LEATHER_CHESTPLATE, team),
+                Enchantment.PROTECTION, armor));
+        player.getInventory().setLeggings(enchant(leather(Material.LEATHER_LEGGINGS, team),
+                Enchantment.PROTECTION, armor));
+        player.getInventory().setBoots(enchant(leather(Material.LEATHER_BOOTS, team),
+                Enchantment.PROTECTION, armor));
+        player.getInventory().addItem(enchant(new ItemStack(Material.WOODEN_SWORD),
+                Enchantment.SHARPNESS, sword));
+        player.getInventory().addItem(enchant(new ItemStack(Material.WOODEN_PICKAXE),
+                Enchantment.EFFICIENCY, pickaxe));
     }
 
     private ItemStack leather(Material material, TeamColor team) {
@@ -362,6 +449,190 @@ public final class BedWarsGame implements Listener {
             item.setItemMeta(meta);
         }
         return item;
+    }
+
+    private ItemStack enchant(ItemStack item, Enchantment enchantment, int level) {
+        if (item == null || level <= 0) {
+            return item;
+        }
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.addEnchant(enchantment, level, true);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    private int level(TeamColor team, TeamUpgrade upgrade) {
+        TeamUpgrades state = teamUpgrades.get(team);
+        return state == null ? 0 : state.level(upgrade);
+    }
+
+    /** Met à jour l'équipement déjà porté après un achat d'amélioration. */
+    private void refreshGear(Player player, TeamColor team) {
+        int armor = level(team, TeamUpgrade.ARMOR);
+        int sword = level(team, TeamUpgrade.SWORD);
+        int pickaxe = level(team, TeamUpgrade.PICKAXE);
+        ItemStack[] armorContents = player.getInventory().getArmorContents();
+        for (int i = 0; i < armorContents.length; i++) {
+            ItemStack item = armorContents[i];
+            if (item == null || !item.getType().name().startsWith("LEATHER_")) {
+                continue;
+            }
+            armorContents[i] = enchant(item, Enchantment.PROTECTION, armor);
+        }
+        player.getInventory().setArmorContents(armorContents);
+        ItemStack[] contents = player.getInventory().getContents();
+        for (int slot = 0; slot < contents.length; slot++) {
+            ItemStack item = contents[slot];
+            if (item == null || slot >= 36) {
+                continue;
+            }
+            String name = item.getType().name();
+            if (name.endsWith("_SWORD")) {
+                contents[slot] = enchant(item, Enchantment.SHARPNESS, sword);
+            } else if (name.endsWith("_PICKAXE")) {
+                contents[slot] = enchant(item, Enchantment.EFFICIENCY, pickaxe);
+            }
+        }
+        player.getInventory().setContents(contents);
+    }
+
+    // ------------------------------------------------------------- ameliorations
+
+    public TeamColor teamOf(Player player) {
+        BedWarsPlayer bp = players.get(player.getUniqueId());
+        return bp == null ? null : bp.team();
+    }
+
+    public TeamUpgrades upgradesFor(Player player) {
+        TeamColor team = teamOf(player);
+        return team == null ? null : teamUpgrades.get(team);
+    }
+
+    public void openUpgrades(Player player) {
+        if (!isPlaying(player)) {
+            plugin.msg().send(player, "bw.not-in-game");
+            return;
+        }
+        new UpgradeGui(plugin, player, this).open();
+    }
+
+    public boolean buyUpgrade(Player player, TeamUpgrade upgrade) {
+        if (!isPlaying(player)) {
+            plugin.msg().send(player, "bw.not-in-game");
+            return false;
+        }
+        BedWarsPlayer bp = players.get(player.getUniqueId());
+        TeamUpgrades state = bp == null || bp.team() == null ? null : teamUpgrades.get(bp.team());
+        if (state == null) {
+            return false;
+        }
+        int current = state.level(upgrade);
+        if (current >= upgrade.maxLevel()) {
+            plugin.msg().send(player, "bw.upgrade-max", "upgrade", upgrade.label());
+            return false;
+        }
+        int price = upgrade.cost(current);
+        if (Items.count(player, upgrade.currency()) < price) {
+            plugin.msg().send(player, "bw.upgrade-no-resources",
+                    "upgrade", upgrade.label(), "price", price,
+                    "currency", Text.niceMaterial(upgrade.currency().name()));
+            Fx.error(player);
+            return false;
+        }
+        if (!Items.remove(player, upgrade.currency(), price)) {
+            return false;
+        }
+        state.upgrade(upgrade);
+        switch (upgrade) {
+            case FORGE -> startGenerators();
+            case HEAL -> startHealing();
+            default -> refreshTeamGear(bp.team());
+        }
+        plugin.msg().send(player, "bw.upgrade-bought",
+                "upgrade", upgrade.label(), "level", state.level(upgrade));
+        player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.7F, 1.3F);
+        return true;
+    }
+
+    public boolean buyTrap(Player player, TrapType trap) {
+        if (!isPlaying(player)) {
+            plugin.msg().send(player, "bw.not-in-game");
+            return false;
+        }
+        BedWarsPlayer bp = players.get(player.getUniqueId());
+        TeamUpgrades state = bp == null || bp.team() == null ? null : teamUpgrades.get(bp.team());
+        if (state == null) {
+            return false;
+        }
+        if (state.hasTrap(trap)) {
+            plugin.msg().send(player, "bw.trap-owned", "trap", trap.label());
+            return false;
+        }
+        if (Items.count(player, trap.currency()) < trap.cost()) {
+            plugin.msg().send(player, "bw.upgrade-no-resources",
+                    "upgrade", trap.label(), "price", trap.cost(),
+                    "currency", Text.niceMaterial(trap.currency().name()));
+            Fx.error(player);
+            return false;
+        }
+        if (!Items.remove(player, trap.currency(), trap.cost())) {
+            return false;
+        }
+        state.addTrap(trap);
+        plugin.msg().send(player, "bw.trap-bought", "trap", trap.label());
+        player.playSound(player.getLocation(), Sound.BLOCK_BELL_USE, 0.7F, 1.2F);
+        return true;
+    }
+
+    private void refreshTeamGear(TeamColor team) {
+        for (BedWarsPlayer bp : players.values()) {
+            if (bp.team() != team) {
+                continue;
+            }
+            Player player = Bukkit.getPlayer(bp.uuid());
+            if (player != null && bp.alive()) {
+                refreshGear(player, team);
+            }
+        }
+    }
+
+    private void resetUpgrades() {
+        for (TeamUpgrades state : teamUpgrades.values()) {
+            state.clear();
+        }
+    }
+
+    private void startHealing() {
+        if (healTask != null) {
+            healTask.cancel();
+            healTask = null;
+        }
+        healTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickHealing, 40L, 40L);
+    }
+
+    private void tickHealing() {
+        if (state != State.RUNNING) {
+            return;
+        }
+        for (BedWarsPlayer bp : players.values()) {
+            if (bp.team() == null || bp.eliminated()) {
+                continue;
+            }
+            int level = level(bp.team(), TeamUpgrade.HEAL);
+            if (level <= 0) {
+                continue;
+            }
+            Player player = Bukkit.getPlayer(bp.uuid());
+            Location spawn = arena.spawn(bp.team());
+            if (player == null || spawn == null || !player.getWorld().equals(spawn.getWorld())
+                    || player.getLocation().distanceSquared(spawn) > 144D) {
+                continue;
+            }
+            player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION,
+                    80, level - 1, true, false));
+        }
     }
 
     // ------------------------------------------------------------- lits
@@ -416,6 +687,7 @@ public final class BedWarsGame implements Listener {
             if (teamPlayers(team).isEmpty()) {
                 continue;
             }
+            int forge = level(team, TeamUpgrade.FORGE);
             Location iron = arena.teamGenerator(team, Material.IRON_INGOT);
             Location gold = arena.teamGenerator(team, Material.GOLD_INGOT);
             if (iron == null) {
@@ -425,10 +697,10 @@ public final class BedWarsGame implements Listener {
                 gold = arena.spawn(team);
             }
             if (iron != null) {
-                generators.add(new Generator(iron, Material.IRON_INGOT, 30));
+                generators.add(new Generator(iron, Material.IRON_INGOT, Math.max(10, 30 - forge * 5)));
             }
             if (gold != null) {
-                generators.add(new Generator(gold, Material.GOLD_INGOT, 120));
+                generators.add(new Generator(gold, Material.GOLD_INGOT, Math.max(40, 120 - forge * 15)));
             }
         }
         Location diamond = arena.midGenerator(Material.DIAMOND);
@@ -544,6 +816,7 @@ public final class BedWarsGame implements Listener {
                     }
                 }
                 bedAlive.put(owner, false);
+                bp.addBed();
                 event.setDropItems(false);
                 broadcast("bw.bed-broken", "team", owner.display());
                 for (UUID uuid : players.keySet()) {
@@ -594,7 +867,7 @@ public final class BedWarsGame implements Listener {
             return;
         }
         respawning.add(player.getUniqueId());
-        plugin.msg().send(player, "bw.respawn", "time", respawnSeconds() + "s");
+        plugin.msg().send(player, "bw.respawn", "time", respawnSeconds(bp.team()) + "s");
         BedWarsScoreboard.game(player, bp.team(), true, bp.kills(), activeTeams(), alivePlayers());
         plugin.later(() -> {
             if (player.isOnline() && state == State.RUNNING && players.containsKey(player.getUniqueId())) {
@@ -616,10 +889,11 @@ public final class BedWarsGame implements Listener {
         }
         if (bp.eliminated()) {
             player.setGameMode(GameMode.SPECTATOR);
+            giveSpectatorCompass(player);
             return;
         }
         player.setGameMode(GameMode.SPECTATOR);
-        int seconds = respawnSeconds();
+        int seconds = respawnSeconds(bp.team());
         plugin.later(() -> {
             if (!player.isOnline() || state != State.RUNNING
                     || !players.containsKey(player.getUniqueId()) || bp.eliminated()) {
@@ -651,6 +925,7 @@ public final class BedWarsGame implements Listener {
         if (bp == null || bp.eliminated() || player.getGameMode() == GameMode.SPECTATOR) {
             return;
         }
+        handleTraps(player);
         // La map generee flotte au-dessus du sol plat du monde : on tue bien
         // avant d'atteindre ce sol, pour conserver un vrai vide BedWars.
         double voidY = arena.pos1() != null
@@ -669,6 +944,14 @@ public final class BedWarsGame implements Listener {
             return;
         }
         respawning.remove(player.getUniqueId());
+        if (state == State.RUNNING && bp.team() != null) {
+            try {
+                statsDao.record(bp.uuid(), bp.name(), false, bp.kills(), bp.deaths(), bp.beds());
+            } catch (RuntimeException e) {
+                plugin.getLogger().warning("Statistiques BedWars non enregistrees pour "
+                        + bp.name() + " : " + e.getMessage());
+            }
+        }
         restore(player, bp);
         if (state == State.COUNTDOWN && players.size() < minPlayers()) {
             cancelCountdown();
@@ -679,7 +962,146 @@ public final class BedWarsGame implements Listener {
         }
     }
 
+    // ------------------------------------------------------------- pieges / spectateurs
+
+    private void handleTraps(Player player) {
+        if (!isPlaying(player)) {
+            return;
+        }
+        BedWarsPlayer bp = players.get(player.getUniqueId());
+        if (bp == null || bp.team() == null) {
+            return;
+        }
+        for (TeamColor team : TeamColor.values()) {
+            if (team == bp.team()) {
+                continue;
+            }
+            TeamUpgrades state = teamUpgrades.get(team);
+            if (state == null || !state.hasTraps()) {
+                continue;
+            }
+            Location base = arena.spawn(team);
+            if (base == null || base.getWorld() == null || !base.getWorld().equals(player.getWorld())
+                    || player.getLocation().distanceSquared(base) > 144D) {
+                continue;
+            }
+            TrapType trap = state.traps().iterator().next();
+            state.removeTrap(trap);
+            triggerTrap(player, team, trap);
+            return;
+        }
+    }
+
+    private void triggerTrap(Player player, TeamColor team, TrapType trap) {
+        plugin.msg().send(player, "bw.trap-triggered", "trap", trap.label());
+        for (BedWarsPlayer member : players.values()) {
+            if (member.team() != team) {
+                continue;
+            }
+            Player online = Bukkit.getPlayer(member.uuid());
+            if (online == null) {
+                continue;
+            }
+            plugin.msg().send(online, "bw.trap-alert",
+                    "trap", trap.label(), "player", player.getName());
+            online.playSound(online.getLocation(), Sound.BLOCK_BELL_USE, 0.8F, 1.4F);
+        }
+        switch (trap) {
+            case ALARM -> player.addPotionEffect(
+                    new PotionEffect(PotionEffectType.GLOWING, 120, 0, true, false));
+            case SLOW -> player.addPotionEffect(
+                    new PotionEffect(PotionEffectType.SLOWNESS, 120, 1, true, false));
+            case BLIND -> player.addPotionEffect(
+                    new PotionEffect(PotionEffectType.BLINDNESS, 100, 0, true, false));
+            case COUNTER -> {
+                player.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 120, 0, true, false));
+                player.damage(3.0D);
+            }
+        }
+    }
+
+    private void giveSpectatorCompass(Player player) {
+        player.getInventory().setItem(0, Items.of(Material.COMPASS,
+                "&e&lBoussole spectateur",
+                List.of("&7Clic droit pour suivre un joueur en vie.",
+                        "&7Tu peux aussi utiliser &f/bw spectate <joueur>&7.")));
+        player.getInventory().setHeldItemSlot(0);
+    }
+
+    public List<Player> alivePlayersList() {
+        List<Player> out = new ArrayList<>();
+        for (BedWarsPlayer bp : players.values()) {
+            if (bp.alive() && !bp.eliminated()) {
+                Player player = Bukkit.getPlayer(bp.uuid());
+                if (player != null) {
+                    out.add(player);
+                }
+            }
+        }
+        return out;
+    }
+
+    public void spectate(Player spectator, Player target) {
+        BedWarsPlayer viewer = players.get(spectator.getUniqueId());
+        BedWarsPlayer watched = players.get(target.getUniqueId());
+        if (viewer == null || !viewer.eliminated()) {
+            plugin.msg().send(spectator, "bw.spectate-only");
+            return;
+        }
+        if (watched == null || !watched.alive() || watched.eliminated()) {
+            plugin.msg().send(spectator, "bw.spectate-invalid");
+            return;
+        }
+        spectator.teleport(target.getLocation());
+        plugin.msg().send(spectator, "bw.spectate-teleported", "player", target.getName());
+    }
+
+    @EventHandler
+    public void onCompass(PlayerInteractEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND) {
+            return;
+        }
+        Player player = event.getPlayer();
+        ItemStack item = event.getItem();
+        if (item == null || item.getType() != Material.COMPASS) {
+            return;
+        }
+        BedWarsPlayer bp = players.get(player.getUniqueId());
+        if (bp == null || !bp.eliminated()) {
+            return;
+        }
+        event.setCancelled(true);
+        new SpectatorGui(plugin, player, this).open();
+    }
+
     // ------------------------------------------------------------- fin
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPendingInventory(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        if (players.containsKey(player.getUniqueId())) {
+            return;
+        }
+        Snapshot snapshot = snapshotStore.load(player.getUniqueId());
+        if (snapshot == null) {
+            return;
+        }
+        snapshotStore.remove(player.getUniqueId());
+        SnapshotStore.apply(player, snapshot);
+        plugin.msg().send(player, "bw.inventory-restored");
+    }
+
+    private void recordStats(TeamColor winner) {
+        for (BedWarsPlayer bp : players.values()) {
+            boolean win = winner != null && bp.team() == winner;
+            try {
+                statsDao.record(bp.uuid(), bp.name(), win, bp.kills(), bp.deaths(), bp.beds());
+            } catch (RuntimeException e) {
+                plugin.getLogger().warning("Statistiques BedWars non enregistrees pour "
+                        + bp.name() + " : " + e.getMessage());
+            }
+        }
+    }
 
     private void eliminate(Player player, BedWarsPlayer bp) {
         if (bp.eliminated()) {
@@ -694,8 +1116,10 @@ public final class BedWarsGame implements Listener {
         if (arena.spectator() != null) {
             player.teleport(arena.spectator());
         }
+        giveSpectatorCompass(player);
         plugin.msg().send(player, "bw.eliminated");
         plugin.msg().send(player, "bw.spectator");
+        plugin.msg().send(player, "bw.spectator-compass");
         broadcastRaw("&c" + player.getName() + " &7est elimine.");
         checkWin();
     }
@@ -719,6 +1143,7 @@ public final class BedWarsGame implements Listener {
         if (state == State.ENDING) {
             return;
         }
+        boolean countStats = state == State.RUNNING;
         state = State.ENDING;
         cancelCountdown();
         if (generatorTask != null) {
@@ -728,6 +1153,10 @@ public final class BedWarsGame implements Listener {
         if (scoreboardTask != null) {
             scoreboardTask.cancel();
             scoreboardTask = null;
+        }
+        if (healTask != null) {
+            healTask.cancel();
+            healTask = null;
         }
         if (winner != null) {
             broadcast("bw.win", "team", winner.display());
@@ -741,6 +1170,9 @@ public final class BedWarsGame implements Listener {
         } else {
             broadcastRaw("&ePartie terminee : aucune equipe gagnante.");
         }
+        if (countStats) {
+            recordStats(winner);
+        }
         for (BedWarsPlayer bp : new ArrayList<>(players.values())) {
             Player player = Bukkit.getPlayer(bp.uuid());
             if (player != null) {
@@ -749,6 +1181,10 @@ public final class BedWarsGame implements Listener {
         }
         players.clear();
         respawning.clear();
+        arenaVotes.clear();
+        if (!arenaChoices.isEmpty()) {
+            arena = arenaChoices.get(0);
+        }
         generators.clear();
         restoreMap();
         bedBlocks.clear();
@@ -798,6 +1234,7 @@ public final class BedWarsGame implements Listener {
         } else if (arena.lobby() != null) {
             player.teleport(arena.lobby());
         }
+        snapshotStore.remove(bp.uuid());
     }
 
     private void updateGameBoards() {

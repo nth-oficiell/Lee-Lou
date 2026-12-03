@@ -1,6 +1,7 @@
 package com.nthcore.bedwars;
 
 import com.nthcore.NTHCore;
+import com.nthcore.bedwars.BedWarsStatsDao.Stats;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.command.Command;
@@ -17,8 +18,9 @@ import java.util.Locale;
 public final class BedWarsCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS = List.of(
-            "join", "leave", "start", "stop", "info", "shop", "setup", "generate", "setlobby",
-            "setspectator", "pos1", "pos2", "teamspawn", "teambed", "gen", "save");
+            "join", "leave", "start", "stop", "info", "shop", "setup", "generate", "upgrades",
+            "spectate", "stats", "top", "vote", "setlobby", "setspectator", "pos1", "pos2", "teamspawn",
+            "teambed", "gen", "save");
 
     private final NTHCore plugin;
     private final BedWarsModule module;
@@ -44,7 +46,8 @@ public final class BedWarsCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         Player player = sender instanceof Player p ? p : null;
-        if (player == null && !sub.equals("stop") && !sub.equals("generate")) {
+        if (player == null && !sub.equals("stop") && !sub.equals("generate")
+                && !sub.equals("stats") && !sub.equals("top")) {
             plugin.msg().send(sender, "general.players-only");
             return true;
         }
@@ -71,6 +74,32 @@ public final class BedWarsCommand implements CommandExecutor, TabCompleter {
             }
             case "leave" -> module.game().leave(player);
             case "shop" -> module.game().shop(player);
+            case "upgrades" -> module.game().openUpgrades(player);
+            case "spectate" -> {
+                if (args.length < 2) {
+                    plugin.msg().send(player, "general.usage", "usage", "/bw spectate <joueur>");
+                    return true;
+                }
+                Player target = Bukkit.getPlayerExact(args[1]);
+                if (target == null) {
+                    plugin.msg().send(player, "general.player-not-found", "player", args[1]);
+                    return true;
+                }
+                module.game().spectate(player, target);
+            }
+            case "stats" -> stats(sender, player, args);
+            case "top" -> top(sender);
+            case "vote" -> {
+                if (args.length < 2) {
+                    plugin.msg().send(player, "general.usage", "usage", "/bw vote <1|2>");
+                    return true;
+                }
+                try {
+                    module.game().vote(player, Integer.parseInt(args[1]));
+                } catch (NumberFormatException e) {
+                    plugin.msg().send(player, "general.usage", "usage", "/bw vote <1|2>");
+                }
+            }
             case "start" -> {
                 if (!admin) {
                     plugin.msg().send(player, "bw.admin-only");
@@ -181,6 +210,53 @@ public final class BedWarsCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
+    private void stats(CommandSender sender, Player player, String[] args) {
+        String name = args.length > 1 ? args[1] : (player == null ? null : player.getName());
+        if (name == null || name.isBlank()) {
+            plugin.msg().send(sender, "general.usage", "usage", "/bw stats [joueur]");
+            return;
+        }
+        BedWarsStatsDao dao = new BedWarsStatsDao(plugin.db());
+        java.util.UUID uuid = null;
+        Player online = Bukkit.getPlayerExact(name);
+        Stats known = dao.byName(name);
+        if (online != null) {
+            uuid = online.getUniqueId();
+        } else if (known != null) {
+            uuid = known.uuid();
+        }
+        Stats stats = uuid == null ? null : dao.get(uuid);
+        if (stats == null) {
+            plugin.msg().send(sender, "bw.stats-none", "player", name);
+            return;
+        }
+        plugin.msg().sendRaw(sender, plugin.msg().prefix() + "&e&lBedWars &8- &f" + stats.name());
+        plugin.msg().sendRaw(sender, "&7Victoires : &a" + stats.wins()
+                + " &8| &7Défaites : &c" + stats.losses()
+                + " &8| &7Parties : &f" + stats.games());
+        plugin.msg().sendRaw(sender, "&7Kills : &f" + stats.kills()
+                + " &8| &7Morts : &f" + stats.deaths()
+                + " &8| &7Lits cassés : &e" + stats.beds());
+        plugin.msg().sendRaw(sender, "&7Taux de victoire : &a"
+                + String.format(Locale.ROOT, "%.1f", stats.winRate()) + "%");
+    }
+
+    private void top(CommandSender sender) {
+        List<Stats> top = new BedWarsStatsDao(plugin.db()).top(10);
+        plugin.msg().sendRaw(sender, plugin.msg().prefix() + "&e&lTop BedWars &8- &7victoires");
+        if (top.isEmpty()) {
+            plugin.msg().sendRaw(sender, "&7Aucune partie enregistrée pour le moment.");
+            return;
+        }
+        int rank = 1;
+        for (Stats stats : top) {
+            plugin.msg().sendRaw(sender, "&e#" + rank + " &f" + stats.name()
+                    + " &8- &a" + stats.wins() + " victoires &7(&f" + stats.kills()
+                    + " kills, " + stats.beds() + " lits&7)");
+            rank++;
+        }
+    }
+
     private boolean requireAdmin(Player player, boolean admin) {
         if (player == null) {
             plugin.msg().send(Bukkit.getConsoleSender(), "general.players-only");
@@ -229,6 +305,9 @@ public final class BedWarsCommand implements CommandExecutor, TabCompleter {
     private void setupHelp(Player player) {
         plugin.msg().sendRaw(player, plugin.msg().prefix() + "&e&lConfiguration BedWars");
         plugin.msg().sendRaw(player, "&f/bw generate &8- &7génère la map complète automatiquement");
+        plugin.msg().sendRaw(player, "&f/bw upgrades &8- &7améliorations d'équipe et pièges");
+        plugin.msg().sendRaw(player, "&f/bw stats [joueur] &8- &7statistiques BedWars");
+        plugin.msg().sendRaw(player, "&f/bw vote <1|2> &8- &7choisir l'arène de la prochaine partie");
         plugin.msg().sendRaw(player, "&f/bw setlobby &8- &7point de spawn du lobby");
         plugin.msg().sendRaw(player, "&f/bw setspectator &8- &7point des spectateurs");
         plugin.msg().sendRaw(player, "&f/bw pos1 &8/ &f/bw pos2 &8- &7coins de l'arene");
@@ -253,6 +332,14 @@ public final class BedWarsCommand implements CommandExecutor, TabCompleter {
         }
         if (args.length == 2 && (args[0].equalsIgnoreCase("teamspawn") || args[0].equalsIgnoreCase("teambed"))) {
             return List.of("RED", "BLUE", "GREEN", "YELLOW");
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("vote")) {
+            return List.of("1", "2");
+        }
+        if (args.length == 2 && (args[0].equalsIgnoreCase("spectate") || args[0].equalsIgnoreCase("stats"))) {
+            String prefix = args[1].toLowerCase(Locale.ROOT);
+            return Bukkit.getOnlinePlayers().stream().map(Player::getName)
+                    .filter(name -> name.toLowerCase(Locale.ROOT).startsWith(prefix)).toList();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("gen")) {
             return List.of("RED", "BLUE", "GREEN", "YELLOW", "diamond", "emerald");

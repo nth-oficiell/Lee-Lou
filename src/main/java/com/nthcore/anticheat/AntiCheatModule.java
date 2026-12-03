@@ -2,6 +2,7 @@ package com.nthcore.anticheat;
 
 import com.nthcore.NTHCore;
 import com.nthcore.core.Module;
+import net.kyori.adventure.text.Component;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -23,6 +24,7 @@ import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.event.player.PlayerToggleFlightEvent;
 import org.bukkit.event.block.Action;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.potion.PotionEffect;
@@ -119,12 +121,21 @@ public final class AntiCheatModule implements Module, Listener {
 
     /** Enregistre une violation et alerte le staff (au plus une fois par delai). */
     void flag(Player player, CheckType type, String info) {
-        if (!enabled()) {
+        if (!enabled() || player.hasPermission("nthcore.ac.bypass")) {
             return;
         }
         PlayerData data = data(player);
         data.increment(type);
         data.lastInfo(type, info);
+        data.logFlag(type, info);
+        int total = data.totalViolations();
+        int kickAfter = Math.max(5, plugin.cfg().main().integer("anticheat.kick-after", 40));
+        if (plugin.cfg().main().bool("anticheat.auto-kick", false)
+                && total >= kickAfter && !data.punished()) {
+            data.punished(true);
+            player.kick(Component.text("Anti-triche : trop de violations (" + total + ")"));
+            return;
+        }
         if (!plugin.cfg().main().bool("anticheat.alerts", true) || !data.alerts()) {
             return;
         }
@@ -135,7 +146,8 @@ public final class AntiCheatModule implements Module, Listener {
         }
         data.alertAt(type, now);
         String message = plugin.msg().prefix() + "&c[AC] &f" + player.getName()
-                + " &7» &c" + type.display() + " &8(" + info + ")";
+                + " &8(&7" + player.getPing() + "ms&8) &7» &c" + type.display()
+                + " &8(" + info + ")";
         for (Player staff : plugin.getServer().getOnlinePlayers()) {
             if (!staff.equals(player) && staff.hasPermission("nthcore.ac.alerts")) {
                 staff.sendMessage(message);
@@ -214,6 +226,14 @@ public final class AntiCheatModule implements Module, Listener {
             data.fallArmed(true);
         }
         if (inLiquidOrClimbable(player) || exemptMovement(player) || grace(player, data)) {
+            double liquidDx = to.getX() - from.getX();
+            double liquidDz = to.getZ() - from.getZ();
+            if (inLiquidOrClimbable(player) && player.isOnGround() && !player.isSwimming()
+                    && !player.isFlying()
+                    && Math.sqrt(liquidDx * liquidDx + liquidDz * liquidDz) > 0.08D) {
+                flag(player, CheckType.JESUS, "marche sur un liquide");
+                setback(player, data, from);
+            }
             data.ascendingTicks(0);
             data.speedTicks(0);
             data.lastLocation(to.clone());
@@ -276,7 +296,9 @@ public final class AntiCheatModule implements Module, Listener {
         data.addReach(adjusted);
         data.hit(victim.getUniqueId(), now);
 
-        double maxReach = plugin.cfg().main().dec("anticheat.max-reach", 3.6D);
+        // Petite tolerance de latence pour eviter de flag les joueurs a ping eleve.
+        double maxReach = plugin.cfg().main().dec("anticheat.max-reach", 3.6D)
+                + Math.min(0.35D, Math.max(0, attacker.getPing()) / 1000D * 0.08D);
         if (adjusted > maxReach) {
             flag(attacker, CheckType.REACH, String.format(Locale.ROOT, "%.2f blocs", distance));
             event.setCancelled(true);
@@ -366,6 +388,18 @@ public final class AntiCheatModule implements Module, Listener {
         }
     }
 
+    @EventHandler(ignoreCancelled = true)
+    public void onToggleFlight(PlayerToggleFlightEvent event) {
+        if (!enabled() || !event.isFlying()) {
+            return;
+        }
+        Player player = event.getPlayer();
+        if (!player.getAllowFlight() && player.getGameMode() != GameMode.CREATIVE
+                && player.getGameMode() != GameMode.SPECTATOR) {
+            flag(player, CheckType.FLY, "vol force");
+        }
+    }
+
     @EventHandler
     public void onBlockPlace(BlockPlaceEvent event) {
         if (!enabled()) {
@@ -379,6 +413,9 @@ public final class AntiCheatModule implements Module, Listener {
         if (event.getBlockPlaced().getY() <= location.getBlockY()
                 && location.getPitch() < -55F && data.placesInSecond() > 6) {
             flag(player, CheckType.SCAFFOLD, data.placesInSecond() + " blocs/s sous les pieds");
+        }
+        if (data.placesInSecond() > 14) {
+            flag(player, CheckType.FASTPLACE, data.placesInSecond() + " blocs/s");
         }
     }
 

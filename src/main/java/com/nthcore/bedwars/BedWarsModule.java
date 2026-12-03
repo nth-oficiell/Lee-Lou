@@ -1,15 +1,27 @@
 package com.nthcore.bedwars;
 
 import com.nthcore.NTHCore;
+import com.nthcore.core.Conf;
 import com.nthcore.core.Module;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 
-/** Module BedWars : arene unique et parties automatiques. */
+import java.util.ArrayList;
+import java.util.List;
+
+/** Module BedWars : deux arènes générées, vote et parties automatiques. */
 public final class BedWarsModule implements Module {
 
     private final NTHCore plugin;
     private Arena arena;
+    private Arena secondary;
+    private String primaryWorld;
+    private String secondaryWorld;
+    private int primaryX;
+    private int primaryZ;
+    private int secondaryX;
+    private int secondaryZ;
+    private List<Arena> arenas = List.of();
     private BedWarsGame game;
 
     public BedWarsModule(NTHCore plugin) {
@@ -23,20 +35,39 @@ public final class BedWarsModule implements Module {
 
     @Override
     public void enable() {
-        MapGenerator.load(plugin);
-        this.arena = Arena.load(plugin);
-        // Première installation : la map se construit toute seule au démarrage.
-        if (!arena.complete() && plugin.cfg().get("bedwars").bool("generator.enabled", true)) {
-            plugin.getLogger().info("Aucune arène BedWars : génération automatique de la map...");
-            String error = MapGenerator.generate(plugin, arena);
-            if (error == null) {
-                arena.save();
-                plugin.getLogger().info("Arène BedWars générée et configurée automatiquement.");
-            } else {
-                plugin.getLogger().warning("Génération automatique impossible : " + error);
+        Conf conf = plugin.cfg().get("bedwars");
+        primaryWorld = conf.str("generator.world", "nthcore_bedwars").trim();
+        primaryX = conf.integer("generator.center-x", 0);
+        primaryZ = conf.integer("generator.center-z", 0);
+        secondaryWorld = conf.str("generator.second-world", "nthcore_bedwars_2").trim();
+        secondaryX = conf.integer("generator.second-center-x", 0);
+        secondaryZ = conf.integer("generator.second-center-z", 0);
+
+        MapGenerator.load(plugin, primaryWorld);
+        this.arena = Arena.load(plugin, conf, "");
+        List<Arena> loaded = new ArrayList<>();
+        loaded.add(arena);
+
+        if (!secondaryWorld.isBlank() && !secondaryWorld.equalsIgnoreCase(primaryWorld)) {
+            MapGenerator.load(plugin, secondaryWorld);
+            this.secondary = Arena.load(plugin, conf, "arena2");
+            loaded.add(secondary);
+        }
+        this.arenas = List.copyOf(loaded);
+
+        // Première installation : les maps se construisent toutes seules.
+        if (conf.bool("generator.enabled", true)) {
+            if (!arena.complete()) {
+                plugin.getLogger().info("Aucune arène BedWars : génération automatique de la map 1...");
+                generateOne(arena, primaryWorld, primaryX, primaryZ);
+            }
+            if (secondary != null && !secondary.complete()) {
+                plugin.getLogger().info("Génération automatique de la map BedWars 2...");
+                generateOne(secondary, secondaryWorld, secondaryX, secondaryZ);
             }
         }
-        this.game = new BedWarsGame(plugin, arena);
+
+        this.game = new BedWarsGame(plugin, arena, arenas);
         Bukkit.getPluginManager().registerEvents(game, plugin);
         plugin.command("bw", new BedWarsCommand(plugin, this));
     }
@@ -53,11 +84,20 @@ public final class BedWarsModule implements Module {
         if (game == null) {
             return "inactif";
         }
-        return game.stateName() + ", " + game.playerCount() + " joueur(s)";
+        return game.stateName() + ", " + game.playerCount() + " joueur(s), "
+                + arenas.size() + " arène(s)";
     }
 
     public Arena arena() {
-        return arena;
+        return game == null ? arena : game.arena();
+    }
+
+    public Arena secondaryArena() {
+        return secondary;
+    }
+
+    public int arenaCount() {
+        return arenas.size();
     }
 
     public BedWarsGame game() {
@@ -79,20 +119,34 @@ public final class BedWarsModule implements Module {
         return generate(sender);
     }
 
-    /** Construit la carte et sauvegarde la configuration de l'arène. */
+    /** Construit les cartes et sauvegarde la configuration des arènes. */
     public boolean generate(CommandSender sender) {
         if (game != null && game.playerCount() > 0) {
             plugin.msg().send(sender, "bw.generate-busy");
             return false;
         }
         plugin.msg().send(sender, "bw.generating");
-        String error = MapGenerator.generate(plugin, arena);
-        if (error != null) {
-            plugin.msg().send(sender, "bw.generate-failed", "reason", error);
+        String first = generateOne(arena, primaryWorld, primaryX, primaryZ);
+        if (first != null) {
+            plugin.msg().send(sender, "bw.generate-failed", "reason", first);
             return false;
         }
-        arena.save();
+        if (secondary != null) {
+            String second = generateOne(secondary, secondaryWorld, secondaryX, secondaryZ);
+            if (second != null) {
+                plugin.msg().send(sender, "bw.generate-failed", "reason", second);
+                return false;
+            }
+        }
         plugin.msg().send(sender, "bw.generated");
         return true;
+    }
+
+    private String generateOne(Arena target, String world, int centerX, int centerZ) {
+        String error = MapGenerator.generate(plugin, target, world, centerX, centerZ);
+        if (error == null) {
+            target.save();
+        }
+        return error;
     }
 }

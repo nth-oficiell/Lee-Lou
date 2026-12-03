@@ -12,6 +12,10 @@ generator:
   world: "nthcore_bedwars"
   center-x: 0
   center-z: 0
+  # Deuxieme map pour la rotation et le vote. Laisse vide pour une seule arene.
+  second-world: "nthcore_bedwars_2"
+  second-center-x: 0
+  second-center-z: 0
   # Hauteur des iles (le lobby est construit 36 blocs plus haut).
   base-y: 64
   lobby-y: 100
