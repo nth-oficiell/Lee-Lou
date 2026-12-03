@@ -204,7 +204,7 @@ public final class BedWarsGame implements Listener {
         plugin.msg().sendRaw(sender, "&7Equipes : " + teamSummary());
         plugin.msg().sendRaw(sender, missing.isEmpty()
                 ? "&7Arene : &aconfiguree"
-                : "&7Arene : &c" + String.join(", ", missing));
+                : "&7Arene : &c" + String.join(", ", missing) + " &8| &f/bw generate");
     }
 
     // ------------------------------------------------------------- demarrage
@@ -651,7 +651,12 @@ public final class BedWarsGame implements Listener {
         if (bp == null || bp.eliminated() || player.getGameMode() == GameMode.SPECTATOR) {
             return;
         }
-        if (event.getTo().getY() < event.getTo().getWorld().getMinHeight() - 3) {
+        // La map generee flotte au-dessus du sol plat du monde : on tue bien
+        // avant d'atteindre ce sol, pour conserver un vrai vide BedWars.
+        double voidY = arena.pos1() != null
+                ? arena.pos1().getY() - 8D
+                : event.getTo().getWorld().getMinHeight() - 3D;
+        if (event.getTo().getY() < voidY) {
             player.setHealth(0);
         }
     }

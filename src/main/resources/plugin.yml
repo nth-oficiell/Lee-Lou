@@ -193,7 +193,7 @@ commands:
     usage: /sus <joueur>
   bw:
     description: Rejoint ou gere la partie BedWars.
-    usage: /bw <join|leave|shop|start|stop|info|setup|setlobby|setspectator|pos1|pos2|teamspawn|teambed|gen|save>
+    usage: /bw <join|leave|shop|start|stop|info|setup|generate|setlobby|setspectator|pos1|pos2|teamspawn|teambed|gen|save>
     aliases: [bedwars]
   daily:
     description: Recompense quotidienne.

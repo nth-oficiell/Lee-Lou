@@ -271,7 +271,8 @@ Tout est rechargeable avec `/nthcore reload` (les interfaces ouvertes sont ferm�
 - Démarrage réel sur **Paper 26.2 build 135** avec le JAR final : 22 modules activés, base SQLite créée (19 tables + `sqlite_sequence`), `config.yml`/`messages.yml`/`homes.yml` chargés, `crates.yml` et `bedwars.yml` générés, `/nthcore reload` en 62 ms, commandes exécutées en console, arrêt propre, aucune exception.
 - Vérification statique : toutes les clés de messages utilisées sont présentes, aucun doublon de clé YAML, matériaux validés contre l'API 26.2, 71 commandes déclarées toutes enregistrées.
 - Schématiques : lecture d'une fixture Sponge v2 générée indépendamment (dimensions, palette, varints), lecture d'une fixture v3, aller-retour écriture/lecture v2 validé sans serveur.
-- Commandes testées en console : `/reports`, `/crate list`, `/ac info`, `/bw info`, `/nthcore modules`, `/nthcore reload`, plus les commandes joueur qui répondent correctement « réservée aux joueurs ».
+- Commandes testées en console : `/reports`, `/crate list`, `/ac info`, `/bw generate`, `/bw info`, `/nthcore modules`, `/nthcore reload`, plus les commandes joueur qui répondent correctement « réservée aux joueurs ».
+- Génération BedWars testée sur une installation vierge : monde plat créé, lobby/4 îles/lits/générateurs construits, arène `configuree` dans `/bw info`, configuration sauvegardée, puis monde rechargé au redémarrage suivant sans régénération.
 
 **Non testé en conditions réelles** : les parcours GUI complets (clics, dépôts, achats), le collage/sauvegarde `/schem` en jeu, les duels, le vanish, le staff mode, l'anti-triche et une partie BedWars avec un vrai client, ainsi que MySQL n'ont pas été exercés faute de client Minecraft et de serveur MySQL dans l'environnement de build. Un test en jeu reste recommandé avant ouverture au public, en particulier pour `/sell`, `/invsee`, `/duel`, `/schem paste`, `/crate`, `/bw` et `/sus`.
 
@@ -321,12 +322,24 @@ Un anti-triche maison ne peut pas garantir l'arrêt de tous les cheats, en parti
 
 ## 16. BedWars
 
-`/bw` (alias `/bedwars`) lance un mini-jeu BedWars complet sur **une arène configurable** : lobby, compte à rebours automatique, quatre équipes équilibrées, lits, générateurs fer/or/diamant/émeraude, boutique en ressources, respawn, élimination, spectateurs, victoire et **réinitialisation automatique des blocs modifiés**.
+`/bw` (alias `/bedwars`) lance un mini-jeu BedWars complet sur une **arène générée automatiquement** : lobby, quatre îles, lits, générateurs fer/or/diamant/émeraude, compte à rebours, équipes équilibrées, boutique en ressources, respawn, élimination, spectateurs, victoire et **réinitialisation automatique des blocs modifiés**.
 
-### Configuration de l'arène (une fois)
+### Génération automatique
+
+Au premier démarrage, si aucune arène n'est configurée, NTHCore crée un monde plat dédié (`nthcore_bedwars` par défaut), construit le lobby, les quatre îles d'équipe, les lits, les générateurs et le centre, puis sauvegarde toute la configuration dans `bedwars.yml`. La map est ensuite rechargée automatiquement aux démarrages suivants ; il n'y a **aucun setup manuel obligatoire**.
+
+- `/bw generate` reconstruit la carte (admin ou console).
+- Sans arène configurée, le premier `/bw join` la génère aussi automatiquement.
+- Le monde et les réglages sont contrôlés par la section `generator` de `bedwars.yml` : `enabled`, `world`, `center-x`, `center-z`, `base-y`, `lobby-y` et `team-distance`.
+- Le monde généré est dédié : ne le confonds pas avec le monde principal, et évite de le modifier à la main si tu veux pouvoir le régénérer.
+
+### Personnalisation (optionnelle)
+
+Une arène construite à la main reste possible : les commandes de configuration ci-dessous écrasent alors les positions générées.
 
 | Commande | Effet |
 |---|---|
+| `/bw generate` | Génère ou régénère la map complète |
 | `/bw setlobby` | Point d'attente |
 | `/bw setspectator` | Point des spectateurs |
 | `/bw pos1` / `/bw pos2` | Coins de la zone de jeu |
@@ -348,7 +361,7 @@ Puis `/bw join`, `/bw leave`, `/bw shop`, `/bw start` et `/bw stop`. La partie d
 - **Mort** : respawn après 5 s si le lit est intact, sinon élimination en spectateur ; mort dans le vide gérée ; dernière équipe debout gagnante.
 - **Reset** : chaque bloc posé, cassé ou détruit par explosion dans l'arène est mémorisé puis restauré à la fin ; constructions et casses hors zone refusées.
 
-Limites assumées : une seule arène, pas d'améliorations d'équipe ni de pièges, pas de statistiques BedWars persistantes, et l'arène doit être construite et configurée une fois avant la première partie. Les instantanés d'inventaire sont en mémoire : un crash serveur pendant une partie peut empêcher leur restauration (les parties normales et les arrêts propres restaurent tout).
+Limites assumées : la map générée est un modèle fonctionnel simple, pas une reproduction de map Hypixel ; une seule arène, pas d'améliorations d'équipe ni de pièges, pas de statistiques BedWars persistantes. Tu peux la personnaliser ou la remplacer par une construction manuelle. Les instantanés d'inventaire sont en mémoire : un crash serveur pendant une partie peut empêcher leur restauration (les parties normales et les arrêts propres restaurent tout).
 
 ---
 
@@ -362,6 +375,7 @@ Limites assumées : une seule arène, pas d'améliorations d'équipe ni de pièg
 - Les schématiques WorldEdit v2 et v3 sont lues ; l'écriture se fait en v2. Les blocs inconnus d'une version plus récente sont ignorés au collage.
 - Un duel interrompu par un crash serveur ne peut pas restaurer les instantanés (ils sont en mémoire) ; les inventaires ne sont toutefois jamais vidés au départ, donc aucun objet n'est perdu.
 - BedWars vide l'inventaire au démarrage de la partie : un crash serveur pendant la partie peut empêcher la restauration des inventaires d'avant-partie. Un arrêt propre, une fin de partie ou un `/bw leave` restaure tout.
+- La map BedWars générée est volontairement simple (lobby, quatre îles, centre, lits, générateurs) : pour une map décorée, remplace-la par ta propre construction et utilise les commandes de personnalisation. La génération initiale ajoute environ 2 secondes au premier démarrage.
 - L'anti-triche est heuristique et par session : il ne détecte pas tous les cheats packet-level et ses statistiques `/sus` repartent à zéro à la déconnexion.
 - Le mode staff et le vanish sont des états mémoire, non persistés après un redémarrage.
 - Les signalements et les ignorés sont persistants (SQL) ; les récompenses de caisse en attente d'un joueur hors ligne sont en mémoire et peuvent être perdues si le serveur redémarre avant sa reconnexion.

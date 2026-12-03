@@ -17,8 +17,8 @@ import java.util.Locale;
 public final class BedWarsCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS = List.of(
-            "join", "leave", "start", "stop", "info", "shop", "setup", "setlobby", "setspectator",
-            "pos1", "pos2", "teamspawn", "teambed", "gen", "save");
+            "join", "leave", "start", "stop", "info", "shop", "setup", "generate", "setlobby",
+            "setspectator", "pos1", "pos2", "teamspawn", "teambed", "gen", "save");
 
     private final NTHCore plugin;
     private final BedWarsModule module;
@@ -44,7 +44,7 @@ public final class BedWarsCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         Player player = sender instanceof Player p ? p : null;
-        if (player == null && !sub.equals("stop")) {
+        if (player == null && !sub.equals("stop") && !sub.equals("generate")) {
             plugin.msg().send(sender, "general.players-only");
             return true;
         }
@@ -56,12 +56,27 @@ public final class BedWarsCommand implements CommandExecutor, TabCompleter {
                 ? sender.hasPermission("nthcore.bw.admin")
                 : player.hasPermission("nthcore.bw.admin");
         switch (sub) {
-            case "join" -> module.game().join(player);
+            case "generate" -> {
+                if (!admin) {
+                    plugin.msg().send(sender, "bw.admin-only");
+                    return true;
+                }
+                module.generate(sender);
+            }
+            case "join" -> {
+                if (!module.ensureArena(player)) {
+                    return true;
+                }
+                module.game().join(player);
+            }
             case "leave" -> module.game().leave(player);
             case "shop" -> module.game().shop(player);
             case "start" -> {
                 if (!admin) {
                     plugin.msg().send(player, "bw.admin-only");
+                    return true;
+                }
+                if (!module.ensureArena(player)) {
                     return true;
                 }
                 module.game().forceStart(player);
@@ -213,6 +228,7 @@ public final class BedWarsCommand implements CommandExecutor, TabCompleter {
 
     private void setupHelp(Player player) {
         plugin.msg().sendRaw(player, plugin.msg().prefix() + "&e&lConfiguration BedWars");
+        plugin.msg().sendRaw(player, "&f/bw generate &8- &7génère la map complète automatiquement");
         plugin.msg().sendRaw(player, "&f/bw setlobby &8- &7point de spawn du lobby");
         plugin.msg().sendRaw(player, "&f/bw setspectator &8- &7point des spectateurs");
         plugin.msg().sendRaw(player, "&f/bw pos1 &8/ &f/bw pos2 &8- &7coins de l'arene");
