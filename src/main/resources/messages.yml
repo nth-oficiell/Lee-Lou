@@ -172,6 +172,9 @@ moderation:
     target: "&bTu es immobilise par le staff. Ne bouge pas."
     unfrozen: "&b{player} &7n'est plus immobilise."
     already: "&7Ce joueur est deja immobilise."
+  pop:
+    success: "&a{player} &7a recu &c50 degats&7."
+    target: "&cTu as recu 50 degats de la part du staff."
   history:
     header: "&8— &cSanctions de &f{player} &8—"
     empty: "&7Aucune sanction."

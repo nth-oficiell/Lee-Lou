@@ -82,6 +82,7 @@ grades:
       - nthcore.mod.unmute
       - nthcore.mod.kick
       - nthcore.mod.freeze
+      - nthcore.mod.pop
       - nthcore.mod.history
       - nthcore.mod.staffchat
       - nthcore.mod.ipview
@@ -104,6 +105,7 @@ grades:
       - nthcore.mod.unban
       - nthcore.mod.banip
       - nthcore.mod.unbanip
+      - nthcore.mod.pop
       - nthcore.spawn.admin
       - nthcore.calendar.test
       - nthcore.nick

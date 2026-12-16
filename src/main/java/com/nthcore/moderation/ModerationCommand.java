@@ -46,6 +46,7 @@ public final class ModerationCommand implements CommandExecutor, TabCompleter {
             case "unmute" -> unmute(sender, args);
             case "kick" -> kick(sender, args);
             case "freeze" -> freeze(sender, args);
+            case "pop" -> pop(sender, args);
             case "history" -> history(sender, args);
             case "staffchat" -> staffChat(sender, args);
             default -> true;
@@ -297,6 +298,33 @@ public final class ModerationCommand implements CommandExecutor, TabCompleter {
             plugin.msg().send(sender, "moderation.freeze.unfrozen", "player", target.getName());
             plugin.msg().sendRaw(target, plugin.msg().prefix() + "&aTu n'es plus immobilisé.");
         }
+        return true;
+    }
+
+    // -------------------------------------------------------------------- pop
+
+    private boolean pop(CommandSender sender, String[] args) {
+        if (!require(sender, "nthcore.mod.pop")) {
+            return true;
+        }
+        if (args.length < 1) {
+            return usage(sender, "/pop <joueur>");
+        }
+        Player target = Bukkit.getPlayerExact(args[0]);
+        if (target == null || !target.isOnline()) {
+            plugin.msg().send(sender, "general.target-offline");
+            return true;
+        }
+        if (protectedTarget(sender, target.getUniqueId())) {
+            return true;
+        }
+        if (target.isDead()) {
+            plugin.msg().send(sender, "general.target-offline");
+            return true;
+        }
+        target.damage(50D);
+        plugin.msg().send(target, "moderation.pop.target");
+        plugin.msg().send(sender, "moderation.pop.success", "player", target.getName());
         return true;
     }
 

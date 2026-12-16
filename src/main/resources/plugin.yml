@@ -79,6 +79,9 @@ commands:
   freeze:
     description: Immobilise un joueur.
     usage: /freeze <joueur>
+  pop:
+    description: Inflige 50 degats a un joueur.
+    usage: /pop <joueur>
   history:
     description: Historique des sanctions d'un joueur.
     usage: /history <joueur>
@@ -274,6 +277,7 @@ permissions:
       nthcore.mod.unmute: true
       nthcore.mod.kick: true
       nthcore.mod.freeze: true
+      nthcore.mod.pop: true
       nthcore.mod.history: true
       nthcore.mod.staffchat: true
       nthcore.mod.ipview: true
@@ -381,6 +385,9 @@ permissions:
     default: op
   nthcore.mod.freeze:
     description: Immobiliser.
+    default: op
+  nthcore.mod.pop:
+    description: Infliger 50 degats a un joueur avec /pop.
     default: op
   nthcore.mod.history:
     description: Voir l'historique des sanctions.
