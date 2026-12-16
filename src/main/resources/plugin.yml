@@ -1,7 +1,7 @@
 name: NTHCore
 version: '${project.version}'
 main: com.nthcore.NTHCore
-api-version: '26.2'
+api-version: '1.21'
 description: 'NTHCore - Plugin SMP premium : economie, boutique, marche, moderation, homes, vanish, duels, schematiques, recompenses.'
 author: NTH
 website: https://github.com/nth-oficiell/NTHCore

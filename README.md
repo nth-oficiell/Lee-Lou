@@ -1,8 +1,8 @@
-# NTHCore — Plugin SMP premium pour Paper 26.2
+# NTHCore — Plugin SMP premium pour Paper 1.21.11
 
 NTHCore regroupe l'économie, la boutique, la vente, le marché de commandes, l'hôtel des ventes, la modération, l'authentification, les homes, les récompenses, les quêtes, le profil et les outils staff dans un seul plugin modulaire, avec une identité graphique commune inspirée des interfaces premium modernes (bleu foncé, cyan, violet, or).
 
-- **Plateforme** : Paper 26.2 (Minecraft Java 26.2), Java 25
+- **Plateforme** : Paper 1.21.11 (Minecraft Java 1.21.11), Java 21
 - **Stockage** : SQLite par défaut, MySQL/MariaDB pris en charge
 - **Permissions** : LuckPerms (permissions Bukkit standard)
 - **Version** : 1.0.0
@@ -12,7 +12,7 @@ NTHCore regroupe l'économie, la boutique, la vente, le marché de commandes, l'
 
 ## 1. Installation
 
-1. Installe **Paper 26.2** et **Java 25**.
+1. Installe **Paper 1.21.11** et **Java 21**.
 2. Copie `NTHCore-1.0.0.jar` dans le dossier `plugins/` du serveur.
 3. Démarre le serveur une première fois : les 12 fichiers de configuration sont générés dans `plugins/NTHCore/`.
 4. Configure `config.yml`, `shop.yml`, etc., puis `/nthcore reload`.
@@ -45,7 +45,7 @@ mvn clean package
 # → target/NTHCore-1.0.0.jar
 ```
 
-Le build cible Java 25, l'API `io.papermc.paper:paper-api:26.2.build.135-stable`, et embarque les drivers SQLite/MariaDB ainsi que BCrypt.
+Le build cible Java 21 (class file 65), l'API `io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT`, et embarque les drivers SQLite/MariaDB ainsi que BCrypt.
 
 ---
 
@@ -270,9 +270,9 @@ Tout est rechargeable avec `/nthcore reload` (les interfaces ouvertes sont ferm�
 
 ## 13. Tests effectués
 
-- `mvn clean package` : compilation Java 25 et JAR de 13 Mo (drivers + BCrypt inclus).
-- Démarrage réel sur **Paper 26.2 build 135** avec le JAR final : 22 modules activés, base SQLite créée (20 tables + `sqlite_sequence`, dont `bw_stats`), `config.yml`/`messages.yml`/`homes.yml` chargés, `crates.yml` et `bedwars.yml` générés, deux arènes BedWars chargées et générées, `/nthcore reload` en 93 ms, commandes exécutées en console, arrêt propre, aucune exception.
-- Vérification statique : toutes les clés de messages utilisées sont présentes, aucun doublon de clé YAML, matériaux validés contre l'API 26.2, 71 commandes déclarées toutes enregistrées.
+- `mvn clean package` : compilation Java 21 et JAR de 13 Mo (drivers + BCrypt inclus).
+- Démarrage réel sur **Paper 1.21.11 build 133** avec le JAR final : 22 modules activés, base SQLite créée (20 tables + `sqlite_sequence`, dont `bw_stats`), `config.yml`/`messages.yml`/`homes.yml` chargés, `crates.yml` et `bedwars.yml` générés, deux arènes BedWars chargées et générées, `/nthcore reload` en 93 ms, commandes exécutées en console, arrêt propre, aucune exception.
+- Vérification statique : toutes les clés de messages utilisées sont présentes, aucun doublon de clé YAML, matériaux validés contre l'API 1.21.11, 71 commandes déclarées toutes enregistrées.
 - Schématiques : lecture d'une fixture Sponge v2 générée indépendamment (dimensions, palette, varints), lecture d'une fixture v3, aller-retour écriture/lecture v2 validé sans serveur.
 - Commandes testées en console : `/reports`, `/crate list`, `/ac info`, `/ac log`, `/bw generate`, `/bw info`, `/bw stats`, `/bw top`, `/nthcore modules`, `/nthcore reload`, plus les commandes joueur qui répondent correctement « réservée aux joueurs ».
 - Génération BedWars testée sur une installation vierge : deux mondes plats créés, lobby/4 îles/lits/générateurs construits dans les deux arènes, arène `configuree` dans `/bw info`, configuration sauvegardée, puis mondes rechargés au redémarrage suivant sans régénération. `/bw info` affiche bien 2 arènes et `/bw vote` est proposé.

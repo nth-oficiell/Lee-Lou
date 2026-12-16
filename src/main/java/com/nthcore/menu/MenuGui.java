@@ -92,7 +92,7 @@ public final class MenuGui extends Gui {
                 List.of("&7Menu principal du serveur.",
                         "&7Choisis une fonctionnalite.",
                         "",
-                        "&8NTHCore • Paper 26.2")));
+                        "&8NTHCore • Paper 1.21.11")));
     }
 
     @Override
