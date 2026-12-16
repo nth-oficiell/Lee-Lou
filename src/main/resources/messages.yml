@@ -183,8 +183,15 @@ moderation:
     unfrozen: "&b{player} &7n'est plus immobilise."
     already: "&7Ce joueur est deja immobilise."
   pop:
-    success: "&a{player} &7a recu &c50 degats&7."
-    target: "&cTu as recu 50 degats de la part du staff."
+    target: "&cLe staff teste ton totem."
+    start: "&7Totem de &f{player} &7consomme, mesure en cours..."
+    result: "&a{player} &7a remis son totem en &f{ms} ms&7."
+    suspect: "&c{player} &7a remis son totem en &f{ms} ms &8» &c&lSUSPECT &7(auto totem ?)"
+    timeout: "&e{player} &7n'a pas remis de totem apres &f{seconds} s&7."
+    no-totem: "&c{player} &cn'a pas de totem en main."
+    busy: "&eUne mesure est deja en cours pour &f{player}&e."
+    failed: "&cImpossible de consommer le totem de &f{player}&c."
+    offline: "&7{player} &7s'est deconnecte avant de remettre son totem."
   history:
     header: "&8— &cSanctions de &f{player} &8—"
     empty: "&7Aucune sanction."
@@ -567,11 +574,6 @@ bw:
   vote-unavailable: "&7Une seule arène est disponible : le vote est inutile."
   vote-closed: "&cLe vote est fermé pendant une partie."
   vote-cast: "&aVote enregistré pour l'arène &f{arena}&a."
-
-totem:
-  used: "&eTotem utilise ! Tu pourras en reutiliser un dans &f{time}&e."
-  cooldown: "&cTotem en recharge : encore &f{time}&c."
-  ready: "&aTon totem est de nouveau pret !"
 
 combat:
   tagged: "&cTu es en combat ! Impossible de te deconnecter pendant &f{time}&c."

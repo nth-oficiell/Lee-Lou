@@ -50,6 +50,10 @@ roles:
       - nthcore.tags
       - nthcore.kit.use
       - nthcore.kit.starter
+      - nthcore.kit.mineur
+      - nthcore.kit.fermier
+      - nthcore.kit.archer
+      - nthcore.kit.cuisinier
       - nthcore.kit.pvp
       - nthcore.shards
 
@@ -60,6 +64,7 @@ roles:
     permissions:
       - nthcore.homes.limit.5
       - nthcore.kit.vip
+      - nthcore.kit.batisseur
       - nthcore.tag.vip
       - nthcore.ah.sell
 
@@ -70,6 +75,8 @@ roles:
     permissions:
       - nthcore.homes.limit.10
       - nthcore.kit.vipplus
+      - nthcore.kit.enchanteur
+      - nthcore.kit.guerrier
       - nthcore.tag.vipplus
       - nthcore.nick
 

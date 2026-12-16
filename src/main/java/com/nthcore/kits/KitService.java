@@ -1,18 +1,28 @@
 package com.nthcore.kits;
 
 import com.nthcore.NTHCore;
+import com.nthcore.core.Conf;
 import com.nthcore.core.Items;
 import com.nthcore.core.Text;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.logging.Level;
 
 /** Chargement, permissions, cooldowns et distribution des kits. */
 public final class KitService {
@@ -26,6 +36,7 @@ public final class KitService {
     }
 
     public void load() {
+        migrateConfig();
         kits.clear();
         ConfigurationSection section = plugin.cfg().kits().section("kits");
         if (section == null) {
@@ -67,11 +78,48 @@ public final class KitService {
                         lore.add(String.valueOf(line));
                     }
                 }
-                items.add(Items.plain(material, name, lore, amount));
+                ItemStack built = Items.plain(material, name, lore, amount);
+                if (map.get("enchantments") instanceof Map<?, ?> enchantments) {
+                    ItemMeta meta = built.getItemMeta();
+                    if (meta != null) {
+                        for (Map.Entry<?, ?> entry : enchantments.entrySet()) {
+                            String key = String.valueOf(entry.getKey()).toLowerCase(Locale.ROOT);
+                            Enchantment enchantment = Registry.ENCHANTMENT.get(NamespacedKey.minecraft(key));
+                            if (enchantment == null) {
+                                continue;
+                            }
+                            int level = entry.getValue() instanceof Number number ? number.intValue() : 1;
+                            meta.addEnchant(enchantment, Math.max(1, level), true);
+                        }
+                        built.setItemMeta(meta);
+                    }
+                }
+                items.add(built);
             }
             kits.put(id.toLowerCase(Locale.ROOT), new KitDef(id.toLowerCase(Locale.ROOT),
                     Text.color(kit.getString("name", "&b&l" + id)),
                     icon, kit.getInt("slot", 10), permission, role, cooldown, description, items));
+        }
+    }
+
+    /** Remplace l'ancien kits.yml (sans "kits-version") par la nouvelle version, avec sauvegarde. */
+    private void migrateConfig() {
+        Conf conf = plugin.cfg().kits();
+        if (conf.integer("kits-version", 0) >= 2 || plugin.getResource("kits.yml") == null) {
+            return;
+        }
+        File file = new File(plugin.getDataFolder(), "kits.yml");
+        if (!file.exists()) {
+            return;
+        }
+        File backup = new File(plugin.getDataFolder(), "kits.yml.old");
+        try {
+            Files.copy(file.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            plugin.saveResource("kits.yml", true);
+            conf.reload();
+            plugin.getLogger().info("kits.yml mis a jour (ancien fichier sauvegarde dans kits.yml.old).");
+        } catch (IOException e) {
+            plugin.getLogger().log(Level.WARNING, "Mise a jour de kits.yml impossible", e);
         }
     }
 

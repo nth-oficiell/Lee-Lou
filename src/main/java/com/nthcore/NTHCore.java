@@ -8,7 +8,6 @@ import com.nthcore.boost.BoostModule;
 import com.nthcore.combat.CombatModule;
 import com.nthcore.roles.RolesModule;
 import com.nthcore.shards.ShardsModule;
-import com.nthcore.totem.TotemModule;
 import com.nthcore.core.ChatInput;
 import com.nthcore.core.Configs;
 import com.nthcore.core.Msg;
@@ -144,7 +143,6 @@ public final class NTHCore extends JavaPlugin {
         modules.register(new KitsModule(this));
         modules.register(new ShardsModule(this));
         modules.register(new CombatModule(this));
-        modules.register(new TotemModule(this));
         modules.register(new StaffModule(this));
         modules.register(new MenuModule(this));
         modules.register(new DuelModule(this));

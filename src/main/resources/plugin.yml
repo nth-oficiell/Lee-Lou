@@ -83,7 +83,7 @@ commands:
     description: Immobilise un joueur.
     usage: /freeze <joueur>
   pop:
-    description: Inflige 50 degats a un joueur.
+    description: Consomme le totem d'un joueur et mesure le temps de remise en main.
     usage: /pop <joueur>
   warn:
     description: Avertit un joueur.
@@ -414,7 +414,7 @@ permissions:
     description: Immobiliser.
     default: op
   nthcore.mod.pop:
-    description: Infliger 50 degats a un joueur avec /pop.
+    description: Tester le totem d'un joueur avec /pop et mesurer le temps de remise.
     default: op
   nthcore.mod.warn:
     description: Avertir un joueur avec /warn.

@@ -62,7 +62,7 @@ public final class PayCommand implements CommandExecutor, TabCompleter {
                     "balance", Text.money(plugin.economy().balance(player.getUniqueId())));
             return true;
         }
-        long threshold = plugin.cfg().economy().money("pay.confirm-threshold", "10000");
+        long threshold = plugin.cfg().economy().money("pay.confirm-threshold", "1000000");
         if (cents >= threshold) {
             plugin.msg().send(player, "economy.pay.confirm",
                     "amount", Text.money(cents), "player", Players.name(plugin, target));

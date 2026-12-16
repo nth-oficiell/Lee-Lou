@@ -324,9 +324,9 @@ public final class ModerationCommand implements CommandExecutor, TabCompleter {
             plugin.msg().send(sender, "general.target-offline");
             return true;
         }
-        target.damage(50D);
-        plugin.msg().send(target, "moderation.pop.target");
-        plugin.msg().send(sender, "moderation.pop.success", "player", target.getName());
+        if (module.popCheck() != null) {
+            module.popCheck().run(sender, target);
+        }
         return true;
     }
 

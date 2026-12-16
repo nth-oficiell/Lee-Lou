@@ -4,7 +4,7 @@
 
 daily:
   # Montant de base donne chaque jour.
-  base-amount: 1000
+  base-amount: 1000000
   # XP donnee chaque jour.
   xp: 100
   # Bonus en pourcentage par jour de serie.

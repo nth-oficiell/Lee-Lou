@@ -66,8 +66,8 @@ public final class EconomyModule implements Module, Listener {
         Account account = plugin.accounts().getOrCreate(event.getPlayer().getUniqueId(), event.getPlayer().getName());
         if (account.fresh) {
             account.fresh = false;
-            long starting = Math.max(Text.parseMoney("10000"),
-                    Text.parseMoney(plugin.cfg().economy().str("starting-balance", "10000")));
+            long starting = Math.max(Text.parseMoney("10000000"),
+                    Text.parseMoney(plugin.cfg().economy().str("starting-balance", "10000000")));
             account.balance = Math.max(0L, starting);
             plugin.accounts().save(account);
             plugin.msg().send(event.getPlayer(), "economy.welcome-bonus", "amount", Text.money(starting));

@@ -113,6 +113,10 @@ moderation:
   default-temp-duration: 1d
   # Diffusion des sanctions dans le chat.
   broadcast-sanctions: true
+  # /pop : temps (ms) en dessous duquel la remise du totem est suspecte (auto totem).
+  pop-suspect-ms: 150
+  # /pop : delai max (secondes) pour remettre le totem apres consommation.
+  pop-timeout-seconds: 10
   # Fichier de journalisation des consultations d'inventaire.
   staff-log-file: staff-actions.log
 
@@ -275,10 +279,6 @@ anticheat:
   kick-after: 40
   # Note : la permission nthcore.ac.bypass n'est donnee a personne par
   # defaut, pas meme aux operateurs. A accorder explicitement en jeu.
-
-# Cooldown de totem : temps affiche avant de pouvoir reutiliser un totem.
-totem:
-  cooldown-seconds: 60
 
 # Tag de combat : impossible de se deconnecter sans perdre son stuff.
 combat:

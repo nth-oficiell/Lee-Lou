@@ -33,6 +33,7 @@ public final class ModerationModule implements Module, Listener {
 
     private final NTHCore plugin;
     private final Set<UUID> frozen = ConcurrentHashMap.newKeySet();
+    private PopCheck popCheck;
     private BukkitTask cleanupTask;
 
     public ModerationModule(NTHCore plugin) {
@@ -47,6 +48,8 @@ public final class ModerationModule implements Module, Listener {
     @Override
     public void enable() {
         Bukkit.getPluginManager().registerEvents(this, plugin);
+        popCheck = new PopCheck(plugin);
+        Bukkit.getPluginManager().registerEvents(popCheck, plugin);
         ModerationCommand command = new ModerationCommand(plugin, this);
         for (String name : COMMANDS) {
             plugin.command(name, command);
@@ -60,7 +63,14 @@ public final class ModerationModule implements Module, Listener {
         if (cleanupTask != null) {
             cleanupTask.cancel();
         }
+        if (popCheck != null) {
+            popCheck.clear();
+        }
         frozen.clear();
+    }
+
+    public PopCheck popCheck() {
+        return popCheck;
     }
 
     @Override
