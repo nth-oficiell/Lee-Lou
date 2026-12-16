@@ -1,13 +1,15 @@
 package com.nthcore.anticheat;
 
-/** Categories de triche suivies par l'anti-triche heuristique. */
+/** Categories de triche suivies par l'anti-triche Matrix. */
 public enum CheckType {
 
     FLY("Fly"),
     SPEED("Speed"),
     REACH("Reach"),
     KILLAURA("KillAura"),
+    HITBOX("Hitbox"),
     AUTOCLICKER("AutoClicker"),
+    VELOCITY("Velocity"),
     FASTBREAK("FastBreak"),
     NUKER("Nuker"),
     SCAFFOLD("Scaffold"),

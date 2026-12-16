@@ -4,21 +4,25 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.EnumMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * Mesures en memoire pour un joueur : violations, clics, portee, totems,
- * blocs et derniere position au sol. Tout est manipule sur le thread principal.
+ * Mesures en memoire pour un joueur : violations, clics, portee, historique de
+ * position (compensation de latence), recul, blocs et derniere position au sol.
+ * Tout est manipule sur le thread principal.
  */
 final class PlayerData {
 
     private final EnumMap<CheckType, Integer> violations = new EnumMap<>(CheckType.class);
     private final EnumMap<CheckType, Long> lastAlerts = new EnumMap<>(CheckType.class);
+    private final EnumMap<CheckType, Long> lastFlags = new EnumMap<>(CheckType.class);
     private final EnumMap<CheckType, String> lastInfos = new EnumMap<>(CheckType.class);
 
     private final Deque<Long> clicks = new ArrayDeque<>();
@@ -28,6 +32,7 @@ final class PlayerData {
     private final Deque<Long> breakTimes = new ArrayDeque<>();
     private final Deque<Long> placeTimes = new ArrayDeque<>();
     private final Deque<Long> moveTimes = new ArrayDeque<>();
+    private final Deque<Trail> trail = new ArrayDeque<>();
 
     private Location lastGround;
     private Location lastLocation;
@@ -35,7 +40,17 @@ final class PlayerData {
     private int ascendingTicks;
     private int speedTicks;
     private int hoverTicks;
+    private int airTicks;
+    private int gravityTicks;
+    private int reachBuffer;
+    private int lookBuffer;
+    private double lastDy;
     private long knockbackUntil;
+    private long windChargeUntil;
+    private long velocityUntil;
+    private double velocityExpected;
+    private double velocityMoved;
+    private int velocityTicks;
     private long lastClickAt;
     private long lastAttackAt;
     private double reachSum;
@@ -78,6 +93,14 @@ final class PlayerData {
         lastAlerts.put(type, time);
     }
 
+    long lastFlagAt(CheckType type) {
+        return lastFlags.getOrDefault(type, 0L);
+    }
+
+    void lastFlagAt(CheckType type, long time) {
+        lastFlags.put(type, time);
+    }
+
     void logFlag(CheckType type, String info) {
         flags.addLast(new Flag(System.currentTimeMillis(), type, info == null ? "" : info));
         while (flags.size() > 40) {
@@ -85,8 +108,8 @@ final class PlayerData {
         }
     }
 
-    java.util.List<Flag> recentFlags(int limit) {
-        java.util.List<Flag> out = new java.util.ArrayList<>();
+    List<Flag> recentFlags(int limit) {
+        List<Flag> out = new ArrayList<>();
         int max = Math.max(1, limit);
         var iterator = flags.descendingIterator();
         while (iterator.hasNext() && out.size() < max) {
@@ -98,6 +121,7 @@ final class PlayerData {
     void reset() {
         violations.clear();
         lastAlerts.clear();
+        lastFlags.clear();
         lastInfos.clear();
         flags.clear();
         clicks.clear();
@@ -106,10 +130,18 @@ final class PlayerData {
         breakTimes.clear();
         placeTimes.clear();
         moveTimes.clear();
+        trail.clear();
         ascendingTicks = 0;
         speedTicks = 0;
         hoverTicks = 0;
+        airTicks = 0;
+        gravityTicks = 0;
+        reachBuffer = 0;
+        lookBuffer = 0;
+        lastDy = 0D;
         knockbackUntil = 0L;
+        windChargeUntil = 0L;
+        clearVelocity();
         lastClickAt = 0L;
         lastAttackAt = 0L;
         reachSum = 0D;
@@ -195,12 +227,129 @@ final class PlayerData {
         this.hoverTicks = Math.max(0, value);
     }
 
+    int airTicks() {
+        return airTicks;
+    }
+
+    void airTicks(int value) {
+        this.airTicks = Math.max(0, value);
+    }
+
+    int gravityTicks() {
+        return gravityTicks;
+    }
+
+    void gravityTicks(int value) {
+        this.gravityTicks = Math.max(0, value);
+    }
+
+    int reachBuffer() {
+        return reachBuffer;
+    }
+
+    void reachBuffer(int value) {
+        this.reachBuffer = Math.max(0, value);
+    }
+
+    int lookBuffer() {
+        return lookBuffer;
+    }
+
+    void lookBuffer(int value) {
+        this.lookBuffer = Math.max(0, value);
+    }
+
+    double lastDy() {
+        return lastDy;
+    }
+
+    void lastDy(double value) {
+        this.lastDy = value;
+    }
+
     long knockbackUntil() {
         return knockbackUntil;
     }
 
     void knockbackUntil(long time) {
         this.knockbackUntil = time;
+    }
+
+    long windChargeUntil() {
+        return windChargeUntil;
+    }
+
+    void windChargeUntil(long time) {
+        this.windChargeUntil = time;
+    }
+
+    long velocityUntil() {
+        return velocityUntil;
+    }
+
+    double velocityExpected() {
+        return velocityExpected;
+    }
+
+    double velocityMoved() {
+        return velocityMoved;
+    }
+
+    int velocityTicks() {
+        return velocityTicks;
+    }
+
+    void armVelocity(long until, double expected) {
+        this.velocityUntil = until;
+        this.velocityExpected = expected;
+        this.velocityMoved = 0D;
+        this.velocityTicks = 0;
+    }
+
+    void addVelocityMove(double horizontal) {
+        this.velocityMoved += Math.max(0D, horizontal);
+        this.velocityTicks++;
+    }
+
+    void clearVelocity() {
+        velocityUntil = 0L;
+        velocityExpected = 0D;
+        velocityMoved = 0D;
+        velocityTicks = 0;
+    }
+
+    void recordTrail(Location location, long now) {
+        if (location == null) {
+            return;
+        }
+        trail.addLast(new Trail(location.clone(), now));
+        while (!trail.isEmpty() && now - trail.peekFirst().time() > 1000L) {
+            trail.removeFirst();
+        }
+        while (trail.size() > 45) {
+            trail.removeFirst();
+        }
+    }
+
+    /** Position du joueur a l'instant demande (le plus proche avant ce temps). */
+    Location trailAt(long time) {
+        if (trail.isEmpty()) {
+            return null;
+        }
+        Trail before = null;
+        for (Trail point : trail) {
+            if (point.time() <= time) {
+                before = point;
+            } else {
+                break;
+            }
+        }
+        Location location = before == null ? trail.peekFirst().location() : before.location();
+        return location == null ? null : location.clone();
+    }
+
+    void clearTrail() {
+        trail.clear();
     }
 
     void recordMove(long now) {
@@ -412,6 +561,9 @@ final class PlayerData {
     }
 
     private record Hit(UUID target, long time) {
+    }
+
+    private record Trail(Location location, long time) {
     }
 
     public record Flag(long time, CheckType type, String info) {

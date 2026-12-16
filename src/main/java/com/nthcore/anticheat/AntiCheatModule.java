@@ -3,15 +3,18 @@ package com.nthcore.anticheat;
 import com.nthcore.NTHCore;
 import com.nthcore.core.Module;
 import net.kyori.adventure.text.Component;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockDamageEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
@@ -26,10 +29,12 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerToggleFlightEvent;
-import org.bukkit.event.block.Action;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 import java.util.HashMap;
@@ -38,19 +43,22 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Matrix, l'anti-triche de Matrix SMP : mouvement, portee, clics, minage,
- * scaffold, cadence de paquets et donnees de deplacement impossibles.
+ * Matrix, l'anti-triche de Matrix SMP, inspire des principes de GrimAC :
+ * prediction du mouvement (gravite, vitesse), portee geometrique calculee sur
+ * la hitbox de la cible avec compensation de latence, viseur et murs, recul,
+ * clics, minage selon l'outil, scaffold, cadence et paquets invalides.
  *
- * <p>Ce n'est pas un anticheat packet-level : il ne voit pas les paquets du
- * client et ne peut donc pas garantir le blocage de tous les cheats ou de
- * leurs contournements. Fly, Speed et les packets invalides provoquent un
- * setback ; les autres detections alertent le staff. Un kick automatique
- * optionnel existe (anticheat.auto-kick). La permission nthcore.ac.bypass
- * n'est accordee a personne par defaut, meme aux operateurs.</p>
+ * <p>L'API Bukkit ne donne pas acces aux paquets du client : Matrix reste un
+ * anti-triche par evenements, sans simulation packet-level complete. Fly,
+ * Speed, BadPackets et les attaques invalides provoquent un setback ou une
+ * annulation ; les autres detections alertent le staff et sont tracees dans la
+ * console. Un kick automatique optionnel existe (anticheat.auto-kick). La
+ * permission nthcore.ac.bypass n'est accordee a personne par defaut.</p>
  */
 public final class AntiCheatModule implements Module, Listener {
 
     private static final long GRACE_MILLIS = 3000L;
+    private static final long FLAG_THROTTLE_MILLIS = 250L;
 
     private final NTHCore plugin;
     private final Map<UUID, PlayerData> players = new HashMap<>();
@@ -87,7 +95,7 @@ public final class AntiCheatModule implements Module, Listener {
     }
 
     public boolean enabled() {
-        return plugin.cfg().main().bool("anticheat.enabled", true);
+        return cfgBool("enabled", true);
     }
 
     public int checkCount() {
@@ -102,6 +110,18 @@ public final class AntiCheatModule implements Module, Listener {
             }
         }
         return count;
+    }
+
+    private boolean cfgBool(String path, boolean def) {
+        return plugin.cfg().main().bool("anticheat." + path, def);
+    }
+
+    private int cfgInt(String path, int def) {
+        return plugin.cfg().main().integer("anticheat." + path, def);
+    }
+
+    private double cfgDec(String path, double def) {
+        return plugin.cfg().main().dec("anticheat." + path, def);
     }
 
     PlayerData data(Player player) {
@@ -128,22 +148,25 @@ public final class AntiCheatModule implements Module, Listener {
             return;
         }
         PlayerData data = data(player);
+        long now = System.currentTimeMillis();
+        if (now - data.lastFlagAt(type) < FLAG_THROTTLE_MILLIS) {
+            return;
+        }
+        data.lastFlagAt(type, now);
         data.increment(type);
         data.lastInfo(type, info);
         data.logFlag(type, info);
         int total = data.totalViolations();
-        int kickAfter = Math.max(5, plugin.cfg().main().integer("anticheat.kick-after", 40));
-        if (plugin.cfg().main().bool("anticheat.auto-kick", false)
-                && total >= kickAfter && !data.punished()) {
+        int kickAfter = Math.max(5, cfgInt("kick-after", 40));
+        if (cfgBool("auto-kick", false) && total >= kickAfter && !data.punished()) {
             data.punished(true);
-            player.kick(Component.text("Anti-triche : trop de violations (" + total + ")"));
+            player.kick(Component.text("Anti-triche Matrix : trop de violations (" + total + ")"));
             return;
         }
-        if (!plugin.cfg().main().bool("anticheat.alerts", true) || !data.alerts()) {
+        if (!cfgBool("alerts", true) || !data.alerts()) {
             return;
         }
-        long now = System.currentTimeMillis();
-        long cooldown = Math.max(1, plugin.cfg().main().integer("anticheat.alert-cooldown-seconds", 5)) * 1000L;
+        long cooldown = Math.max(1, cfgInt("alert-cooldown-seconds", 5)) * 1000L;
         if (now - data.lastAlert(type) < cooldown) {
             return;
         }
@@ -232,8 +255,28 @@ public final class AntiCheatModule implements Module, Listener {
                 || below == Material.SLIME_BLOCK;
     }
 
+    /** Bloc qui renvoie ou absorbe une chute (slime, lit) : la gravite change. */
+    private boolean onBounceBlock(Player player) {
+        Location location = player.getLocation();
+        for (int depth = 1; depth <= 3; depth++) {
+            Material type = location.clone().subtract(0D, depth, 0D).getBlock().getType();
+            if (type == Material.SLIME_BLOCK || type == Material.HONEY_BLOCK || Tag.BEDS.isTagged(type)) {
+                return true;
+            }
+        }
+        // Miel sur les cotes : la chute est ralentie sans etre une triche.
+        for (int ox = -1; ox <= 1; ox++) {
+            for (int oz = -1; oz <= 1; oz++) {
+                if (location.clone().add(ox, 0D, oz).getBlock().getType() == Material.HONEY_BLOCK) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private double speedLimit(Player player) {
-        double limit = plugin.cfg().main().dec("anticheat.max-speed-per-tick", 0.44D);
+        double limit = cfgDec("max-speed-per-tick", 0.42D);
         PotionEffect speed = player.getPotionEffect(PotionEffectType.SPEED);
         if (speed != null) {
             limit *= 1D + 0.2D * (speed.getAmplifier() + 1);
@@ -242,7 +285,7 @@ public final class AntiCheatModule implements Module, Listener {
     }
 
     private void setback(Player player, PlayerData data, Location location) {
-        if (!plugin.cfg().main().bool("anticheat.setback", true)) {
+        if (!cfgBool("setback", true)) {
             return;
         }
         Location target = location != null ? location : data.lastGround();
@@ -253,6 +296,8 @@ public final class AntiCheatModule implements Module, Listener {
         player.setFallDistance(0F);
         data.speedTicks(0);
         data.ascendingTicks(0);
+        data.gravityTicks(0);
+        data.clearVelocity();
     }
 
     // ------------------------------------------------------------- mouvement
@@ -273,89 +318,141 @@ public final class AntiCheatModule implements Module, Listener {
         // BadPackets : position ou rotation impossible envoyee par le client.
         if (!Double.isFinite(to.getX()) || !Double.isFinite(to.getY()) || !Double.isFinite(to.getZ())
                 || !Double.isFinite(to.getYaw()) || !Double.isFinite(to.getPitch())
-                || Math.abs(to.getPitch()) > 90.01D) {
-            flag(player, CheckType.BADPACKETS, "rotation ou position invalide");
+                || Math.abs(to.getPitch()) > 90.01D
+                || Math.abs(to.getX()) > 3.0E7D || Math.abs(to.getZ()) > 3.0E7D) {
+            flag(player, CheckType.BADPACKETS, "position ou rotation invalide");
             event.setTo(from);
             return;
         }
 
-        boolean ground = solidGround(to);
-        if (ground) {
-            data.lastGround(to.clone());
-            data.ascendingTicks(0);
-            data.hoverTicks(0);
-            data.fallArmed(false);
-        }
-        if (player.getFallDistance() > 3F) {
-            data.fallArmed(true);
-        }
-        if (inLiquidOrClimbable(player) || exemptMovement(player) || grace(player, data)) {
-            double liquidDx = to.getX() - from.getX();
-            double liquidDz = to.getZ() - from.getZ();
-            if (inLiquidOrClimbable(player) && ground && !player.isSwimming()
-                    && !player.isFlying()
-                    && Math.sqrt(liquidDx * liquidDx + liquidDz * liquidDz) > 0.08D) {
-                flag(player, CheckType.JESUS, "marche sur un liquide");
-                setback(player, data, from);
-            }
-            data.ascendingTicks(0);
-            data.speedTicks(0);
-            data.lastLocation(to.clone());
-            return;
-        }
-
-        // Recul : tolerance d'une seconde apres des degats (knockback legitime).
         long now = System.currentTimeMillis();
-        if (now < data.knockbackUntil()) {
-            data.ascendingTicks(0);
-            data.speedTicks(0);
-            data.hoverTicks(0);
-            data.lastLocation(to.clone());
-            return;
-        }
+        data.recordTrail(to, now);
 
         double dx = to.getX() - from.getX();
         double dz = to.getZ() - from.getZ();
         double dy = to.getY() - from.getY();
         double horizontal = Math.sqrt(dx * dx + dz * dz);
 
+        boolean ground = solidGround(to);
+        if (ground) {
+            data.lastGround(to.clone());
+            data.ascendingTicks(0);
+            data.hoverTicks(0);
+            data.airTicks(0);
+            data.gravityTicks(0);
+            data.fallArmed(false);
+        } else {
+            data.airTicks(data.airTicks() + 1);
+        }
+        if (player.getFallDistance() > 3F) {
+            data.fallArmed(true);
+        }
+
+        // Velocity : apres un recul serveur, le joueur doit bouger dans le sens du recul.
+        if (now < data.velocityUntil()) {
+            data.addVelocityMove(horizontal);
+            if (data.velocityTicks() >= 4) {
+                double expected = data.velocityExpected();
+                double moved = data.velocityMoved();
+                data.clearVelocity();
+                if (expected > 0.18D && moved < Math.max(0.06D, expected * 0.25D)) {
+                    flag(player, CheckType.VELOCITY,
+                            String.format(Locale.ROOT, "recul annule (%.2f/%.2f)", moved, expected));
+                }
+            }
+        } else if (data.velocityExpected() > 0D) {
+            data.clearVelocity();
+        }
+
+        if (inLiquidOrClimbable(player) || exemptMovement(player) || grace(player, data)) {
+            if (inLiquidOrClimbable(player) && ground && !player.isSwimming()
+                    && !player.isFlying() && horizontal > 0.08D) {
+                flag(player, CheckType.JESUS, "marche sur un liquide");
+                setback(player, data, from);
+            }
+            data.ascendingTicks(0);
+            data.speedTicks(0);
+            data.gravityTicks(0);
+            data.lastDy(dy);
+            data.lastLocation(to.clone());
+            return;
+        }
+
+        // Recul : tolerance d'une seconde apres des degats (knockback legitime).
+        if (now < data.knockbackUntil()) {
+            data.ascendingTicks(0);
+            data.speedTicks(0);
+            data.hoverTicks(0);
+            data.gravityTicks(0);
+            data.lastDy(dy);
+            data.lastLocation(to.clone());
+            return;
+        }
+
         // BadPackets : saut de position impossible en un seul tick.
-        if (horizontal > 12D || dy > 4D) {
+        if (horizontal > 8D || dy > 4D) {
             flag(player, CheckType.BADPACKETS,
                     String.format(Locale.ROOT, "deplacement %.1f b/t", Math.max(horizontal, Math.abs(dy))));
             setback(player, data, from);
             return;
         }
 
-        // Fly : montee ou vol stationnaire anormal, sans support legitime.
+        // Fly : en l'air, la vitesse verticale doit diminuer a chaque tick (gravite).
         if (!ground) {
+            boolean boost = player.hasPotionEffect(PotionEffectType.SLOW_FALLING)
+                    || player.hasPotionEffect(PotionEffectType.LEVITATION)
+                    || player.hasPotionEffect(PotionEffectType.JUMP_BOOST)
+                    || now < data.windChargeUntil()
+                    || onBounceBlock(player);
+            if (!boost && data.airTicks() > 1) {
+                if (dy > data.lastDy() - 0.025D && dy > -0.4D) {
+                    data.gravityTicks(data.gravityTicks() + 1);
+                } else {
+                    data.gravityTicks(0);
+                }
+            }
+            int gravityLimit = Math.max(2, cfgInt("gravity-ticks", 5));
+            if (data.gravityTicks() > gravityLimit) {
+                flag(player, CheckType.FLY, String.format(Locale.ROOT, "gravite ignoree dy=%.2f", dy));
+                setback(player, data, from);
+                data.gravityTicks(0);
+                data.airTicks(0);
+            }
+
+            // Fly : montee ou vol stationnaire anormal, sans support legitime.
             if (dy >= -0.02D) {
                 data.ascendingTicks(data.ascendingTicks() + 1);
             } else {
                 data.ascendingTicks(data.ascendingTicks() - 2);
             }
-            int flyTicks = Math.max(6, plugin.cfg().main().integer("anticheat.fly-ticks", 12));
+            int flyTicks = Math.max(6, cfgInt("fly-ticks", 10));
             if (!onSlippery(player) && data.ascendingTicks() > flyTicks) {
                 flag(player, CheckType.FLY, String.format(Locale.ROOT, "montee dy=%.2f", dy));
                 setback(player, data, from);
                 data.ascendingTicks(0);
             }
-            // Vol stationnaire : rien sous les pieds et aucune chute reelle.
             if (Math.abs(dy) < 0.05D && !hasSupportNear(to, 4)) {
                 data.hoverTicks(data.hoverTicks() + 1);
             } else {
                 data.hoverTicks(0);
             }
-            int hoverTicks = Math.max(8, plugin.cfg().main().integer("anticheat.hover-ticks", 25));
+            int hoverTicks = Math.max(8, cfgInt("hover-ticks", 25));
             if (data.hoverTicks() > hoverTicks) {
                 flag(player, CheckType.FLY, "vol stationnaire");
                 setback(player, data, from);
                 data.hoverTicks(0);
             }
         } else {
+            // Fly / Step : montee impossible depuis le sol (hors saut, slime, lit, wind charge).
+            if (dy > 0.65D && !player.hasPotionEffect(PotionEffectType.JUMP_BOOST)
+                    && !onBounceBlock(player) && now >= data.windChargeUntil()) {
+                flag(player, CheckType.FLY, String.format(Locale.ROOT, "saut impossible dy=%.2f", dy));
+                setback(player, data, from);
+            }
             data.ascendingTicks(0);
             data.hoverTicks(0);
         }
+        data.lastDy(dy);
 
         // Speed : distance horizontale trop elevee plusieurs ticks de suite.
         if (!ground || onSlippery(player) || player.isSwimming()) {
@@ -365,15 +462,18 @@ public final class AntiCheatModule implements Module, Listener {
         } else {
             data.speedTicks(data.speedTicks() - 1);
         }
-        if (data.speedTicks() >= 6) {
+        if (data.speedTicks() >= 5) {
             flag(player, CheckType.SPEED, String.format(Locale.ROOT, "%.2f b/t", horizontal));
             setback(player, data, from);
             data.speedTicks(0);
+        } else if (ground && !onSlippery(player) && horizontal > speedLimit(player) * 1.8D) {
+            flag(player, CheckType.SPEED, String.format(Locale.ROOT, "%.2f b/t", horizontal));
+            setback(player, data, from);
         }
 
         // Timer : cadence de deplacement superieure a ce que le serveur produit.
         data.recordMove(now);
-        int maxMoves = Math.max(25, plugin.cfg().main().integer("anticheat.max-moves-per-5s", 130));
+        int maxMoves = Math.max(25, cfgInt("max-moves-per-5s", 130));
         int moves = data.movesInFiveSeconds(now);
         if (moves > maxMoves) {
             flag(player, CheckType.TIMER, moves + " mouvements/5 s");
@@ -385,9 +485,53 @@ public final class AntiCheatModule implements Module, Listener {
     /** Recul, explosion ou projectile : on laisse une seconde au joueur. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDamage(EntityDamageEvent event) {
-        if (event.getEntity() instanceof Player player) {
-            data(player).knockbackUntil(System.currentTimeMillis() + 1000L);
+        if (!(event.getEntity() instanceof Player victim)) {
+            return;
         }
+        data(victim).knockbackUntil(System.currentTimeMillis() + 1000L);
+        if (!enabled()) {
+            return;
+        }
+        EntityDamageEvent.DamageCause cause = event.getCause();
+        if (cause == EntityDamageEvent.DamageCause.ENTITY_ATTACK
+                || cause == EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK
+                || cause == EntityDamageEvent.DamageCause.PROJECTILE
+                || cause == EntityDamageEvent.DamageCause.ENTITY_EXPLOSION
+                || cause == EntityDamageEvent.DamageCause.BLOCK_EXPLOSION) {
+            plugin.later(() -> armVelocity(victim), 1L);
+        }
+    }
+
+    /** Prepare la verification de recul : le joueur doit etre pousse par le knockback. */
+    private void armVelocity(Player victim) {
+        if (!enabled() || !cfgBool("velocity-check", true) || !victim.isOnline()
+                || victim.isDead() || victim.isInsideVehicle() || victim.isGliding()
+                || victim.hasPermission("nthcore.ac.bypass")) {
+            return;
+        }
+        GameMode mode = victim.getGameMode();
+        if (mode != GameMode.SURVIVAL && mode != GameMode.ADVENTURE) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        PlayerData data = data(victim);
+        if (now < data.velocityUntil() || inLiquidOrClimbable(victim) || grace(victim, data)) {
+            return;
+        }
+        Vector velocity = victim.getVelocity();
+        double horizontal = Math.sqrt(velocity.getX() * velocity.getX() + velocity.getZ() * velocity.getZ());
+        if (horizontal < 0.18D) {
+            return;
+        }
+        Location location = victim.getLocation();
+        Vector direction = new Vector(velocity.getX(), 0D, velocity.getZ()).normalize();
+        for (double step : new double[]{0.7D, 1.1D}) {
+            Location probe = location.clone().add(direction.getX() * step, 0.1D, direction.getZ() * step);
+            if (!probe.getBlock().isPassable()) {
+                return;
+            }
+        }
+        data.armVelocity(now + 450L, horizontal);
     }
 
     // ---------------------------------------------------------------- combat
@@ -401,38 +545,98 @@ public final class AntiCheatModule implements Module, Listener {
         if (attacker.getGameMode() != GameMode.SURVIVAL && attacker.getGameMode() != GameMode.ADVENTURE) {
             return;
         }
+        // Les degats de balayage touchent des cibles hors du viseur : legitimes.
+        if (event.getCause() == EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK) {
+            return;
+        }
         PlayerData data = data(attacker);
         long now = System.currentTimeMillis();
         data.attack(now);
         data.click(now);
         checkCps(attacker, data);
-        Location eyes = attacker.getEyeLocation();
-        Location targetEyes = victim.getEyeLocation();
-        double distance = eyes.distance(targetEyes);
-        double adjusted = Math.max(0D, distance - 0.35D);
-        data.addReach(adjusted);
         data.hit(victim.getUniqueId(), now);
 
-        // Petite tolerance de latence pour eviter de flag les joueurs a ping eleve.
-        double maxReach = plugin.cfg().main().dec("anticheat.max-reach", 3.6D)
-                + Math.min(0.35D, Math.max(0, attacker.getPing()) / 1000D * 0.08D);
-        if (adjusted > maxReach) {
-            flag(attacker, CheckType.REACH, String.format(Locale.ROOT, "%.2f blocs", distance));
-            event.setCancelled(true);
+        // Hitbox de la victime replacee a l'instant ou l'attaquant la voyait (latence).
+        BoundingBox box = victim.getBoundingBox().clone();
+        Location past = data(victim).trailAt(now - Math.min(350L, Math.max(0L, attacker.getPing())));
+        if (past != null && victim.getWorld().equals(past.getWorld())) {
+            box.shift(past.toVector().subtract(victim.getLocation().toVector()));
         }
+        box.expand(0.06D, 0.06D, 0.06D);
 
-        Vector toTarget = targetEyes.toVector().subtract(eyes.toVector());
-        if (toTarget.lengthSquared() > 0.0001D) {
-            double dot = eyes.getDirection().normalize().dot(toTarget.normalize());
-            if (dot < 0.35D && distance > 1.8D) {
-                flag(attacker, CheckType.KILLAURA, String.format(Locale.ROOT, "angle=%.2f", dot));
-                event.setCancelled(true);
+        Location eyes = attacker.getEyeLocation();
+        Vector eyeVec = eyes.toVector();
+        Vector direction = eyes.getDirection();
+        if (direction.lengthSquared() > 0D) {
+            direction.normalize();
+        }
+        double distance = distanceToBox(box, eyeVec);
+        data.addReach(distance);
+
+        // Reach : distance reelle de l'oeil a la hitbox, tolerance selon le ping.
+        double reachLimit = Math.max(1.5D, cfgDec("max-reach", 3.15D)) + 0.05D
+                + Math.min(0.3D, Math.max(0, attacker.getPing()) / 1000D * 0.15D);
+        int buffer = Math.max(1, cfgInt("reach-buffer", 2));
+        if (cfgBool("reach-check", true)) {
+            if (distance > reachLimit) {
+                data.reachBuffer(data.reachBuffer() + 1);
+                if (data.reachBuffer() >= buffer) {
+                    flag(attacker, CheckType.REACH, String.format(Locale.ROOT, "%.2f blocs", distance));
+                    data.reachBuffer(0);
+                }
+                if (distance > reachLimit + 0.25D) {
+                    event.setCancelled(true);
+                }
+            } else if (data.reachBuffer() > 0) {
+                data.reachBuffer(data.reachBuffer() - 1);
             }
         }
+
+        // Hitbox : la cible doit etre dans le viseur et sans mur entre les deux.
+        if (cfgBool("hitbox-check", true)) {
+            BoundingBox lookBox = box.clone().expand(0.25D, 0.12D, 0.25D);
+            RayTraceResult boxHit = lookBox.rayTrace(eyeVec, direction, 8D);
+            if (boxHit == null && distance > 1.4D) {
+                data.lookBuffer(data.lookBuffer() + 1);
+                if (data.lookBuffer() >= buffer) {
+                    flag(attacker, CheckType.HITBOX, "cible hors du viseur");
+                    data.lookBuffer(0);
+                    event.setCancelled(true);
+                }
+            } else {
+                if (boxHit != null) {
+                    double boxDistance = boxHit.getHitPosition().distance(eyeVec);
+                    RayTraceResult blockHit = attacker.getWorld().rayTraceBlocks(eyes, direction,
+                            Math.max(0.1D, boxDistance - 0.02D), FluidCollisionMode.NEVER, true);
+                    if (blockHit != null && blockHit.getHitPosition().distance(eyeVec) < boxDistance - 0.05D
+                            && distance > 1.6D) {
+                        data.lookBuffer(data.lookBuffer() + 1);
+                        if (data.lookBuffer() >= buffer) {
+                            flag(attacker, CheckType.HITBOX, "attaque a travers un mur");
+                            data.lookBuffer(0);
+                            event.setCancelled(true);
+                        }
+                    } else {
+                        data.lookBuffer(0);
+                    }
+                } else {
+                    data.lookBuffer(0);
+                }
+            }
+        }
+
+        // KillAura : plusieurs cibles touchees dans la meme fraction de seconde.
         if (data.distinctTargets() >= 3) {
             flag(attacker, CheckType.KILLAURA, "3 cibles en 400 ms");
             event.setCancelled(true);
         }
+    }
+
+    private static double distanceToBox(BoundingBox box, Vector point) {
+        double dx = Math.max(Math.max(box.getMinX() - point.getX(), 0D), point.getX() - box.getMaxX());
+        double dy = Math.max(Math.max(box.getMinY() - point.getY(), 0D), point.getY() - box.getMaxY());
+        double dz = Math.max(Math.max(box.getMinZ() - point.getZ(), 0D), point.getZ() - box.getMaxZ());
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
     @EventHandler
@@ -441,12 +645,19 @@ public final class AntiCheatModule implements Module, Listener {
             return;
         }
         Action action = event.getAction();
-        if (action != Action.LEFT_CLICK_AIR && action != Action.LEFT_CLICK_BLOCK) {
-            return;
-        }
         Player player = event.getPlayer();
         PlayerData data = data(player);
         long now = System.currentTimeMillis();
+        if (action == Action.RIGHT_CLICK_AIR || action == Action.RIGHT_CLICK_BLOCK) {
+            ItemStack hand = event.getItem();
+            if (hand != null && hand.getType() == Material.WIND_CHARGE) {
+                data.windChargeUntil(now + 1500L);
+            }
+            return;
+        }
+        if (action != Action.LEFT_CLICK_AIR && action != Action.LEFT_CLICK_BLOCK) {
+            return;
+        }
         // Un clic d'attaque est deja compte dans onAttack : evite le doublon.
         if (now - data.lastAttackAt() < 40L) {
             return;
@@ -456,10 +667,19 @@ public final class AntiCheatModule implements Module, Listener {
     }
 
     private void checkCps(Player player, PlayerData data) {
-        int maxCps = Math.max(4, plugin.cfg().main().integer("anticheat.max-cps", 16));
-        if (data.cps() > maxCps && data.clickSamples() >= 8 && data.intervalDeviation() < 15D) {
+        int cps = data.cps();
+        int maxCps = Math.max(6, cfgInt("max-cps", 14));
+        if (cps < 8) {
+            return;
+        }
+        int samples = data.clickSamples();
+        double deviation = data.intervalDeviation();
+        boolean tooFast = cps > maxCps;
+        boolean robotic = cps >= 11 && samples >= 12 && deviation < 5D;
+        if (tooFast || robotic) {
             flag(player, CheckType.AUTOCLICKER,
-                    "cps=" + data.cps() + ", ecart=" + String.format(Locale.ROOT, "%.1f", data.intervalDeviation()));
+                    "cps=" + cps + (deviation == Double.MAX_VALUE
+                            ? "" : ", ecart=" + String.format(Locale.ROOT, "%.1f", deviation)));
         }
     }
 
@@ -495,14 +715,123 @@ public final class AntiCheatModule implements Module, Listener {
                 && blockLocation.equals(event.getBlock().getLocation())) {
             long elapsed = now - started;
             float hardness = material.getHardness();
-            if (hardness > 0.3F && elapsed < 45L) {
-                flag(player, CheckType.FASTBREAK, elapsed + " ms, durete " + hardness);
+            if (hardness > 0.05F && elapsed < 4000L) {
+                double expected = minBreakMillis(player, material);
+                if (expected > 80D && elapsed < expected * 0.5D) {
+                    flag(player, CheckType.FASTBREAK, String.format(Locale.ROOT,
+                            "%d ms < %d ms attendus", elapsed, Math.round(expected)));
+                }
             }
         }
         data.clearBreak();
         if (data.breaksInSecond() > 12) {
             flag(player, CheckType.NUKER, data.breaksInSecond() + " blocs/s");
         }
+    }
+
+    /**
+     * Temps minimal de casse d'un bloc par ce joueur (formule vanilla
+     * simplifiee : durete, outil adapte, efficacite, haste, eau, en l'air).
+     */
+    private double minBreakMillis(Player player, Material material) {
+        float hardness = material.getHardness();
+        if (hardness <= 0F) {
+            return 0D;
+        }
+        ItemStack tool = player.getInventory().getItemInMainHand();
+        double speed = toolSpeed(tool, material);
+        boolean correct = isCorrectTool(tool, material);
+        if (speed > 1D) {
+            int efficiency = tool.getEnchantmentLevel(Enchantment.EFFICIENCY);
+            if (efficiency > 0) {
+                speed += efficiency * efficiency + 1D;
+            }
+        }
+        PotionEffect haste = player.getPotionEffect(PotionEffectType.HASTE);
+        if (haste == null) {
+            haste = player.getPotionEffect(PotionEffectType.CONDUIT_POWER);
+        }
+        if (haste != null) {
+            speed *= 1D + 0.2D * (haste.getAmplifier() + 1);
+        }
+        if (player.isInWater() && tool.getEnchantmentLevel(Enchantment.AQUA_AFFINITY) <= 0) {
+            speed /= 5D;
+        }
+        if (!player.isOnGround()) {
+            speed /= 5D;
+        }
+        double damage = speed / hardness / (correct ? 30D : 100D);
+        if (damage <= 0D) {
+            return 0D;
+        }
+        int ticks = (int) Math.ceil(1D / damage);
+        return ticks * 50D;
+    }
+
+    private double toolSpeed(ItemStack tool, Material material) {
+        if (tool == null || tool.getType().isAir()) {
+            return 1D;
+        }
+        Material type = tool.getType();
+        String name = type.name();
+        double base;
+        if (name.startsWith("WOODEN_")) {
+            base = 2D;
+        } else if (name.startsWith("STONE_")) {
+            base = 4D;
+        } else if (name.startsWith("IRON_")) {
+            base = 6D;
+        } else if (name.startsWith("DIAMOND_")) {
+            base = 8D;
+        } else if (name.startsWith("NETHERITE_")) {
+            base = 9D;
+        } else if (name.startsWith("GOLDEN_")) {
+            base = 12D;
+        } else if (type == Material.SHEARS) {
+            return Tag.LEAVES.isTagged(material) || Tag.WOOL.isTagged(material) ? 5D : 1D;
+        } else {
+            return 1D;
+        }
+        boolean applies;
+        if (name.endsWith("_PICKAXE")) {
+            applies = Tag.MINEABLE_PICKAXE.isTagged(material);
+        } else if (name.endsWith("_AXE")) {
+            applies = Tag.MINEABLE_AXE.isTagged(material);
+        } else if (name.endsWith("_SHOVEL")) {
+            applies = Tag.MINEABLE_SHOVEL.isTagged(material);
+        } else if (name.endsWith("_HOE")) {
+            applies = Tag.MINEABLE_HOE.isTagged(material);
+        } else if (name.endsWith("_SWORD")) {
+            applies = material == Material.COBWEB || material == Material.BAMBOO;
+        } else {
+            applies = false;
+        }
+        return applies ? base : 1D;
+    }
+
+    private boolean isCorrectTool(ItemStack tool, Material material) {
+        Material type = tool == null ? Material.AIR : tool.getType();
+        String name = type.name();
+        if (name.endsWith("_PICKAXE")) {
+            return Tag.MINEABLE_PICKAXE.isTagged(material);
+        }
+        if (name.endsWith("_AXE")) {
+            return Tag.MINEABLE_AXE.isTagged(material);
+        }
+        if (name.endsWith("_SHOVEL")) {
+            return Tag.MINEABLE_SHOVEL.isTagged(material);
+        }
+        if (name.endsWith("_HOE")) {
+            return Tag.MINEABLE_HOE.isTagged(material);
+        }
+        if (name.endsWith("_SWORD")) {
+            return material == Material.COBWEB || material == Material.BAMBOO;
+        }
+        if (type == Material.SHEARS) {
+            return Tag.LEAVES.isTagged(material) || Tag.WOOL.isTagged(material);
+        }
+        // Sans outil : seuls les blocs qui n'exigent pas de pioche restent rapides.
+        return !Tag.MINEABLE_PICKAXE.isTagged(material);
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -562,11 +891,12 @@ public final class AntiCheatModule implements Module, Listener {
     public void onDeath(PlayerDeathEvent event) {
         Player player = event.getEntity();
         data(player).death();
+        data(player).fallArmed(false);
+        data(player).clearVelocity();
         Player killer = player.getKiller();
         if (killer != null && !killer.equals(player)) {
             data(killer).kill();
         }
-        data(player).fallArmed(false);
     }
 
     @EventHandler
@@ -575,6 +905,7 @@ public final class AntiCheatModule implements Module, Listener {
         data.graceUntil(System.currentTimeMillis() + GRACE_MILLIS);
         data.lastGround(event.getPlayer().getLocation().clone());
         data.lastLocation(event.getPlayer().getLocation().clone());
+        data.recordTrail(event.getPlayer().getLocation(), System.currentTimeMillis());
     }
 
     @EventHandler
@@ -588,12 +919,26 @@ public final class AntiCheatModule implements Module, Listener {
         data.graceUntil(System.currentTimeMillis() + GRACE_MILLIS);
         data.ascendingTicks(0);
         data.speedTicks(0);
+        data.hoverTicks(0);
+        data.airTicks(0);
+        data.gravityTicks(0);
+        data.reachBuffer(0);
+        data.lookBuffer(0);
+        data.lastDy(0D);
+        data.clearVelocity();
+        data.clearTrail();
+        if (event.getTo() != null) {
+            data.recordTrail(event.getTo(), System.currentTimeMillis());
+        }
         data.lastGround(event.getTo() == null ? null : event.getTo().clone());
         data.lastLocation(event.getTo() == null ? null : event.getTo().clone());
     }
 
     @EventHandler
     public void onRespawn(PlayerRespawnEvent event) {
-        data(event.getPlayer()).graceUntil(System.currentTimeMillis() + GRACE_MILLIS);
+        PlayerData data = data(event.getPlayer());
+        data.graceUntil(System.currentTimeMillis() + GRACE_MILLIS);
+        data.clearVelocity();
+        data.clearTrail();
     }
 }

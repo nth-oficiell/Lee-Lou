@@ -316,21 +316,31 @@ Réservé au staff (`nthcore.staffmode`). Active le vol, la vision nocturne, le 
 
 ### Anti-triche et `/sus`
 
-L'anti-triche s'appelle **Matrix** (`/ac`, alias `/anticheat`). `/ac` bascule les alertes, affiche l'état et recharge la configuration. Les détections sont **heuristiques** (pas packet-level) : Fly (montée **et** vol stationnaire), Speed, Reach, KillAura, AutoClicker, FastBreak, Nuker, Scaffold, NoFall, **Jesus**, **FastPlace**, **Timer** (cadence de déplacements) et **BadPackets** (positions, rotations et sauts impossibles). Fly, Speed et BadPackets peuvent replacer le joueur (`anticheat.setback`) ; les autres alertent sans sanction automatique.
+L'anti-triche s'appelle **Matrix** (`/ac`, alias `/anticheat`). `/ac` bascule les alertes, affiche l'état et recharge la configuration. Matrix reprend les principes de GrimAC — prédiction du mouvement, portée géométrique sur la hitbox, compensation de latence — mais reste un anti-triche **par événements Bukkit** (pas d'accès aux paquets réseau), avec **15 vérifications** :
+
+- **Fly** : la vitesse verticale doit diminuer à chaque tick en l'air (`anticheat.gravity-ticks`, 5 par défaut), montée impossible depuis le sol (`dy > 0.65`), montée prolongée et vol stationnaire. Exonérations : slime/lit/miel, wind charge, jump boost, slow falling, lévitation, élytra, liquide, échelle, touche de recul.
+- **Speed** : distance horizontale par tick (`anticheat.max-speed-per-tick`, 0.42 par défaut), avec potion de vitesse, glace/slime et nage exonérées ; flag immédiat au-delà de 1,8 fois la limite.
+- **Reach** : distance réelle de l'œil à la **hitbox** de la cible, replacée à la position où l'attaquant la voyait (historique de position + ping), tolérance de ping, `anticheat.reach-buffer` coups avant alerte, annulation au-delà de la limite + 0,25 bloc.
+- **Hitbox** : la cible doit être dans le viseur (rayon sur la hitbox élargie) et aucun bloc plein ne doit s'interposer entre l'œil et la cible.
+- **KillAura** : 3 cibles ou plus touchées en 400 ms.
+- **Velocity** : après un coup, le recul serveur doit réellement déplacer le joueur (détecte l'anti-knockback et les reculs annulés).
+- **AutoClicker** : CPS (`anticheat.max-cps`, 14 par défaut) et régularité des intervalles de clic (écart-type).
+- **FastBreak** : temps de casse comparé au temps vanilla calculé selon l'outil, l'efficacité, haste, l'eau et le fait d'être en l'air.
+- **Nuker, Scaffold, FastPlace, Jesus, NoFall, Timer, BadPackets** (positions/rotations invalides, sauts de position, cadence anormale de mouvements).
+
+Fly, Speed et BadPackets replacent le joueur (`anticheat.setback`) ; Hitbox et Reach annulent les coups trop longs. Les autres alertent sans sanction automatique. Les clés de configuration sont documentées dans `config.yml` (`anticheat.*`).
 
 - Chaque alerte est **aussi écrite dans la console** avec le joueur, son ping, le check et le total : un staff seul en jeu voit donc passer les flags.
 - Le sol et la montée sont vérifiés **côté serveur** : un client qui ment sur `onGround` ne passe plus entre les mailles.
-- Le seuil de vitesse (`anticheat.max-speed`, 0.44 par défaut) attrape les speed hacks modérés, avec exonération glace/slime/liquide/élévateur, potions de vitesse et **une seconde de tolérance après un recul**.
-- Les alertes vont aux joueurs avec `nthcore.ac.alerts` (délai anti-spam par type). `nthcore.ac.bypass` n'est accordée à **personne par défaut, pas même aux opérateurs** : il faut l'attribuer explicitement.
-
+- Une seconde de tolérance suit chaque recul ou dégât (knockback légitime).
+- Les alertes vont aux joueurs avec `nthcore.ac.alerts` (délai anti-spam par type, 250 ms minimum entre deux comptages d'un même check). `nthcore.ac.bypass` n'est accordée à **personne par défaut, pas même aux opérateurs** : il faut l'attribuer explicitement.
 - `/ac log <joueur>` affiche les derniers flags horodatés d'un joueur en ligne.
 - `/ac reset <joueur>` remet à zéro ses violations et son historique de session.
 - `anticheat.auto-kick` et `anticheat.kick-after` permettent de kick automatiquement un joueur après un nombre de flags (désactivé par défaut pour éviter les faux positifs).
-- Le check Reach tient compte du ping ; Jesus vérifie les déplacements horizontaux au-dessus de l'eau/lave et FastPlace les poses trop rapides.
 
-`/sus <joueur>` (permission `nthcore.sus`) ouvre une fiche complète : ping, CPS, portée moyenne, violations par type, **totems pop**, blocs posés/cassés, kills/morts, vie, faim et mode de jeu, avec téléportation vers le joueur. Les mesures sont par session et remises à zéro à la déconnexion.
+`/sus <joueur>` (permission `nthcore.sus`) ouvre une fiche : ping, violations, CPS, portée moyenne, kills/morts, totems, coups suivis et détail des 15 vérifications, avec téléportation vers le joueur et rafraîchissement. Les mesures sont par session et remises à zéro à la déconnexion.
 
-Un anti-triche maison ne peut pas garantir l'arrêt de tous les cheats, en particulier les cheats packet-level ou les bypasss spécifiques : il sert de première barrière et d'aide à la décision staff, pas de remplacement d'un anti-cheat dédié.
+Un anti-triche maison ne peut pas garantir l'arrêt de tous les cheats, en particulier les cheats packet-level ou les bypasss spécifiques : il sert de première barrière et d'aide à la décision staff, pas de remplacement d'un anti-cheat dédié comme GrimAC (qui nécessite un accès paquets via ProtocolLib/Netty).
 
 ---
 

@@ -18,7 +18,7 @@ import java.util.List;
 
 /**
  * Articles d'une categorie, version simple : un clic achete un lot tout de
- * suite, le menu reste ouvert pour enchainer les achats. Maj + clic achete le
+ * suite, le menu reste ouvert pour enchainer les achats. Maj-clic achete le
  * plus gros lot abordable et le clic droit ouvre le choix de la quantite.
  */
 public final class ShopCategoryGui extends PaginatedGui<ShopItem> {
@@ -45,13 +45,13 @@ public final class ShopCategoryGui extends PaginatedGui<ShopItem> {
             lore.addAll(item.lore());
             lore.add("");
         }
-        lore.add("&7Lot : &f" + item.amount() + " objet(s)");
-        lore.add("&7Prix : &a" + Text.money(shop.service().total(item, 1)));
-        lore.add("&7Revente : &6" + Text.money(item.sell()));
+        lore.add("&7Lot : &f" + item.amount() + " &8• &7Prix : &a" + Text.money(shop.service().total(item, 1)));
+        if (item.sell() > 0) {
+            lore.add("&7Revente : &6" + Text.money(item.sell()));
+        }
         lore.add("");
-        lore.add("&eClic : acheter 1 lot");
-        lore.add("&eMaj + clic : acheter le max");
-        lore.add("&eClic droit : choisir la quantite");
+        lore.add("&eClic : acheter");
+        lore.add("&eMaj-clic : lot max &8• &eClic droit : quantite");
         Material material = item.material();
         return Items.of(material, item.name(), lore,
                 Math.max(1, Math.min(material.getMaxStackSize(), item.amount())), false);
@@ -85,10 +85,7 @@ public final class ShopCategoryGui extends PaginatedGui<ShopItem> {
     protected void renderExtras() {
         set(4, Items.of(category.icon(), category.name(), List.of(
                 "&7Solde : &a" + Text.money(plugin.economy().balance(player.getUniqueId())),
-                "&7Articles : &f" + category.items().size(),
-                "&7Clic = achat direct.")));
-        set(0, Items.filler(Material.GRAY_STAINED_GLASS_PANE));
-        set(8, Items.filler(Material.GRAY_STAINED_GLASS_PANE));
+                "&7Clic : acheter un lot &8• &7Maj-clic : maximum")));
     }
 
     @Override
@@ -109,15 +106,5 @@ public final class ShopCategoryGui extends PaginatedGui<ShopItem> {
                     Fx.click(player);
                     new ShopMainGui(plugin, shop, player).open();
                 });
-        set(50, Items.of(Material.HOPPER, "&a&lVente rapide",
-                        List.of("&7Vendre tout ton inventaire.", "", "&eClic pour ouvrir"), 1, false),
-                event -> {
-                    Fx.click(player);
-                    player.closeInventory();
-                    plugin.sync(() -> player.performCommand("sell"));
-                });
-        set(51, Items.of(Material.GOLD_NUGGET, "&e&lSolde",
-                List.of("&7Especes : &a" + Text.money(plugin.economy().balance(player.getUniqueId())),
-                        "&7Banque : &6" + Text.money(plugin.economy().bank(player.getUniqueId()))), 1, false));
     }
 }

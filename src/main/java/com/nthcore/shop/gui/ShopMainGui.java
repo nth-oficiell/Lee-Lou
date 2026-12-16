@@ -6,7 +6,6 @@ import com.nthcore.core.Items;
 import com.nthcore.core.Text;
 import com.nthcore.gui.Gui;
 import com.nthcore.shop.ShopCategory;
-import com.nthcore.shop.ShopItem;
 import com.nthcore.shop.ShopModule;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -46,8 +45,8 @@ public final class ShopMainGui extends Gui {
         frame();
         set(4, Items.of(Material.EMERALD, "&a&lBoutique", List.of(
                 "&7Solde : &a" + Text.money(plugin.economy().balance(player.getUniqueId())),
-                "&7Clic : achete 1 lot directement.",
-                "&7Maj + clic : achete le plus gros lot.")));
+                "&7Clic : acheter un lot",
+                "&7Maj-clic : lot maximum")));
 
         List<ShopCategory> categories = shop.prices().categoryList();
         for (int i = 0; i < categories.size() && i < CATEGORY_SLOTS.length; i++) {
@@ -58,53 +57,30 @@ public final class ShopMainGui extends Gui {
             });
         }
 
-        set(27, Items.of(Material.HOPPER, "&a&lVente rapide", List.of(
-                        "&7Vends tout ton inventaire d'un coup.",
-                        "",
-                        "&eClic pour ouvrir"),
+        set(28, Items.of(Material.HOPPER, "&a&lVente", List.of("&7Vendre tes objets."),
                 1, false), event -> {
             Fx.click(player);
             player.closeInventory();
             plugin.sync(() -> player.performCommand("sell"));
         });
-        set(29, Items.of(Material.PAPER, "&e&lCommandes", List.of(
-                        "&7Consulte et remplis les commandes.",
-                        "",
-                        "&eClic pour ouvrir"),
+        set(30, Items.of(Material.PAPER, "&e&lCommandes", List.of("&7Marche des commandes."),
                 1, false), event -> {
             Fx.click(player);
             player.closeInventory();
             plugin.sync(() -> player.performCommand("orders"));
         });
-        set(31, Items.of(Material.GOLD_INGOT, "&6&lHotel des ventes", List.of(
-                        "&7Achete les objets des autres joueurs.",
-                        "",
-                        "&eClic pour ouvrir"),
-                1, false), event -> {
+        set(32, Items.of(Material.GOLD_INGOT, "&6&lHotel des ventes",
+                List.of("&7Objets vendus par les joueurs."), 1, false), event -> {
             Fx.click(player);
             player.closeInventory();
             plugin.sync(() -> player.performCommand("ah"));
         });
-        set(33, Items.of(Material.GOLD_NUGGET, "&e&lSolde", List.of(
-                        "&7Especes : &a" + Text.money(plugin.economy().balance(player.getUniqueId())),
-                        "&7Banque : &6" + Text.money(plugin.economy().bank(player.getUniqueId()))),
-                1, false));
-        closeButton(35);
+        closeButton(34);
     }
 
     private org.bukkit.inventory.ItemStack categoryCard(ShopCategory category) {
         List<String> lore = new ArrayList<>();
         lore.addAll(category.description());
-        lore.add("&7Articles : &f" + category.items().size());
-        long min = Long.MAX_VALUE;
-        for (ShopItem item : category.items()) {
-            if (item.buy() > 0 && item.buy() < min) {
-                min = item.buy();
-            }
-        }
-        lore.add(min == Long.MAX_VALUE
-                ? "&7Prix : &fselon l'article"
-                : "&7A partir de : &a" + Text.money(min));
         lore.add("");
         lore.add("&eClic pour ouvrir");
         return Items.of(category.icon(), category.name(), lore, 1, false);

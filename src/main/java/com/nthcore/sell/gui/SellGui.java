@@ -52,15 +52,13 @@ public final class SellGui extends Gui {
             set(slot, Items.filler(Material.BLACK_STAINED_GLASS_PANE));
         }
         set(45, Items.of(Material.HOPPER, "&a&lDepot",
-                List.of("&7Depose ici les objets a vendre.",
+                List.of("&7Depose tes objets ici.",
                         "&7Tous les objets sont repris.",
-                        "&7Maj + clic : depose la pile d'un coup.",
-                        "&7Garde clique : glisse ton inventaire.",
+                        "&7Maj-clic : pile complete.",
                         "",
-                        "&8Tout est vendu a la fermeture.")));
+                        "&8Vendu a la fermeture.")));
         set(47, Items.of(Material.CHEST, "&b&lTout deposer",
-                        List.of("&7Depose tous les objets vendables",
-                                "&7de ton inventaire d'un coup.",
+                        List.of("&7Depose tout ce qui est vendable.",
                                 "",
                                 "&eClic pour tout deposer"),
                         1, true),
