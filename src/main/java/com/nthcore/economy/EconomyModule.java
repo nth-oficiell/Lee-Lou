@@ -83,15 +83,29 @@ public final class EconomyModule implements Module, Listener {
             } catch (NumberFormatException e) {
                 last = 0L;
             }
-            if (last > 0 && now - last < intervalMs) {
-                continue;
+            long periods;
+            long nextLast;
+            if (last > 0) {
+                long elapsed = now - last;
+                if (elapsed < intervalMs) {
+                    continue;
+                }
+                long elapsedPeriods = elapsed / intervalMs;
+                // Rattrapage des periodes hors ligne, plafonne a 30 periodes.
+                periods = Math.min(elapsedPeriods, 30L);
+                nextLast = elapsedPeriods > 30L ? now : last + elapsedPeriods * intervalMs;
+            } else {
+                periods = 1L;
+                nextLast = now;
             }
-            long payout = Math.min(max, Math.round(account.bank * (percent / 100D)));
-            plugin.prefs().set(player.getUniqueId(), "bank.interest.last", String.valueOf(now));
+            long perPeriod = Math.min(max, Math.round(account.bank * (percent / 100D)));
+            long payout = perPeriod <= 0 ? 0L
+                    : (perPeriod > Long.MAX_VALUE / periods ? Long.MAX_VALUE : perPeriod * periods);
+            plugin.prefs().set(player.getUniqueId(), "bank.interest.last", String.valueOf(nextLast));
             if (payout <= 0) {
                 continue;
             }
-            account.bank += payout;
+            account.bank = account.bank > Long.MAX_VALUE - payout ? Long.MAX_VALUE : account.bank + payout;
             plugin.accounts().markDirty(account);
             plugin.economy().log(player.getUniqueId(), "INTERETS", payout, "Interets bancaires");
             plugin.msg().send(player, "economy.bank.interest-paid",

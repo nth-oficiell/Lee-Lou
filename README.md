@@ -441,7 +441,7 @@ Limites assumées : les maps générées sont des modèles fonctionnels simples,
 
 ## 19. Mise à jour : investissements, rôles avancés, confort admin et anti-dupe BedWars
 
-- **Banque : investissements** : intérêts automatiques versés toutes les 24 h (`bank.interest.enabled`, `percent: 2`, `max: 1 000 000`, `interval-hours: 24`), visibles dans `/bank` (item Banque et item Investissements). Journalisés (`INTERETS`).
+- **Banque : investissements** : intérêts automatiques versés toutes les 24 h (`bank.interest.enabled`, `percent: 2`, `max: 1 000 000`, `interval-hours: 24`), avec rattrapage des périodes hors ligne (plafonné à 30 périodes), visibles dans `/bank` (item Banque et item Investissements). Journalisés (`INTERETS`).
 - **Taxe /pay progressive** : barème par tranches de richesse (`pay.progressive.brackets` dans `economy.yml`).
 - **Duels avec mise** : `/duel <joueur> [mise]`. Les deux mises sont prélevées à l'acceptation, le gagnant reçoit la totalité du pot (×2). Remboursement en cas d'égalité, d'abandon ou d'arrêt serveur.
 - **Boutique de shards enrichie** : Élytre, Netherite ×2, Plastron en Netherite, Pomme enchantée ×2, Shulker, Balise (`shards.yml`).
@@ -457,9 +457,9 @@ Limites assumées : les maps générées sont des modèles fonctionnels simples,
 - **/shop admin** (`nthcore.shop.admin`) : GUI d'édition des prix d'achat (clic gauche) et de vente (clic droit), sauvegarde dans `shop.yml`.
 - **/ah** : 4 tris (récent, prix croissant, prix décroissant, nom) et filtre « abordable ».
 - **/msg** : son de notification au destinataire.
-- **/annonce [titre <titre>] <message>** : titre possible, cooldown configurable (`moderation.annonce-cooldown-seconds`) sans cooldown pour `nthcore.admin`.
+- **/annonce [titre <titre> |] <message>** : titre plein écran possible (`/annonce titre Grande vente | -50% sur tout` ou `/annonce titre "Grande vente" -50% sur tout`), cooldown configurable (`moderation.annonce-cooldown-seconds`) sans cooldown pour `nthcore.admin`.
 - **/stats** : barres graphiques (combats, minage, temps de jeu, niveau, richesse).
 - **/nthcore menu** (`nthcore.admin`) : menu admin (reload, modules, rôles, boutique, kits, shards, boost, annonce, maintenance, paramètres).
 - **Maintenance** : `/maintenance [on|off|toggle|message <texte>|status]`, message et liste blanche dans `config.yml` (`maintenance.*`). Les opérateurs et la liste blanche peuvent toujours rejoindre.
 - **Alias de commandes** : `aliases.map` dans `config.yml` (`g: menu`, `b: balance`, `h: homes`, `k: kit`, `s: shop` par défaut).
-- **Anti-dupe BedWars** : l'inventaire, l'armure et la main secondaire sont vidés à l'entrée, à la sortie et en fin de partie ; plus aucune sauvegarde/restauration d'inventaire d'avant-partie (`Snapshot` supprimé).
+- **Anti-dupe BedWars** : l'inventaire, l'armure, la main secondaire et l'objet en curseur sont vidés à l'entrée, à la sortie, en fin de partie et à la déconnexion en pleine partie (le kit BedWars n'est rendu qu'au retour dans la partie en cours) ; plus aucune sauvegarde/restauration d'inventaire d'avant-partie (`Snapshot` supprimé).

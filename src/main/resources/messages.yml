@@ -273,9 +273,6 @@ homes:
     received: "&e{player} &7veut que tu te téléportes à lui. &a/tpaccept &7ou &c/tpdeny"
     accepted: "&aDemande acceptée, téléportation..."
     accept-target: "&e{player} &7a accepté, il arrive."
-  back:
-    none: "&cAucune position precedente."
-    teleported: "&aRetour a ta position precedente."
   spawn:
     set: "&aSpawn du serveur defini."
     teleported: "&aTeleporte au spawn."
@@ -593,7 +590,6 @@ bw:
   spectate-invalid: "&cCe joueur n'est plus en vie dans cette partie."
   spectate-teleported: "&7Tu suis maintenant &f{player}&7."
   stats-none: "&cAucune statistique BedWars pour &f{player}&c."
-  inventory-restored: "&aTon inventaire d'avant-partie BedWars a été restauré après le redémarrage."
   vote-unavailable: "&7Une seule arène est disponible : le vote est inutile."
   vote-closed: "&cLe vote est fermé pendant une partie."
   vote-cast: "&aVote enregistré pour l'arène &f{arena}&a."

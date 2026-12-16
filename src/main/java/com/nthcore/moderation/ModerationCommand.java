@@ -370,22 +370,49 @@ public final class ModerationCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (args.length == 0) {
-            return usage(sender, "/annonce [titre] <message>");
+            return usage(sender, "/annonce [titre <titre> |] <message>");
         }
         String title = null;
-        int start = 0;
+        String body;
         if (args[0].equalsIgnoreCase("titre") || args[0].equalsIgnoreCase("title")) {
             if (args.length < 3) {
-                return usage(sender, "/annonce titre <titre> <message>");
+                return usage(sender, "/annonce titre <titre> | <message>");
             }
-            title = args[1];
-            start = 2;
+            String rest = String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length)).trim();
+            String parsedTitle;
+            String parsedBody;
+            int separator = rest.indexOf('|');
+            if (separator >= 0) {
+                parsedTitle = rest.substring(0, separator).trim();
+                parsedBody = rest.substring(separator + 1).trim();
+            } else if (rest.startsWith("\"")) {
+                int end = rest.indexOf('"', 1);
+                if (end < 0) {
+                    return usage(sender, "/annonce titre \"<titre>\" <message>");
+                }
+                parsedTitle = rest.substring(1, end).trim();
+                parsedBody = rest.substring(end + 1).trim();
+            } else {
+                int space = rest.indexOf(' ');
+                if (space < 0) {
+                    return usage(sender, "/annonce titre <titre> | <message>");
+                }
+                parsedTitle = rest.substring(0, space).trim();
+                parsedBody = rest.substring(space + 1).trim();
+            }
+            if (parsedTitle.isEmpty() || parsedBody.isEmpty()) {
+                return usage(sender, "/annonce titre <titre> | <message>");
+            }
+            title = parsedTitle;
+            body = parsedBody;
+        } else {
+            body = String.join(" ", args);
         }
-        String body = String.join(" ", java.util.Arrays.copyOfRange(args, start, args.length));
+        long now = System.currentTimeMillis();
+        annonceCooldowns.entrySet().removeIf(entry -> entry.getValue() <= now);
         if (!sender.hasPermission("nthcore.admin")) {
             long cooldownMs = Math.max(0, plugin.cfg().main().integer("moderation.annonce-cooldown-seconds", 30)) * 1000L;
             if (sender instanceof Player player && cooldownMs > 0) {
-                long now = System.currentTimeMillis();
                 Long until = annonceCooldowns.get(player.getUniqueId());
                 if (until != null && until > now) {
                     plugin.msg().send(player, "moderation.annonce.cooldown", "time", Text.duration(until - now));
@@ -398,7 +425,7 @@ public final class ModerationCommand implements CommandExecutor, TabCompleter {
         for (Player online : Bukkit.getOnlinePlayers()) {
             online.sendMessage(message);
             if (title != null) {
-                Fx.title(online, "&b&l" + title, "&f" + body, 10, 60, 10);
+                Fx.title(online, "&b&l" + Text.color(title), "&f" + Text.color(body), 10, 60, 10);
             }
         }
         plugin.getServer().getConsoleSender().sendMessage(message);

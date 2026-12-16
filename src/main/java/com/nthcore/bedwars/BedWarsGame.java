@@ -1022,6 +1022,8 @@ public final class BedWarsGame implements Listener {
         if (state == State.RUNNING && bp.team() != null) {
             // Partie en cours : on garde son stuff et son etat pour son retour.
             offline.put(uuid, Saved.of(player));
+            // Anti-dupe : l'inventaire enregistre sur disque est vide pendant l'absence.
+            clearInventory(player);
             respawning.remove(uuid);
             broadcastRaw("&e" + player.getName()
                     + " &7s'est deconnecte : son stuff est conserve jusqu'a son retour.");

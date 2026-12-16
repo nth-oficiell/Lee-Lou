@@ -93,7 +93,7 @@ commands:
     usage: /warn <joueur> <raison>
   annonce:
     description: Envoie une annonce a tout le serveur.
-    usage: /annonce [titre <titre>] <message>
+    usage: /annonce [titre <titre> |] <message>
     aliases: [announce]
   history:
     description: Historique des sanctions d'un joueur.

@@ -12,7 +12,7 @@ import org.bukkit.entity.Player;
 
 import java.util.List;
 
-/** Module homes : homes, spawn, tpa, back et teleportation aleatoire. */
+/** Module homes : homes, spawn, tpa et teleportation aleatoire. */
 public final class HomesModule implements Module {
 
     private static final List<String> COMMANDS = List.of(

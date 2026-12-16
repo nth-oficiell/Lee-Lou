@@ -111,6 +111,7 @@ roles:
     weight: 80
     inherit: [moderateur]
     permissions:
+      - nthcore.admin
       - nthcore.homes.unlimited
       - nthcore.mod.ban
       - nthcore.mod.tempban

@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Regroupe /home, /sethome, /delhome, /homes, /spawn, /setspawn, /tpa, /tpahere, /tpaccept, /tpdeny, /back et /rtp. */
+/** Regroupe /home, /sethome, /delhome, /homes, /spawn, /setspawn, /tpa, /tpahere, /tpaccept, /tpdeny et /rtp. */
 public final class HomesCommands implements CommandExecutor, TabCompleter {
 
     private final NTHCore plugin;

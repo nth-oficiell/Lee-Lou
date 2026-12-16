@@ -108,6 +108,7 @@ grades:
   administrateur:
     prefix: "&cAdministrateur"
     permissions:
+      - nthcore.admin
       - nthcore.homes.unlimited
       - nthcore.mod.ban
       - nthcore.mod.tempban

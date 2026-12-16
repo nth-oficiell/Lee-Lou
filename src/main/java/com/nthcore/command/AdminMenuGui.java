@@ -50,11 +50,18 @@ public final class AdminMenuGui extends Gui {
                 List.of("&7Voir les boosts actifs."), "boosty info");
 
         set(20, Items.button(Material.PAPER, "&e&lAnnonce",
-                        List.of("&7Envoyer une annonce a tout le serveur.", "", "&eClic pour saisir le message")),
+                        List.of("&7Envoyer une annonce a tout le serveur.",
+                                "&7Format : &fTitre | message &7ou &fmessage&7.", "",
+                                "&eClic pour saisir le message")),
                 event -> {
                     Fx.click(player);
-                    plugin.input().ask(player, "Message de l'annonce ?", input -> {
-                        player.performCommand("annonce " + input);
+                    plugin.input().ask(player, "Annonce (Titre | message, ou message) ?", input -> {
+                        String trimmed = input.trim();
+                        if (trimmed.contains("|")) {
+                            player.performCommand("annonce titre " + trimmed);
+                        } else {
+                            player.performCommand("annonce " + trimmed);
+                        }
                         new AdminMenuGui(plugin, player).open();
                     });
                 });

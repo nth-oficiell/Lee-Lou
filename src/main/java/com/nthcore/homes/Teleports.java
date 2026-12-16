@@ -17,22 +17,19 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 
-/** Teleportations securisees : delai, annulation, /back, spawn et /rtp. */
+/** Teleportations securisees : delai, annulation, spawn et /rtp. */
 public final class Teleports implements Listener {
 
     private final NTHCore plugin;
     private final HomesService homes;
     private final Map<UUID, Pending> pending = new HashMap<>();
-    private final Map<UUID, Deque<Location>> history = new HashMap<>();
     private final Map<UUID, Long> cooldowns = new HashMap<>();
     private final Map<UUID, Long> rtpCooldowns = new HashMap<>();
     private final Random random = new Random();
@@ -63,7 +60,6 @@ public final class Teleports implements Listener {
         }
         int delay = Math.max(0, plugin.cfg().homes().integer("homes.teleport-delay", 3));
         cancelPending(player);
-        pushBack(player, player.getLocation());
         if (delay == 0) {
             finish(player, destination, successKey, placeholders);
             return true;
@@ -82,14 +78,13 @@ public final class Teleports implements Listener {
         return true;
     }
 
-    /** Teleportation immediate (spawn, /back, reponse a /tpa). */
+    /** Teleportation immediate (spawn, reponse a /tpa). */
     public void teleportNow(Player player, Location destination, String successKey, Object... placeholders) {
         if (destination == null || destination.getWorld() == null) {
             plugin.msg().send(player, "homes.world-not-found");
             return;
         }
         cancelPending(player);
-        pushBack(player, player.getLocation());
         finish(player, destination, successKey, placeholders);
     }
 
@@ -109,41 +104,6 @@ public final class Teleports implements Listener {
         if (current != null) {
             current.task().cancel();
         }
-    }
-
-    // ------------------------------------------------------------------ back
-
-    public void pushBack(Player player, Location location) {
-        if (location == null || location.getWorld() == null) {
-            return;
-        }
-        int size = Math.max(1, plugin.cfg().homes().integer("back.history-size", 5));
-        Deque<Location> stack = history.computeIfAbsent(player.getUniqueId(), key -> new ArrayDeque<>());
-        stack.addFirst(location.clone());
-        while (stack.size() > size) {
-            stack.removeLast();
-        }
-    }
-
-    public boolean back(Player player) {
-        Deque<Location> stack = history.get(player.getUniqueId());
-        if (stack == null || stack.isEmpty()) {
-            plugin.msg().send(player, "homes.back.none");
-            Fx.error(player);
-            return false;
-        }
-        Location target = stack.removeFirst();
-        if (target.getWorld() == null) {
-            plugin.msg().send(player, "homes.world-not-found");
-            Fx.error(player);
-            return false;
-        }
-        pushBack(player, player.getLocation());
-        player.setFallDistance(0F);
-        player.teleport(target, PlayerTeleportEvent.TeleportCause.PLUGIN);
-        plugin.msg().send(player, "homes.back.teleported");
-        Fx.success(player);
-        return true;
     }
 
     // ----------------------------------------------------------------- spawn
@@ -317,14 +277,11 @@ public final class Teleports implements Listener {
         if (pending.containsKey(player.getUniqueId())) {
             cancelPending(player);
         }
-        pushBack(player, event.getFrom());
     }
 
     @EventHandler
     public void onDeath(PlayerDeathEvent event) {
-        Player player = event.getEntity();
-        cancelPending(player);
-        pushBack(player, player.getLocation());
+        cancelPending(event.getEntity());
     }
 
     @EventHandler
@@ -332,7 +289,6 @@ public final class Teleports implements Listener {
         UUID uuid = event.getPlayer().getUniqueId();
         cancelPending(event.getPlayer());
         pending.remove(uuid);
-        history.remove(uuid);
         cooldowns.remove(uuid);
         rtpCooldowns.remove(uuid);
     }
@@ -342,7 +298,6 @@ public final class Teleports implements Listener {
             current.task().cancel();
         }
         pending.clear();
-        history.clear();
         cooldowns.clear();
         rtpCooldowns.clear();
     }
