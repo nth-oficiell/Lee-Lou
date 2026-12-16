@@ -16,6 +16,7 @@ public final class Account {
     public long blocks;
     public long playtime;
     public long earned;
+    public long shards;
     public String tag;
     public String nick;
     /** true si le compte vient d'etre cree (premiere connexion). */

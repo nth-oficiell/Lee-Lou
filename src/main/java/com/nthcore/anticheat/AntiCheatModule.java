@@ -74,9 +74,12 @@ public final class AntiCheatModule implements Module, Listener {
 
     @Override
     public void enable() {
-        plugin.getServer().getPluginManager().registerEvents(this, plugin);
         plugin.command("ac", new AcCommand(plugin, this));
         plugin.command("sus", new SusCommand(plugin, this));
+        if (!enabled()) {
+            return;
+        }
+        plugin.getServer().getPluginManager().registerEvents(this, plugin);
         plugin.timer(this::decay, 100L, 100L);
     }
 
@@ -87,6 +90,9 @@ public final class AntiCheatModule implements Module, Listener {
 
     @Override
     public String status() {
+        if (!enabled()) {
+            return "desactive (verifications coupees)";
+        }
         return players.size() + " joueur(s) suivi(s), " + flagged() + " signale(s)";
     }
 
@@ -95,11 +101,12 @@ public final class AntiCheatModule implements Module, Listener {
     }
 
     public boolean enabled() {
-        return cfgBool("enabled", true);
+        // Anti-triche retire a la demande : seuls /sus et /pop restent disponibles.
+        return false;
     }
 
     public int checkCount() {
-        return CheckType.values().length;
+        return enabled() ? CheckType.values().length : 0;
     }
 
     public int flagged() {

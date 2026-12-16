@@ -45,7 +45,6 @@ grades:
       - nthcore.bw
       - nthcore.daily
       - nthcore.calendar
-      - nthcore.quests
       - nthcore.rewards
       - nthcore.level
       - nthcore.profile
@@ -56,6 +55,8 @@ grades:
       - nthcore.tags
       - nthcore.kit.use
       - nthcore.kit.starter
+      - nthcore.kit.pvp
+      - nthcore.shards
 
   vip:
     prefix: "&aVIP"
@@ -83,6 +84,7 @@ grades:
       - nthcore.mod.kick
       - nthcore.mod.freeze
       - nthcore.mod.pop
+      - nthcore.mod.warn
       - nthcore.mod.history
       - nthcore.mod.staffchat
       - nthcore.mod.ipview
@@ -121,6 +123,11 @@ grades:
       - nthcore.crate.admin
       - nthcore.prefix.admin
       - nthcore.bw.admin
+      - nthcore.annonce
+      - nthcore.economy.admin
+      - nthcore.roles.admin
+      - nthcore.shards.admin
+      - nthcore.boost.admin
       - nthcore.report.notify
       - nthcore.ac.admin
       - nthcore.tag.administrateur

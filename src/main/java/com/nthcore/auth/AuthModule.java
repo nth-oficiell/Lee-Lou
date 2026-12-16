@@ -147,12 +147,21 @@ public final class AuthModule implements Module, Listener {
         return plugin.cfg().main().bool("auth.blind-locked-players", true);
     }
 
+    /** Les comptes premium (serveur online-mode ou UUID Mojang) ne s'enregistrent pas. */
+    public boolean premiumAutoLogin() {
+        return plugin.cfg().main().bool("auth.premium-auto-login", true);
+    }
+
     // ---------------------------------------------------------------- lifecycle
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         UUID uuid = player.getUniqueId();
+        if (premiumAutoLogin() && (Bukkit.getOnlineMode() || uuid.version() == 4)) {
+            authenticate(player, "auth.premium");
+            return;
+        }
         AuthDao.AuthRecord record = plugin.authDao().get(uuid);
         if (record != null) {
             Long session = plugin.authDao().session(uuid);

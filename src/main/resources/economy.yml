@@ -1,11 +1,11 @@
 # ============================================================
 #  NTHCore - economie
-#  Les prix sont volontairement bas : un joueur doit pouvoir
+#  L'economie de base est plus haute : un joueur demarre avec 10 000 $.
 #  s'equiper en PvP sans farmer des heures.
 # ============================================================
 
 # Argent donne a la premiere connexion.
-starting-balance: 1000
+starting-balance: 10000
 
 # Sauvegarde des soldes modifies (secondes).
 autosave-interval-seconds: 5

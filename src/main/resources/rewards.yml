@@ -4,9 +4,9 @@
 
 daily:
   # Montant de base donne chaque jour.
-  base-amount: 250
+  base-amount: 1000
   # XP donnee chaque jour.
-  xp: 50
+  xp: 100
   # Bonus en pourcentage par jour de serie.
   streak-bonus-percent: 10
   # Bonus maximum (pourcentage).
@@ -41,9 +41,3 @@ menu:
       slot: 22
       lore:
         - "&724 cases, une par jour de decembre."
-    quests:
-      material: WRITTEN_BOOK
-      name: "&b&lQuetes"
-      slot: 24
-      lore:
-        - "&7Quetes quotidiennes et hebdomadaires."

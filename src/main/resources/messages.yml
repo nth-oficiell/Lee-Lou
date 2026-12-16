@@ -37,6 +37,12 @@ general:
     expired: "&cLa saisie a expire."
 
 economy:
+  admin:
+    added: "&aAjout de &e{amount} &aa &f{player}&a. Nouveau solde : &e{balance}"
+    removed: "&aRetrait de &e{amount} &aa &f{player}&a. Nouveau solde : &e{balance}"
+    set: "&aSolde de &f{player} &adefini a &e{amount}&a."
+    reset: "&aSolde de &f{player} &areinitialise a 0."
+    check: "&7Solde de &f{player} &8: &a{balance} &8| &7Banque : &6{bank}"
   welcome-bonus: "&aBienvenue ! Tu recois &e{amount} &apour demarrer."
   invalid-amount: "&cMontant invalide. Exemple : &f500&c, &f1,5k&c."
   not-enough: "&cIl te manque de l'argent. Prix : &f{amount} &8| &7Solde : &f{balance}"
@@ -141,6 +147,10 @@ ah:
   sold: "&7Vendu"
 
 moderation:
+  warn:
+    success: "&a{player} a recu un avertissement."
+    target: "&eTu as recu un avertissement. Raison : &f{reason}"
+    broadcast: "&e{player} &7a recu un avertissement de &f{staff} &7: &f{reason}"
   ban:
     broadcast: "&c{player} &7a ete banni par &f{staff} &7: &f{reason}"
     target: "&cTu as ete banni. Raison : &f{reason}"
@@ -188,6 +198,7 @@ moderation:
     active: "active"
 
 auth:
+  premium: "&aCompte premium reconnu : connexion automatique."
   register:
     success: "&aCompte cree ! Connecte-toi avec &f/login <motdepasse>&a."
     already: "&cTu es deja enregistre."
@@ -212,6 +223,10 @@ auth:
     same: "&cLe nouveau mot de passe doit etre different."
 
 homes:
+  tpauto:
+    enabled: "&aAuto-acceptation des /tpa activee."
+    disabled: "&7Auto-acceptation des /tpa desactivee."
+    auto: "&e{player} &7t'a envoye une demande de teleportation : &aacceptee automatiquement."
   set: "&aHome &f{name} &acree."
   world-not-found: "&cLe monde de ce home n'est pas charge."
   deleted: "&aHome &f{name} &asupprime."
@@ -552,3 +567,48 @@ bw:
   vote-unavailable: "&7Une seule arène est disponible : le vote est inutile."
   vote-closed: "&cLe vote est fermé pendant une partie."
   vote-cast: "&aVote enregistré pour l'arène &f{arena}&a."
+
+totem:
+  used: "&eTotem utilise ! Tu pourras en reutiliser un dans &f{time}&e."
+  cooldown: "&cTotem en recharge : encore &f{time}&c."
+  ready: "&aTon totem est de nouveau pret !"
+
+combat:
+  tagged: "&cTu es en combat ! Impossible de te deconnecter pendant &f{time}&c."
+  ended: "&aTu n'es plus en combat."
+  logout: "&c{player} &7a tente de se deconnecter en combat : son stuff est tombe au sol !"
+
+boost:
+  activated: "&aBoost &f{multiplier} &aactive pour &f{target} &a: &e{type} &7pendant &f{duration}&a."
+  broadcast: "&e&lBOOST &8» &f{target} &7profite de &e{type} &fx{multiplier} &7pendant &f{duration}&7 !"
+  cleared: "&7Boost retire pour &f{target}&7."
+  none: "&7Aucun boost actif."
+
+shards:
+  shop-title: "&8» &b&lBoutique de Shards"
+  balance: "&b{player} &7possede &f{amount} &7shards."
+  earned-playtime: "&b+{amount} shard &7(temps de jeu)."
+  kill-reward: "&b+{amount} shards &7pour avoir elimine &f{player}&7."
+  not-enough: "&cShards insuffisants : il faut &f{price} &c( tu as &f{balance}&c )."
+  no-space: "&cTon inventaire est plein."
+  bought: "&aAchat : &f{item} &apour &b{price} shards&a."
+  admin-added: "&a{amount} shards ajoutes a &f{player}&a (total : &b{total}&a)."
+  admin-removed: "&a{amount} shards retires a &f{player}&a (total : &b{total}&a)."
+  admin-set: "&aShards de &f{player} &adefinis a &b{amount}&a."
+  admin-too-low: "&c{player} n'a pas assez de shards."
+
+roles:
+  empty: "&7Aucun role configure."
+  not-found: "&cRole &f{role} &cintrouvable."
+  set: "&aRole de &f{player} &adefini sur &f{role}&a."
+  added: "&aRole &f{role} &aajoute a &f{player}&a."
+  removed: "&aRole &f{role} &aretire de &f{player}&a."
+  created: "&aRole &f{role} &acree."
+  already: "&cLe role &f{role} &cexiste deja."
+  deleted: "&aRole &f{role} &asupprime."
+  prefix-set: "&aPrefixe du role &f{role} &adefini : {prefix}"
+  edited: "&aRole &f{role} &amodifie (&f{value}&a)."
+  perm-usage: "&7Utilisation : &f/role perm <role> <add|remove> <permission>"
+  inherit-usage: "&7Utilisation : &f/role inherit <role> <add|remove> <role-parent>"
+  check-yes: "&aOui : &f{player} &apossede &f{permission}&a."
+  check-no: "&cNon : &f{player} &cne possede pas &f{permission}&c."

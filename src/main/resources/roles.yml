@@ -1,0 +1,147 @@
+# ============================================================
+#  NTHCore - roles (systeme integre facon LuckPerms)
+#  Chaque role a un prefixe, un poids (le plus eleve gagne)
+#  et des permissions. inherit herite des permissions d'un role.
+#  Un role "default: true" est donne a tous les joueurs.
+# ============================================================
+
+roles:
+  joueur:
+    prefix: "&7Joueur"
+    weight: 0
+    default: true
+    inherit: []
+    permissions:
+      - nthcore.menu
+      - nthcore.economy.pay
+      - nthcore.economy.bank
+      - nthcore.economy.baltop
+      - nthcore.shop.use
+      - nthcore.sell.use
+      - nthcore.sell.all
+      - nthcore.sell.hand
+      - nthcore.orders.use
+      - nthcore.orders.create
+      - nthcore.ah.use
+      - nthcore.ah.sell
+      - nthcore.homes.use
+      - nthcore.spawn
+      - nthcore.tpa
+      - nthcore.back
+      - nthcore.rtp
+      - nthcore.duel
+      - nthcore.report
+      - nthcore.ignore
+      - nthcore.msg
+      - nthcore.crate.use
+      - nthcore.prefix
+      - nthcore.tab
+      - nthcore.scoreboard
+      - nthcore.bw
+      - nthcore.daily
+      - nthcore.calendar
+      - nthcore.rewards
+      - nthcore.level
+      - nthcore.profile
+      - nthcore.stats
+      - nthcore.playtime
+      - nthcore.leaderboard
+      - nthcore.settings
+      - nthcore.tags
+      - nthcore.kit.use
+      - nthcore.kit.starter
+      - nthcore.kit.pvp
+      - nthcore.shards
+
+  vip:
+    prefix: "&aVIP"
+    weight: 10
+    inherit: [joueur]
+    permissions:
+      - nthcore.homes.limit.5
+      - nthcore.kit.vip
+      - nthcore.tag.vip
+      - nthcore.ah.sell
+
+  vip_plus:
+    prefix: "&aVIP&e+"
+    weight: 20
+    inherit: [vip]
+    permissions:
+      - nthcore.homes.limit.10
+      - nthcore.kit.vipplus
+      - nthcore.tag.vipplus
+      - nthcore.nick
+
+  moderateur:
+    prefix: "&9Moderateur"
+    weight: 50
+    inherit: [joueur]
+    permissions:
+      - nthcore.homes.limit.10
+      - nthcore.mod.mute
+      - nthcore.mod.tempmute
+      - nthcore.mod.unmute
+      - nthcore.mod.kick
+      - nthcore.mod.freeze
+      - nthcore.mod.pop
+      - nthcore.mod.warn
+      - nthcore.mod.history
+      - nthcore.mod.staffchat
+      - nthcore.mod.ipview
+      - nthcore.invsee
+      - nthcore.ecsee
+      - nthcore.vanish
+      - nthcore.vanish.see
+      - nthcore.reports
+      - nthcore.staffmode
+      - nthcore.sus
+      - nthcore.tag.moderateur
+      - nthcore.kit.staff
+
+  administrateur:
+    prefix: "&cAdministrateur"
+    weight: 80
+    inherit: [moderateur]
+    permissions:
+      - nthcore.homes.unlimited
+      - nthcore.mod.ban
+      - nthcore.mod.tempban
+      - nthcore.mod.unban
+      - nthcore.mod.banip
+      - nthcore.mod.unbanip
+      - nthcore.mod.pop
+      - nthcore.mod.warn
+      - nthcore.annonce
+      - nthcore.economy.admin
+      - nthcore.roles.admin
+      - nthcore.shards.admin
+      - nthcore.boost.admin
+      - nthcore.spawn.admin
+      - nthcore.calendar.test
+      - nthcore.nick
+      - nthcore.nick.others
+      - nthcore.kit.admin
+      - nthcore.invsee.edit
+      - nthcore.ecsee.edit
+      - nthcore.vanish.other
+      - nthcore.duel.admin
+      - nthcore.schem.paste
+      - nthcore.schem.save
+      - nthcore.schem.admin
+      - nthcore.crate.admin
+      - nthcore.prefix.admin
+      - nthcore.bw.admin
+      - nthcore.report.notify
+      - nthcore.tag.administrateur
+      - nthcore.ac.alerts
+      - nthcore.ac.admin
+      - nthcore.sus
+
+  owner:
+    prefix: "&4Owner"
+    weight: 100
+    inherit: [administrateur]
+    permissions:
+      - nthcore.admin
+      - nthcore.tag.owner

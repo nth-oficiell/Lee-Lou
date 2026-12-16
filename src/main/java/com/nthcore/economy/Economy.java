@@ -75,10 +75,19 @@ public final class Economy {
         if (cents <= 0) {
             return;
         }
+        long gain = cents;
+        com.nthcore.boost.BoostModule boost = plugin.modules() == null ? null
+                : plugin.modules().get("boost", com.nthcore.boost.BoostModule.class);
+        if (boost != null) {
+            gain = boost.applyMoney(uuid, gain);
+        }
+        if (gain <= 0) {
+            return;
+        }
         synchronized (lock) {
             Account account = accounts.get(uuid);
-            account.balance += cents;
-            account.earned += cents;
+            account.balance += gain;
+            account.earned += gain;
             accounts.markDirty(account);
         }
     }
@@ -187,6 +196,14 @@ public final class Economy {
 
     /** Ajoute de l'XP et gere les montees de niveau. Retourne true si niveau superieur. */
     public boolean addXp(UUID uuid, long amount) {
+        if (amount <= 0) {
+            return false;
+        }
+        com.nthcore.boost.BoostModule boost = plugin.modules() == null ? null
+                : plugin.modules().get("boost", com.nthcore.boost.BoostModule.class);
+        if (boost != null) {
+            amount = boost.applyXp(uuid, amount);
+        }
         if (amount <= 0) {
             return false;
         }

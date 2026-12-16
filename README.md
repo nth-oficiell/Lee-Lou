@@ -1,6 +1,6 @@
 # NTHCore — Plugin SMP premium pour Paper 1.21.11
 
-NTHCore regroupe l'économie, la boutique, la vente, le marché de commandes, l'hôtel des ventes, la modération, l'authentification, les homes, les récompenses, les quêtes, le profil et les outils staff dans un seul plugin modulaire, avec une identité graphique commune inspirée des interfaces premium modernes (bleu foncé, cyan, violet, or).
+NTHCore regroupe l'économie, la boutique, la vente, le marché de commandes, l'hôtel des ventes, la modération, l'authentification, les homes, les récompenses, les rôles, les shards, le profil et les outils staff dans un seul plugin modulaire, avec une identité graphique commune inspirée des interfaces premium modernes (bleu foncé, cyan, violet, or).
 
 - **Plateforme** : Paper 1.21.11 (Minecraft Java 1.21.11), Java 21
 - **Stockage** : SQLite par défaut, MySQL/MariaDB pris en charge
@@ -414,3 +414,25 @@ Limites assumées : les maps générées sont des modèles fonctionnels simples,
 - L'anti-triche est heuristique et par session : il ne détecte pas tous les cheats packet-level et ses statistiques `/sus` repartent à zéro à la déconnexion.
 - Le mode staff et le vanish sont des états mémoire, non persistés après un redémarrage.
 - Les signalements et les ignorés sont persistants (SQL) ; les récompenses de caisse en attente d'un joueur hors ligne sont en mémoire et peuvent être perdues si le serveur redémarre avant sa reconnexion.
+
+---
+
+## 18. Mise à jour : rôles, shards, boost et confort
+
+- **Anti-triche retiré** : les vérifications Matrix sont coupées (`anticheat.enabled: false`, forcé dans le code). `/pop` et `/sus` restent disponibles.
+- **Cooldown de totem** : après utilisation, un totem est bloqué 60 s (`totem.cooldown-seconds`). Le temps restant s'affiche dans la barre d'action, et est mémorisé entre les connexions.
+- **Tag de combat** : frapper ou être frappé par un joueur lance un tag de 15 s (`combat.tag-seconds`). Se déconnecter en combat fait tomber tout son stuff au sol et l'annonce à tout le monde.
+- **BedWars : stuff conservé** : un joueur déconnecté en pleine partie garde son stuff, son équipe et son état ; il retrouve tout en revenant (connexion ou `/bw join`). Le snapshot d'avant-partie est restauré à la fin de la partie ou à sa prochaine connexion s'il ne revient pas.
+- **Marchands de shards en BedWars** : des villagers « Marchand de Shards » apparaissent au lobby et aux spawns d'équipe ; un clic ouvre la boutique de shards.
+- **Shards** : 1 shard toutes les 10 minutes de jeu, 10 shards par élimination. `/shards` ouvre la boutique (foreuse Netherite, spawners zombies/squelettes/golems de fer, perles, pommes dorées), configurable dans `shards.yml`. `/shards add|remove|set|balance` pour les admins.
+- **/boosty** (alias `/boost`) : `/boosty <joueur|all> <money|xp|shards|all> <multiplicateur> <durée>` applique un boost temporaire (ex. x2 argent). `/boosty info`, `/boosty clear`.
+- **Rôles intégrés façon LuckPerms** : `roles.yml` (joueur, vip, vip_plus, moderateur, administrateur, owner) avec préfixe, poids, héritage et permissions appliquées par `PermissionAttachment`. Commandes : `/role list|info|set|add|remove|create|delete|prefix|perm|inherit|check`. Le préfixe du rôle s'affiche dans le chat, la tab list et le scoreboard (surchargé par `/prefix`).
+- **Kits par rôle** : chaque kit peut avoir un champ `role:` dans `kits.yml` (starter/pvp → joueur, vip → vip, vipplus → vip_plus, staff → moderateur). Les permissions de kit sont aussi dans `roles.yml`.
+- **Économie plus haute** : solde de départ 10 000 $ minimum et récompense quotidienne 1 000 $ minimum (même avec un ancien `economy.yml`/`rewards.yml`).
+- **/argent** : `/argent <add|delete|set|reset|check> <joueur> [montant]` (permission `nthcore.economy.admin`).
+- **/annonce** : `/annonce <message>` diffuse une annonce colorée à tout le serveur (`nthcore.annonce`).
+- **/warn** : avertissement enregistré dans l'historique et diffusé dans le chat (`nthcore.mod.warn`). Toutes les sanctions sont diffusées (`moderation.broadcast-sanctions: true`).
+- **/tpauto** : active/désactive l'acceptation automatique des demandes `/tpa` et `/tpahere`.
+- **Comptes premium** : avec `auth.premium-auto-login: true`, un serveur `online-mode=true` (ou un UUID Mojang) connecte le joueur sans `/register` ni `/login`.
+- **/invsee et /ecsee** : en mode édition, Maj-clic sur un objet de son inventaire le dépose chez le joueur cible (en plus du Maj-clic qui prend l'objet de la cible).
+- **Quêtes supprimées** : module désactivé, commande `/quests` retirée, bouton du menu remplacé par la boutique de shards.

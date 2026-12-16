@@ -1,7 +1,8 @@
 # ============================================================
 #  NTHCore - kits
 #  cooldown : 30m, 12h, 1j...
-#  permission : permission LuckPerms requise
+#  role : role NTHCore qui debloque le kit (roles.yml)
+#  permission : permission requise en plus du role
 # ============================================================
 
 kits:
@@ -10,6 +11,7 @@ kits:
     icon: CHEST
     slot: 10
     permission: "nthcore.kit.starter"
+    role: joueur
     cooldown: 24h
     description:
       - "&7Kit de depart pour bien commencer."
@@ -25,6 +27,7 @@ kits:
     icon: DIAMOND
     slot: 12
     permission: "nthcore.kit.vip"
+    role: vip
     cooldown: 12h
     description:
       - "&7Kit reserve aux joueurs VIP."
@@ -40,6 +43,7 @@ kits:
     icon: EMERALD
     slot: 14
     permission: "nthcore.kit.vipplus"
+    role: vip_plus
     cooldown: 8h
     description:
       - "&7Kit reserve aux joueurs VIP+."
@@ -55,6 +59,7 @@ kits:
     icon: NETHERITE_SWORD
     slot: 16
     permission: "nthcore.kit.pvp"
+    role: joueur
     cooldown: 6h
     description:
       - "&7Kit PvP accessible, sans farm."
@@ -71,6 +76,7 @@ kits:
     icon: COMMAND_BLOCK
     slot: 22
     permission: "nthcore.kit.staff"
+    role: moderateur
     cooldown: 1h
     description:
       - "&7Outils de moderation."

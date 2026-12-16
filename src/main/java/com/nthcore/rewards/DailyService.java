@@ -54,7 +54,8 @@ public final class DailyService {
     }
 
     public long amountFor(int streak) {
-        long base = plugin.cfg().rewards().money("daily.base-amount", "250");
+        long base = Math.max(Text.parseMoney("1000"),
+                plugin.cfg().rewards().money("daily.base-amount", "1000"));
         return base + Math.round(base * (bonusPercent(streak) / 100D));
     }
 

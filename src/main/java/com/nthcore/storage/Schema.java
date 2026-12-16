@@ -31,6 +31,7 @@ public final class Schema {
                         + "blocks BIGINT NOT NULL DEFAULT 0,"
                         + "playtime BIGINT NOT NULL DEFAULT 0,"
                         + "earned BIGINT NOT NULL DEFAULT 0,"
+                        + "shards BIGINT NOT NULL DEFAULT 0,"
                         + "tag " + txt + ","
                         + "nick " + txt + ")",
                 "CREATE TABLE IF NOT EXISTS homes ("
@@ -162,8 +163,30 @@ public final class Schema {
                         + "kills INTEGER NOT NULL DEFAULT 0,"
                         + "deaths INTEGER NOT NULL DEFAULT 0,"
                         + "beds INTEGER NOT NULL DEFAULT 0,"
-                        + "games INTEGER NOT NULL DEFAULT 0)"
+                        + "games INTEGER NOT NULL DEFAULT 0)",
+                "CREATE TABLE IF NOT EXISTS player_roles ("
+                        + "uuid " + uid + " NOT NULL,"
+                        + "role " + txt + " NOT NULL,"
+                        + "PRIMARY KEY (uuid, role))"
         );
+
+        // Migration douce : ajoute la colonne shards aux anciennes bases.
+        boolean hasShards;
+        if (db.mysql()) {
+            hasShards = db.queryOne("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS "
+                    + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'accounts' AND COLUMN_NAME = 'shards'",
+                    rs -> rs.getString(1)) != null;
+        } else {
+            java.util.List<String> columns = db.query("PRAGMA table_info(accounts)", rs -> rs.getString("name"));
+            hasShards = columns.contains("shards");
+        }
+        if (!hasShards) {
+            try {
+                db.ddl("ALTER TABLE accounts ADD COLUMN shards BIGINT NOT NULL DEFAULT 0");
+            } catch (StorageException ignored) {
+                // Colonne deja presente.
+            }
+        }
 
         index("idx_orders_material", "CREATE INDEX {IF} idx_orders_material ON orders (material)");
         index("idx_orders_owner", "CREATE INDEX {IF} idx_orders_owner ON orders (owner)");

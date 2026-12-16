@@ -1,0 +1,66 @@
+# ============================================================
+#  NTHCore - shards
+#  Monnaie obtenue en jouant (1 shard / 10 minutes) et en
+#  eliminant des joueurs (10 shards par elimination).
+# ============================================================
+
+# Minutes de jeu en ligne pour gagner 1 shard.
+minutes-per-shard: 10
+# Shards gagnes par elimination d'un joueur.
+kill-reward: 10
+
+# Boutique de shards : /shards ou marchand villager en BedWars.
+# enchantments : nom vanilla en minuscules -> niveau.
+shop:
+  - id: drill
+    material: NETHERITE_PICKAXE
+    amount: 1
+    price: 120
+    name: "&b&lForeuse"
+    lore:
+      - "&7Pioche surpuissante du marchand."
+      - "&7Mine les blocs quatre fois plus vite."
+    enchantments:
+      efficiency: 5
+      unbreaking: 5
+      mending: 1
+  - id: spawner_zombie
+    material: SPAWNER
+    amount: 1
+    price: 250
+    name: "&2&lSpawner a zombies"
+    lore:
+      - "&7A poser chez soi pour farmer."
+    enchantments: {}
+  - id: spawner_skeleton
+    material: SPAWNER
+    amount: 1
+    price: 250
+    name: "&f&lSpawner a squelettes"
+    lore:
+      - "&7A poser chez soi pour farmer."
+    enchantments: {}
+  - id: spawner_iron_golem
+    material: SPAWNER
+    amount: 1
+    price: 500
+    name: "&7&lSpawner a golems de fer"
+    lore:
+      - "&7Le spawner le plus rentable."
+    enchantments: {}
+  - id: perles
+    material: ENDER_PEARL
+    amount: 8
+    price: 40
+    name: "&5&lPerles de l'Ender x8"
+    lore:
+      - "&7Se teleporter rapidement."
+    enchantments: {}
+  - id: pommes
+    material: GOLDEN_APPLE
+    amount: 4
+    price: 30
+    name: "&6&lPommes dorees x4"
+    lore:
+      - "&7Soin rapide en combat."
+    enchantments: {}

@@ -41,6 +41,10 @@ public final class KitService {
                 icon = Material.CHEST;
             }
             String permission = kit.getString("permission", "nthcore.kit." + id);
+            String role = kit.getString("role", "");
+            if (role != null && role.isBlank()) {
+                role = null;
+            }
             long cooldown;
             try {
                 cooldown = Text.parseDuration(kit.getString("cooldown", "24h"));
@@ -67,7 +71,7 @@ public final class KitService {
             }
             kits.put(id.toLowerCase(Locale.ROOT), new KitDef(id.toLowerCase(Locale.ROOT),
                     Text.color(kit.getString("name", "&b&l" + id)),
-                    icon, kit.getInt("slot", 10), permission, cooldown, description, items));
+                    icon, kit.getInt("slot", 10), permission, role, cooldown, description, items));
         }
     }
 
@@ -80,7 +84,16 @@ public final class KitService {
     }
 
     public boolean unlocked(Player player, KitDef kit) {
-        return player.hasPermission("nthcore.kit.admin") || player.hasPermission(kit.permission());
+        if (player.hasPermission("nthcore.kit.admin") || player.hasPermission(kit.permission())) {
+            return true;
+        }
+        if (kit.role() != null) {
+            com.nthcore.roles.RolesModule roles = plugin.modules().get("roles", com.nthcore.roles.RolesModule.class);
+            if (roles != null && roles.hasRole(player.getUniqueId(), kit.role())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public long cooldownLeft(Player player, KitDef kit) {

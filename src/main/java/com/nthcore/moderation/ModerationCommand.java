@@ -47,8 +47,10 @@ public final class ModerationCommand implements CommandExecutor, TabCompleter {
             case "kick" -> kick(sender, args);
             case "freeze" -> freeze(sender, args);
             case "pop" -> pop(sender, args);
+            case "warn" -> warn(sender, args);
             case "history" -> history(sender, args);
             case "staffchat" -> staffChat(sender, args);
+            case "annonce" -> annonce(sender, args);
             default -> true;
         };
     }
@@ -325,6 +327,52 @@ public final class ModerationCommand implements CommandExecutor, TabCompleter {
         target.damage(50D);
         plugin.msg().send(target, "moderation.pop.target");
         plugin.msg().send(sender, "moderation.pop.success", "player", target.getName());
+        return true;
+    }
+
+    // ------------------------------------------------------------------- warn
+
+    private boolean warn(CommandSender sender, String[] args) {
+        if (!require(sender, "nthcore.mod.warn")) {
+            return true;
+        }
+        if (args.length < 1) {
+            return usage(sender, "/warn <joueur> <raison>");
+        }
+        UUID target = Players.find(plugin, args[0]);
+        if (target == null) {
+            return notFound(sender, args[0]);
+        }
+        if (protectedTarget(sender, target)) {
+            return true;
+        }
+        String reason = reason(args, 1);
+        String targetName = displayName(target, args[0]);
+        plugin.sanctionsDao().create(target, targetName, SanctionType.WARN, reason, sender.getName(), null, null);
+        Player online = Bukkit.getPlayer(target);
+        if (online != null) {
+            plugin.msg().send(online, "moderation.warn.target", "reason", reason);
+            Fx.error(online);
+        }
+        broadcast("moderation.warn.broadcast", "player", targetName, "staff", sender.getName(), "reason", reason);
+        plugin.msg().send(sender, "moderation.warn.success", "player", targetName);
+        return true;
+    }
+
+    // ---------------------------------------------------------------- annonce
+
+    private boolean annonce(CommandSender sender, String[] args) {
+        if (!require(sender, "nthcore.annonce")) {
+            return true;
+        }
+        if (args.length == 0) {
+            return usage(sender, "/annonce <message>");
+        }
+        String message = Text.color("&8[&b&lAnnonce&8] &f" + String.join(" ", args));
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            online.sendMessage(message);
+        }
+        plugin.getServer().getConsoleSender().sendMessage(message);
         return true;
     }
 

@@ -66,6 +66,10 @@ public final class TpaService {
             plugin.msg().send(from, "homes.tpa.sent", "player", to.getName());
             plugin.msg().send(to, "homes.tpa.received", "player", from.getName());
         }
+        if (plugin.prefs().enabled(to.getUniqueId(), "tpauto", false)) {
+            plugin.msg().send(to, "homes.tpauto.auto", "player", from.getName());
+            return accept(to, from.getName());
+        }
         Fx.click(to);
         return true;
     }

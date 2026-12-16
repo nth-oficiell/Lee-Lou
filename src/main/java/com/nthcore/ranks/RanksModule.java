@@ -24,6 +24,10 @@ public final class RanksModule implements Module {
     @Override
     public void enable() {
         this.prefixes = new Prefixes(plugin);
+        com.nthcore.roles.RolesModule roles = plugin.modules().get("roles", com.nthcore.roles.RolesModule.class);
+        if (roles != null) {
+            prefixes.fallback(roles::prefixRaw);
+        }
         this.tab = new TabList(plugin, prefixes);
         this.sidebar = new Sidebar(plugin, prefixes);
 

@@ -16,7 +16,10 @@ commands:
   balance:
     description: Affiche ton solde.
     usage: /balance [joueur]
-    aliases: [bal, money, argent]
+    aliases: [bal, money, solde]
+  argent:
+    description: Administration de l'argent des joueurs.
+    usage: /argent <add|delete|set|reset|check> <joueur> [montant]
   pay:
     description: Envoie de l'argent a un joueur.
     usage: /pay <joueur> <montant>
@@ -82,6 +85,13 @@ commands:
   pop:
     description: Inflige 50 degats a un joueur.
     usage: /pop <joueur>
+  warn:
+    description: Avertit un joueur.
+    usage: /warn <joueur> <raison>
+  annonce:
+    description: Envoie une annonce a tout le serveur.
+    usage: /annonce <message>
+    aliases: [announce]
   history:
     description: Historique des sanctions d'un joueur.
     usage: /history <joueur>
@@ -127,6 +137,9 @@ commands:
   tpdeny:
     description: Refuse une demande de teleportation.
     usage: /tpdeny [joueur]
+  tpauto:
+    description: Accepte automatiquement les demandes de teleportation.
+    usage: /tpauto
   back:
     description: Retourne a ta position precedente.
     usage: /back
@@ -176,6 +189,18 @@ commands:
   prefix:
     description: Gere les prefixes de chat.
     usage: /prefix [joueur] [texte|reset]
+  role:
+    description: Gere les roles, prefixes et permissions (facon LuckPerms).
+    usage: /role [list|info|set|add|remove|create|delete|prefix|perm|inherit|check]
+    aliases: [roles, grade, grades]
+  shards:
+    description: Boutique de shards et gestion.
+    usage: /shards [add|remove|set|balance] [joueur] [nombre]
+    aliases: [shard]
+  boosty:
+    description: Active un multiplicateur temporaire (argent, XP, shards).
+    usage: /boosty <joueur|all> <money|xp|shards|all> <multiplicateur> <duree>
+    aliases: [boost]
   tab:
     description: Active ou desactive la tab list personnalisee.
     usage: /tab
@@ -209,10 +234,6 @@ commands:
     description: Menu des recompenses.
     usage: /rewards
     aliases: [recompenses]
-  quests:
-    description: Menu des quetes.
-    usage: /quests
-    aliases: [quetes]
   level:
     description: Affiche ton niveau et ta progression.
     usage: /level [joueur]
@@ -278,7 +299,13 @@ permissions:
       nthcore.mod.kick: true
       nthcore.mod.freeze: true
       nthcore.mod.pop: true
+      nthcore.mod.warn: true
       nthcore.mod.history: true
+      nthcore.annonce: true
+      nthcore.economy.admin: true
+      nthcore.roles.admin: true
+      nthcore.shards.admin: true
+      nthcore.boost.admin: true
       nthcore.mod.staffchat: true
       nthcore.mod.ipview: true
       nthcore.spawn.admin: true
@@ -388,6 +415,12 @@ permissions:
     default: op
   nthcore.mod.pop:
     description: Infliger 50 degats a un joueur avec /pop.
+    default: op
+  nthcore.mod.warn:
+    description: Avertir un joueur avec /warn.
+    default: op
+  nthcore.annonce:
+    description: Envoyer une annonce avec /annonce.
     default: op
   nthcore.mod.history:
     description: Voir l'historique des sanctions.
@@ -503,9 +536,6 @@ permissions:
   nthcore.calendar.test:
     description: Mode test du calendrier.
     default: op
-  nthcore.quests:
-    description: Utiliser les quetes.
-    default: true
   nthcore.rewards:
     description: Menu des recompenses.
     default: true
@@ -554,3 +584,18 @@ permissions:
   nthcore.menu:
     description: Ouvrir le menu principal.
     default: true
+  nthcore.economy.admin:
+    description: Administrer l'argent des joueurs avec /argent.
+    default: op
+  nthcore.roles.admin:
+    description: Administrer les roles et permissions.
+    default: op
+  nthcore.shards:
+    description: Ouvrir la boutique de shards.
+    default: true
+  nthcore.shards.admin:
+    description: Donner, retirer ou definir des shards.
+    default: op
+  nthcore.boost.admin:
+    description: Gerer les multiplicateurs /boosty.
+    default: op

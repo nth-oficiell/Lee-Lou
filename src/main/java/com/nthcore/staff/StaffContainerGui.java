@@ -156,7 +156,31 @@ public final class StaffContainerGui extends Gui {
         event.setCancelled(true);
         boolean top = event.getClickedInventory() != null && event.getClickedInventory().equals(getInventory());
         if (!top) {
-            if (!editing || !canEdit() || event.isShiftClick()) {
+            if (!editing || !canEdit()) {
+                return;
+            }
+            if (event.isShiftClick()) {
+                // Maj-clic depuis son inventaire : tout deposer chez la cible.
+                event.setCancelled(true);
+                if (!target.isOnline()) {
+                    plugin.msg().send(player, "staff.target-offline");
+                    return;
+                }
+                ItemStack moving = event.getCurrentItem();
+                if (moving == null || moving.getType().isAir()) {
+                    return;
+                }
+                int wanted = moving.getAmount();
+                int moved = depositIntoTarget(moving);
+                if (moved > 0) {
+                    moving.setAmount(wanted - moved);
+                    event.setCurrentItem(moving.getAmount() <= 0 ? null : moving);
+                    changes++;
+                    log("depot maj-clic x" + moved + " (" + moving.getType() + ")");
+                    refresh();
+                } else {
+                    plugin.msg().send(player, "general.no-space");
+                }
                 return;
             }
             event.setCancelled(false);
@@ -230,6 +254,43 @@ public final class StaffContainerGui extends Gui {
             log("echange " + slotName(slot));
         }
         refresh();
+    }
+
+    /** Depose le contenu d'un item dans l'inventaire ou l'enderchest de la cible. */
+    private int depositIntoTarget(ItemStack source) {
+        ItemStack copy = source.clone();
+        int wanted = copy.getAmount();
+        if (ender) {
+            int left = wanted;
+            for (int pass = 0; pass < 2 && left > 0; pass++) {
+                for (int slot = 0; slot < 27 && left > 0; slot++) {
+                    ItemStack cur = target.getEnderChest().getItem(slot);
+                    if (pass == 0) {
+                        if (cur == null || cur.getType().isAir() || !cur.isSimilar(copy)) {
+                            continue;
+                        }
+                        int max = cur.getType().getMaxStackSize();
+                        int move = Math.min(left, max - cur.getAmount());
+                        if (move > 0) {
+                            cur.setAmount(cur.getAmount() + move);
+                            target.getEnderChest().setItem(slot, cur);
+                            left -= move;
+                        }
+                    } else if (cur == null || cur.getType().isAir()) {
+                        copy.setAmount(left);
+                        target.getEnderChest().setItem(slot, copy);
+                        left = 0;
+                    }
+                }
+            }
+            return wanted - left;
+        }
+        java.util.Map<Integer, ItemStack> leftover = target.getInventory().addItem(copy);
+        int remaining = 0;
+        for (ItemStack rest : leftover.values()) {
+            remaining += rest.getAmount();
+        }
+        return wanted - remaining;
     }
 
     @Override

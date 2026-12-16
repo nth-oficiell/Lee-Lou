@@ -14,17 +14,31 @@ public final class Prefixes {
 
     private final PrefixDao dao;
     private final Map<UUID, String> cache = new ConcurrentHashMap<>();
+    private java.util.function.Function<UUID, String> fallback;
 
     public Prefixes(NTHCore plugin) {
         this.dao = new PrefixDao(plugin.db());
     }
 
+    /** Prefixe de secours (prefixe du role) quand aucun prefixe personnel n'existe. */
+    public void fallback(java.util.function.Function<UUID, String> fallback) {
+        this.fallback = fallback;
+    }
+
     /** Prefixe brut, codes couleur & compris ; chaine vide si aucun. */
     public String raw(UUID uuid) {
-        return cache.computeIfAbsent(uuid, id -> {
-            String value = dao.get(id);
-            return value == null ? "" : value;
+        String value = cache.computeIfAbsent(uuid, id -> {
+            String stored = dao.get(id);
+            return stored == null ? "" : stored;
         });
+        if (!value.isEmpty()) {
+            return value;
+        }
+        if (fallback != null) {
+            String fromRole = fallback.apply(uuid);
+            return fromRole == null ? "" : fromRole;
+        }
+        return "";
     }
 
     /** Prefixe pret a etre affiche, ou chaine vide. */

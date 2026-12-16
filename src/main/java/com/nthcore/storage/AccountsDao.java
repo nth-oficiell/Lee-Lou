@@ -25,8 +25,9 @@ public final class AccountsDao {
             account.deaths = rs.getInt("deaths");
             account.blocks = rs.getLong("blocks");
             account.playtime = rs.getLong("playtime");
-            account.earned = rs.getLong("earned");
-            account.tag = rs.getString("tag");
+                                account.earned = rs.getLong("earned");
+                    account.shards = rs.getLong("shards");
+                    account.tag = rs.getString("tag");
             account.nick = rs.getString("nick");
             return account;
         }, uuid.toString());
@@ -48,18 +49,19 @@ public final class AccountsDao {
     }
 
     public void insert(Account account) {
-        db.update("INSERT INTO accounts (uuid, name, balance, bank, level, xp, kills, deaths, blocks, playtime, earned, tag, nick) "
-                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        db.update("INSERT INTO accounts (uuid, name, balance, bank, level, xp, kills, deaths, blocks, playtime, earned, shards, tag, nick) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 account.uuid.toString(), account.name, account.balance, account.bank, account.level, account.xp,
-                account.kills, account.deaths, account.blocks, account.playtime, account.earned, account.tag, account.nick);
+                account.kills, account.deaths, account.blocks, account.playtime, account.earned, account.shards,
+                account.tag, account.nick);
     }
 
     public void save(Account account) {
         db.update("UPDATE accounts SET name = ?, balance = ?, bank = ?, level = ?, xp = ?, kills = ?, deaths = ?, "
-                        + "blocks = ?, playtime = ?, earned = ?, tag = ?, nick = ? WHERE uuid = ?",
+                        + "blocks = ?, playtime = ?, earned = ?, shards = ?, tag = ?, nick = ? WHERE uuid = ?",
                 account.name, account.balance, account.bank, account.level, account.xp, account.kills,
-                account.deaths, account.blocks, account.playtime, account.earned, account.tag, account.nick,
-                account.uuid.toString());
+                account.deaths, account.blocks, account.playtime, account.earned, account.shards, account.tag,
+                account.nick, account.uuid.toString());
     }
 
     public void updateName(UUID uuid, String name) {

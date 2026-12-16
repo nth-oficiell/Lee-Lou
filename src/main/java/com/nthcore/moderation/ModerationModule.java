@@ -29,7 +29,7 @@ public final class ModerationModule implements Module, Listener {
 
     private static final List<String> COMMANDS = List.of(
             "ban", "tempban", "unban", "banip", "unbanip", "mute", "tempmute",
-            "unmute", "kick", "freeze", "pop", "history", "staffchat");
+            "unmute", "kick", "freeze", "pop", "warn", "history", "staffchat", "annonce");
 
     private final NTHCore plugin;
     private final Set<UUID> frozen = ConcurrentHashMap.newKeySet();

@@ -69,7 +69,6 @@ public final class RewardsMenuGui extends Gui {
         } else {
             defaultButton(20, Material.CLOCK, "&e&lRécompense quotidienne", "daily");
             defaultButton(22, Material.CHEST, "&c&lCalendrier de l'Avent", "calendar");
-            defaultButton(24, Material.WRITTEN_BOOK, "&b&lQuêtes", "quests");
         }
         backToMenu(36);
         closeButton(40);
@@ -84,10 +83,6 @@ public final class RewardsMenuGui extends Gui {
         switch (key.toLowerCase()) {
             case "daily" -> module.openDaily(player);
             case "calendar", "calendrier" -> module.openCalendar(player);
-            case "quests", "quetes" -> {
-                player.closeInventory();
-                player.performCommand("quests");
-            }
             default -> {
             }
         }
