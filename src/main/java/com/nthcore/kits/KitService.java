@@ -127,6 +127,87 @@ public final class KitService {
         return id == null ? null : kits.get(id.toLowerCase(Locale.ROOT));
     }
 
+    /** Remplace un kit en memoire et l'ecrit dans kits.yml. */
+    public boolean update(KitDef updated) {
+        if (updated == null || !kits.containsKey(updated.id())) {
+            return false;
+        }
+        kits.put(updated.id(), updated);
+        writeKit(updated);
+        return true;
+    }
+
+    public KitDef withItems(KitDef kit, List<ItemStack> items) {
+        return new KitDef(kit.id(), kit.name(), kit.icon(), kit.slot(), kit.permission(), kit.role(),
+                kit.cooldownMillis(), kit.description(), List.copyOf(items));
+    }
+
+    public KitDef withCooldown(KitDef kit, long cooldownMillis) {
+        return new KitDef(kit.id(), kit.name(), kit.icon(), kit.slot(), kit.permission(), kit.role(),
+                Math.max(1000L, cooldownMillis), kit.description(), kit.items());
+    }
+
+    public KitDef withRole(KitDef kit, String role) {
+        return new KitDef(kit.id(), kit.name(), kit.icon(), kit.slot(), kit.permission(), role,
+                kit.cooldownMillis(), kit.description(), kit.items());
+    }
+
+    public KitDef withPermission(KitDef kit, String permission) {
+        return new KitDef(kit.id(), kit.name(), kit.icon(), kit.slot(), permission, kit.role(),
+                kit.cooldownMillis(), kit.description(), kit.items());
+    }
+
+    private void writeKit(KitDef kit) {
+        Conf conf = plugin.cfg().kits();
+        String base = "kits." + kit.id();
+        conf.raw().set(base + ".name", kit.name());
+        conf.raw().set(base + ".icon", kit.icon().name());
+        conf.raw().set(base + ".slot", kit.slot());
+        conf.raw().set(base + ".permission", kit.permission());
+        conf.raw().set(base + ".role", kit.role() == null ? "" : kit.role());
+        conf.raw().set(base + ".cooldown", durationString(kit.cooldownMillis()));
+        conf.raw().set(base + ".description", kit.description());
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (ItemStack item : kit.items()) {
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("material", item.getType().name());
+            map.put("amount", item.getAmount());
+            ItemMeta meta = item.getItemMeta();
+            if (meta != null) {
+                if (meta.hasDisplayName()) {
+                    map.put("name", meta.getDisplayName());
+                }
+                if (meta.hasLore() && meta.getLore() != null && !meta.getLore().isEmpty()) {
+                    map.put("lore", meta.getLore());
+                }
+                if (!meta.getEnchants().isEmpty()) {
+                    Map<String, Integer> enchants = new LinkedHashMap<>();
+                    for (Map.Entry<Enchantment, Integer> entry : meta.getEnchants().entrySet()) {
+                        enchants.put(entry.getKey().getKey().getKey(), entry.getValue());
+                    }
+                    map.put("enchantments", enchants);
+                }
+            }
+            items.add(map);
+        }
+        conf.raw().set(base + ".items", items);
+        conf.save();
+    }
+
+    private static String durationString(long millis) {
+        long seconds = Math.max(1L, millis / 1000L);
+        if (seconds % 86400L == 0) {
+            return (seconds / 86400L) + "j";
+        }
+        if (seconds % 3600L == 0) {
+            return (seconds / 3600L) + "h";
+        }
+        if (seconds % 60L == 0) {
+            return (seconds / 60L) + "m";
+        }
+        return seconds + "s";
+    }
+
     public List<KitDef> all() {
         return new ArrayList<>(kits.values());
     }

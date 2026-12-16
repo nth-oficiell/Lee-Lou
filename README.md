@@ -408,7 +408,7 @@ Limites assumées : les maps générées sont des modèles fonctionnels simples,
 - Le vanish est un état mémoire : il n'est pas conservé après un redémarrage.
 - Les schématiques WorldEdit v2 et v3 sont lues ; l'écriture se fait en v2. Les blocs inconnus d'une version plus récente sont ignorés au collage.
 - Un duel interrompu par un crash serveur ne peut pas restaurer les instantanés (ils sont en mémoire) ; les inventaires ne sont toutefois jamais vidés au départ, donc aucun objet n'est perdu.
-- BedWars sauvegarde les inventaires d'avant-partie dans `plugins/NTHCore/bedwars-inventories.yml` : après un crash, ils sont restaurés à la prochaine connexion, puis supprimés. Un arrêt propre, une fin de partie ou un `/bw leave` les restaure immédiatement.
+- BedWars ne conserve jamais l'inventaire d'avant-partie : l'inventaire, l'armure et la main secondaire sont vidés à l'entrée et à la sortie (anti-dupe). Seuls la position, le mode de jeu et le scoreboard précédents sont restaurés. Un joueur déconnecté en pleine partie retrouve uniquement son équipement BedWars à son retour.
 - Les maps BedWars générées sont volontairement simples (lobby, quatre îles, centre, lits, générateurs) : pour une map décorée, remplace-les par tes propres constructions et utilise les commandes de personnalisation. La génération initiale des deux maps ajoute environ 4 secondes au premier démarrage.
 - Les statistiques BedWars sont enregistrées en fin de partie ; un crash pendant une partie peut perdre les statistiques de cette partie, mais pas les inventaires d'avant-partie.
 - L'anti-triche est heuristique et par session : il ne détecte pas tous les cheats packet-level et ses statistiques `/sus` repartent à zéro à la déconnexion.
@@ -436,3 +436,30 @@ Limites assumées : les maps générées sont des modèles fonctionnels simples,
 - **Comptes premium** : avec `auth.premium-auto-login: true`, un serveur `online-mode=true` (ou un UUID Mojang) connecte le joueur sans `/register` ni `/login`.
 - **/invsee et /ecsee** : en mode édition, Maj-clic sur un objet de son inventaire le dépose chez le joueur cible (en plus du Maj-clic qui prend l'objet de la cible).
 - **Quêtes supprimées** : module désactivé, commande `/quests` retirée, bouton du menu remplacé par la boutique de shards.
+
+---
+
+## 19. Mise à jour : investissements, rôles avancés, confort admin et anti-dupe BedWars
+
+- **Banque : investissements** : intérêts automatiques versés toutes les 24 h (`bank.interest.enabled`, `percent: 2`, `max: 1 000 000`, `interval-hours: 24`), visibles dans `/bank` (item Banque et item Investissements). Journalisés (`INTERETS`).
+- **Taxe /pay progressive** : barème par tranches de richesse (`pay.progressive.brackets` dans `economy.yml`).
+- **Duels avec mise** : `/duel <joueur> [mise]`. Les deux mises sont prélevées à l'acceptation, le gagnant reçoit la totalité du pot (×2). Remboursement en cas d'égalité, d'abandon ou d'arrêt serveur.
+- **Boutique de shards enrichie** : Élytre, Netherite ×2, Plastron en Netherite, Pomme enchantée ×2, Shulker, Balise (`shards.yml`).
+- **Vanish furtif** : les joueurs sans `nthcore.vanish.see` voient un faux message de déconnexion/reconnexion (`vanish.fake-quit` / `vanish.fake-join`).
+- **/alt <joueur>** (`nthcore.mod.alt`) : comptes liés par adresse IP (journal des connexions).
+- **Freeze visuel** : particules de neige et barre d'action pendant le freeze.
+- **Rôles** : édition en GUI (`/role gui`), rôles temporaires (`/role temp <joueur> <role> <durée>`, expiration nette en base), création de rôle depuis la GUI, commandes `/lp user|group|list` façon LuckPerms.
+- **Couleurs** : dégradés `<gradient:#RRGGBB:#RRGGBB>texte</gradient>` et hexadécimal `&#RRGGBB` dans tous les textes.
+- **/kit edit <kit>** (`nthcore.kit.admin`) : GUI d'édition (ajouter l'objet en main, retirer un objet, cooldown, rôle, permission), sauvegarde immédiate dans `kits.yml`.
+- **Limites de homes par rôle** : `homes.role-limits` dans `homes.yml` (`-1` = illimité).
+- **/spawn bloqué en combat**.
+- **/back retiré** (commande, permission et configuration).
+- **/shop admin** (`nthcore.shop.admin`) : GUI d'édition des prix d'achat (clic gauche) et de vente (clic droit), sauvegarde dans `shop.yml`.
+- **/ah** : 4 tris (récent, prix croissant, prix décroissant, nom) et filtre « abordable ».
+- **/msg** : son de notification au destinataire.
+- **/annonce [titre <titre>] <message>** : titre possible, cooldown configurable (`moderation.annonce-cooldown-seconds`) sans cooldown pour `nthcore.admin`.
+- **/stats** : barres graphiques (combats, minage, temps de jeu, niveau, richesse).
+- **/nthcore menu** (`nthcore.admin`) : menu admin (reload, modules, rôles, boutique, kits, shards, boost, annonce, maintenance, paramètres).
+- **Maintenance** : `/maintenance [on|off|toggle|message <texte>|status]`, message et liste blanche dans `config.yml` (`maintenance.*`). Les opérateurs et la liste blanche peuvent toujours rejoindre.
+- **Alias de commandes** : `aliases.map` dans `config.yml` (`g: menu`, `b: balance`, `h: homes`, `k: kit`, `s: shop` par défaut).
+- **Anti-dupe BedWars** : l'inventaire, l'armure et la main secondaire sont vidés à l'entrée, à la sortie et en fin de partie ; plus aucune sauvegarde/restauration d'inventaire d'avant-partie (`Snapshot` supprimé).

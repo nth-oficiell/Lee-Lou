@@ -1,5 +1,6 @@
 package com.nthcore;
 
+import com.nthcore.aliases.AliasModule;
 import com.nthcore.anticheat.AntiCheatModule;
 import com.nthcore.auction.AuctionModule;
 import com.nthcore.bedwars.BedWarsModule;
@@ -22,6 +23,7 @@ import com.nthcore.economy.EconomyModule;
 import com.nthcore.gui.GuiManager;
 import com.nthcore.homes.HomesModule;
 import com.nthcore.kits.KitsModule;
+import com.nthcore.maintenance.MaintenanceModule;
 import com.nthcore.menu.MenuModule;
 import com.nthcore.moderation.ModerationModule;
 import com.nthcore.orders.OrdersModule;
@@ -152,6 +154,8 @@ public final class NTHCore extends JavaPlugin {
         modules.register(new RanksModule(this));
         modules.register(new StaffModeModule(this));
         modules.register(new AntiCheatModule(this));
+        modules.register(new MaintenanceModule(this));
+        modules.register(new AliasModule(this));
         modules.register(new BedWarsModule(this));
     }
 

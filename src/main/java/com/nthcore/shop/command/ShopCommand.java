@@ -32,6 +32,14 @@ public final class ShopCommand implements CommandExecutor, TabCompleter {
             plugin.msg().send(player, "general.no-permission");
             return true;
         }
+        if (args.length > 0 && args[0].equalsIgnoreCase("admin")) {
+            if (!player.hasPermission("nthcore.shop.admin")) {
+                plugin.msg().send(player, "general.no-permission");
+                return true;
+            }
+            shop.openEdit(player);
+            return true;
+        }
         if (args.length > 0) {
             shop.openCategory(player, args[0].toLowerCase(Locale.ROOT));
         } else {
@@ -44,7 +52,16 @@ public final class ShopCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
             String prefix = args[0].toLowerCase(Locale.ROOT);
-            return shop.prices().categories().stream().filter(id -> id.startsWith(prefix)).toList();
+            java.util.List<String> out = new java.util.ArrayList<>();
+            if (sender.hasPermission("nthcore.shop.admin") && "admin".startsWith(prefix)) {
+                out.add("admin");
+            }
+            for (String id : shop.prices().categories()) {
+                if (id.startsWith(prefix)) {
+                    out.add(id);
+                }
+            }
+            return out;
         }
         return List.of();
     }

@@ -46,7 +46,22 @@ public final class DuelCommand implements CommandExecutor, TabCompleter {
             case "leave", "quitter" -> module.leave(player);
             case "info" -> module.info(player);
             case "setarena" -> setArena(player, args);
-            default -> module.request(player, args[0]);
+            default -> {
+                long wager = 0L;
+                if (args.length >= 2) {
+                    try {
+                        wager = com.nthcore.core.Text.parseMoney(args[1]);
+                    } catch (NumberFormatException e) {
+                        plugin.msg().send(player, "economy.invalid-amount");
+                        return true;
+                    }
+                    if (wager < 0) {
+                        plugin.msg().send(player, "economy.invalid-amount");
+                        return true;
+                    }
+                }
+                module.request(player, args[0], wager);
+            }
         }
         return true;
     }
@@ -88,6 +103,9 @@ public final class DuelCommand implements CommandExecutor, TabCompleter {
             String sub = args[0].toLowerCase(Locale.ROOT);
             if (sub.equals("setarena")) {
                 return List.of("1", "2");
+            }
+            if (!SUBCOMMANDS.contains(sub)) {
+                return List.of("1000000", "10000000", "100000000");
             }
             if (sub.equals("accept") || sub.equals("deny") || sub.equals("refuse")) {
                 String prefix = args[1].toLowerCase(Locale.ROOT);

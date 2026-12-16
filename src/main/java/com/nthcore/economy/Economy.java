@@ -7,6 +7,7 @@ import com.nthcore.model.BankEntry;
 import com.nthcore.storage.BankDao;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -260,6 +261,31 @@ public final class Economy {
 
     public long payTax(long amount) {
         return taxPercent(amount, plugin.cfg().economy().dec("pay.tax-percent", 0D));
+    }
+
+    /** Taxe progressive de /pay selon la richesse (especes + banque) du payeur. */
+    public long payTax(UUID payer, long amount) {
+        return taxPercent(amount, payTaxPercent(payer));
+    }
+
+    public double payTaxPercent(UUID payer) {
+        var conf = plugin.cfg().economy();
+        double fallback = Math.max(0D, conf.dec("pay.tax-percent", 2D));
+        if (!conf.bool("pay.progressive.enabled", true)) {
+            return fallback;
+        }
+        long wealth = total(payer);
+        double percent = fallback;
+        for (Map<?, ?> bracket : conf.maps("pay.progressive.brackets")) {
+            Object rawThreshold = bracket.get("threshold");
+            long threshold = rawThreshold instanceof Number n ? Math.round(n.doubleValue() * 100D) : 0L;
+            Object rawPercent = bracket.get("percent");
+            double value = rawPercent instanceof Number n ? n.doubleValue() : fallback;
+            if (wealth >= threshold) {
+                percent = value;
+            }
+        }
+        return Math.max(0D, percent);
     }
 
     public String format(long cents) {

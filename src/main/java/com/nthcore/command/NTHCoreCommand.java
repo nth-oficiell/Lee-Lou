@@ -28,7 +28,7 @@ public final class NTHCoreCommand implements CommandExecutor, TabCompleter {
                     + " &8| &7API : &f" + plugin.getPluginMeta().getAPIVersion());
             plugin.msg().sendRaw(sender, "&7Modules : &f" + plugin.modules().ids().size());
             plugin.msg().sendRaw(sender, "&7Base : &f" + (plugin.db().mysql() ? "MySQL/MariaDB" : "SQLite"));
-            plugin.msg().sendRaw(sender, "&7Commandes : &f/nthcore reload &8| &f/nthcore modules");
+            plugin.msg().sendRaw(sender, "&7Commandes : &f/nthcore reload &8| &f/nthcore modules &8| &f/nthcore menu");
             return true;
         }
         switch (args[0].toLowerCase(Locale.ROOT)) {
@@ -55,9 +55,20 @@ public final class NTHCoreCommand implements CommandExecutor, TabCompleter {
                     plugin.msg().sendRaw(sender, "&8• &f" + module.id() + " &8- &a" + module.status());
                 }
             }
+            case "menu", "admin" -> {
+                if (!sender.hasPermission("nthcore.admin")) {
+                    plugin.msg().send(sender, "general.no-permission");
+                    return true;
+                }
+                if (!(sender instanceof org.bukkit.entity.Player player)) {
+                    plugin.msg().send(sender, "general.players-only");
+                    return true;
+                }
+                new AdminMenuGui(plugin, player).open();
+            }
             case "version" -> plugin.msg().sendRaw(sender, "&bNTHCore &f" + plugin.getPluginMeta().getVersion()
                     + " &7(Paper " + plugin.getPluginMeta().getAPIVersion() + ")");
-            default -> plugin.msg().send(sender, "general.usage", "usage", "/nthcore <reload|modules|version>");
+            default -> plugin.msg().send(sender, "general.usage", "usage", "/nthcore <reload|modules|menu|version>");
         }
         return true;
     }
@@ -66,7 +77,7 @@ public final class NTHCoreCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
             List<String> out = new ArrayList<>();
-            for (String option : List.of("reload", "modules", "version")) {
+            for (String option : List.of("reload", "modules", "menu", "version")) {
                 if (option.startsWith(args[0].toLowerCase(Locale.ROOT))) {
                     out.add(option);
                 }

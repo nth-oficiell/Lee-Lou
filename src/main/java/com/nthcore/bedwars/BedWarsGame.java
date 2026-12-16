@@ -67,7 +67,6 @@ public final class BedWarsGame implements Listener {
     private final NTHCore plugin;
     private final List<Arena> arenaChoices;
     private final BedWarsStatsDao statsDao;
-    private final SnapshotStore snapshotStore;
     private Arena arena;
     private final Map<UUID, Integer> arenaVotes = new HashMap<>();
     private final Map<UUID, BedWarsPlayer> players = new LinkedHashMap<>();
@@ -86,17 +85,17 @@ public final class BedWarsGame implements Listener {
                          double health, int food, GameMode mode) {
 
         static Saved of(Player player) {
-            return new Saved(Snapshot.copy(player.getInventory().getContents()),
-                    Snapshot.copy(player.getInventory().getArmorContents()),
-                    Snapshot.copy(player.getInventory().getItemInOffHand()),
+            return new Saved(copy(player.getInventory().getContents()),
+                    copy(player.getInventory().getArmorContents()),
+                    copy(player.getInventory().getItemInOffHand()),
                     player.getLevel(), player.getExp(), player.getHealth(), player.getFoodLevel(),
                     player.getGameMode());
         }
 
         void apply(Player player) {
-            player.getInventory().setContents(Snapshot.copy(contents));
-            player.getInventory().setArmorContents(Snapshot.copy(armor));
-            player.getInventory().setItemInOffHand(Snapshot.copy(offhand));
+            player.getInventory().setContents(copy(contents));
+            player.getInventory().setArmorContents(copy(armor));
+            player.getInventory().setItemInOffHand(copy(offhand));
             player.setLevel(level);
             player.setExp(exp);
             player.setGameMode(mode);
@@ -125,7 +124,6 @@ public final class BedWarsGame implements Listener {
         this.arenaChoices = arenaChoices == null || arenaChoices.isEmpty()
                 ? List.of(arena) : List.copyOf(arenaChoices);
         this.statsDao = new BedWarsStatsDao(plugin.db());
-        this.snapshotStore = new SnapshotStore(plugin);
         for (TeamColor team : TeamColor.values()) {
             bedAlive.put(team, true);
             bedBlocks.put(team, new HashSet<>());
@@ -181,10 +179,11 @@ public final class BedWarsGame implements Listener {
             plugin.msg().send(player, "bw.full", "count", max);
             return;
         }
-        Snapshot snapshot = Snapshot.of(player);
-        BedWarsPlayer bp = new BedWarsPlayer(uuid, player.getName(), snapshot, player.getScoreboard());
+        BedWarsPlayer bp = new BedWarsPlayer(uuid, player.getName(), player.getScoreboard(),
+                player.getLocation(), player.getGameMode(), player.getAllowFlight(), player.isFlying());
         players.put(uuid, bp);
-        snapshotStore.save(uuid, snapshot);
+        // Anti-dupe : l'inventaire est vide des l'entree en BedWars, aucun stuff n'est conserve.
+        clearInventory(player);
         player.teleport(arena.lobby());
         player.setGameMode(GameMode.ADVENTURE);
         player.setAllowFlight(false);
@@ -1238,18 +1237,7 @@ public final class BedWarsGame implements Listener {
         BedWarsPlayer bp = players.get(uuid);
         if (bp != null && state == State.RUNNING && offline.containsKey(uuid)) {
             rejoin(player, bp);
-            return;
         }
-        if (players.containsKey(uuid)) {
-            return;
-        }
-        Snapshot snapshot = snapshotStore.load(uuid);
-        if (snapshot == null) {
-            return;
-        }
-        snapshotStore.remove(player.getUniqueId());
-        SnapshotStore.apply(player, snapshot);
-        plugin.msg().send(player, "bw.inventory-restored");
     }
 
     private void recordStats(TeamColor winner) {
@@ -1339,7 +1327,6 @@ public final class BedWarsGame implements Listener {
             if (player != null) {
                 restore(player, bp);
             } else {
-                // Snapshot d'avant-partie conserve : restaure a sa prochaine connexion.
                 offline.remove(bp.uuid());
             }
         }
@@ -1379,28 +1366,29 @@ public final class BedWarsGame implements Listener {
         changedBlocks.putIfAbsent(block.getLocation(), block.getBlockData());
     }
 
+    private void clearInventory(Player player) {
+        player.setItemOnCursor(null);
+        player.getInventory().clear();
+        player.getInventory().setArmorContents(null);
+        player.getInventory().setItemInOffHand(null);
+    }
+
+    /** Sortie de BedWars : inventaire vide, retour a la position et au mode de jeu d'avant. */
     private void restore(Player player, BedWarsPlayer bp) {
-        Snapshot snapshot = bp.snapshot();
-        player.getInventory().setContents(Snapshot.copy(snapshot.contents()));
-        player.getInventory().setArmorContents(Snapshot.copy(snapshot.armor()));
-        player.getInventory().setItemInOffHand(Snapshot.copy(snapshot.offhand()));
-        player.setLevel(snapshot.level());
-        player.setExp(snapshot.exp());
-        player.setGameMode(snapshot.gameMode());
-        player.setAllowFlight(snapshot.allowFlight());
-        player.setFlying(snapshot.allowFlight() && snapshot.flying());
+        clearInventory(player);
+        player.setGameMode(bp.previousGameMode());
+        player.setAllowFlight(bp.previousAllowFlight());
+        player.setFlying(bp.previousAllowFlight() && bp.previousFlying());
         player.setFireTicks(0);
         player.setFallDistance(0F);
-        player.setFoodLevel(Math.max(1, snapshot.food()));
-        double max = maxHealth(player);
-        player.setHealth(Math.min(max, Math.max(1D, snapshot.health())));
+        player.setFoodLevel(20);
+        player.setHealth(maxHealth(player));
         BedWarsScoreboard.clear(player, bp.previousScoreboard());
-        if (snapshot.location() != null && snapshot.location().getWorld() != null) {
-            player.teleport(snapshot.location());
+        if (bp.previousLocation() != null && bp.previousLocation().getWorld() != null) {
+            player.teleport(bp.previousLocation());
         } else if (arena.lobby() != null) {
             player.teleport(arena.lobby());
         }
-        snapshotStore.remove(bp.uuid());
     }
 
     private void updateGameBoards() {
@@ -1472,6 +1460,21 @@ public final class BedWarsGame implements Listener {
     private double maxHealth(Player player) {
         var attribute = player.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
         return attribute == null ? 20D : attribute.getValue();
+    }
+
+    private static ItemStack copy(ItemStack item) {
+        return item == null ? null : item.clone();
+    }
+
+    private static ItemStack[] copy(ItemStack[] source) {
+        if (source == null) {
+            return new ItemStack[0];
+        }
+        ItemStack[] out = new ItemStack[source.length];
+        for (int i = 0; i < source.length; i++) {
+            out[i] = source[i] == null ? null : source[i].clone();
+        }
+        return out;
     }
 
     private void broadcast(String key, Object... placeholders) {

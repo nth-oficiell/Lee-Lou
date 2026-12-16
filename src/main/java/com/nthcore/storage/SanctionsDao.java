@@ -120,4 +120,24 @@ public final class SanctionsDao {
     public List<String> knownIps(UUID uuid) {
         return db.query("SELECT ip FROM ips WHERE uuid = ?", rs -> rs.getString(1), uuid.toString());
     }
+
+    public record LinkedAccount(UUID uuid, String name, long updated) {
+    }
+
+    /** Comptes ayant partage au moins une IP avec ce joueur. */
+    public List<LinkedAccount> linkedAccounts(UUID uuid) {
+        return db.query("SELECT i2.uuid, a.name, i2.updated FROM ips i1 "
+                        + "JOIN ips i2 ON i1.ip = i2.ip "
+                        + "LEFT JOIN accounts a ON a.uuid = i2.uuid "
+                        + "WHERE i1.uuid = ? AND i2.uuid <> ? ORDER BY i2.updated DESC",
+                rs -> {
+                    UUID id;
+                    try {
+                        id = UUID.fromString(rs.getString(1));
+                    } catch (IllegalArgumentException e) {
+                        return null;
+                    }
+                    return new LinkedAccount(id, rs.getString(2), rs.getLong(3));
+                }, uuid.toString(), uuid.toString());
+    }
 }

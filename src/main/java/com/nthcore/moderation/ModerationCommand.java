@@ -17,7 +17,9 @@ import org.bukkit.entity.Player;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** Toutes les commandes de moderation, enregistrees une a une dans le module. */
 public final class ModerationCommand implements CommandExecutor, TabCompleter {
@@ -27,6 +29,7 @@ public final class ModerationCommand implements CommandExecutor, TabCompleter {
 
     private final NTHCore plugin;
     private final ModerationModule module;
+    private final Map<UUID, Long> annonceCooldowns = new ConcurrentHashMap<>();
 
     public ModerationCommand(NTHCore plugin, ModerationModule module) {
         this.plugin = plugin;
@@ -51,6 +54,7 @@ public final class ModerationCommand implements CommandExecutor, TabCompleter {
             case "history" -> history(sender, args);
             case "staffchat" -> staffChat(sender, args);
             case "annonce" -> annonce(sender, args);
+            case "alt" -> alt(sender, args);
             default -> true;
         };
     }
@@ -366,13 +370,75 @@ public final class ModerationCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (args.length == 0) {
-            return usage(sender, "/annonce <message>");
+            return usage(sender, "/annonce [titre] <message>");
         }
-        String message = Text.color("&8[&b&lAnnonce&8] &f" + String.join(" ", args));
+        String title = null;
+        int start = 0;
+        if (args[0].equalsIgnoreCase("titre") || args[0].equalsIgnoreCase("title")) {
+            if (args.length < 3) {
+                return usage(sender, "/annonce titre <titre> <message>");
+            }
+            title = args[1];
+            start = 2;
+        }
+        String body = String.join(" ", java.util.Arrays.copyOfRange(args, start, args.length));
+        if (!sender.hasPermission("nthcore.admin")) {
+            long cooldownMs = Math.max(0, plugin.cfg().main().integer("moderation.annonce-cooldown-seconds", 30)) * 1000L;
+            if (sender instanceof Player player && cooldownMs > 0) {
+                long now = System.currentTimeMillis();
+                Long until = annonceCooldowns.get(player.getUniqueId());
+                if (until != null && until > now) {
+                    plugin.msg().send(player, "moderation.annonce.cooldown", "time", Text.duration(until - now));
+                    return true;
+                }
+                annonceCooldowns.put(player.getUniqueId(), now + cooldownMs);
+            }
+        }
+        String message = Text.color("&8[&b&lAnnonce&8] &f" + body);
         for (Player online : Bukkit.getOnlinePlayers()) {
             online.sendMessage(message);
+            if (title != null) {
+                Fx.title(online, "&b&l" + title, "&f" + body, 10, 60, 10);
+            }
         }
         plugin.getServer().getConsoleSender().sendMessage(message);
+        return true;
+    }
+
+    // -------------------------------------------------------------------- alt
+
+    private boolean alt(CommandSender sender, String[] args) {
+        if (!require(sender, "nthcore.mod.alt")) {
+            return true;
+        }
+        if (args.length < 1) {
+            return usage(sender, "/alt <joueur>");
+        }
+        UUID target = Players.find(plugin, args[0]);
+        if (target == null) {
+            return notFound(sender, args[0]);
+        }
+        String name = displayName(target, args[0]);
+        List<String> ips = plugin.sanctionsDao().knownIps(target);
+        plugin.msg().sendRaw(sender, "&8— &c&lComptes liés à &f" + name + " &8—");
+        if (ips.isEmpty()) {
+            plugin.msg().send(sender, "moderation.alt.none", "player", name);
+            return true;
+        }
+        plugin.msg().sendRaw(sender, "&7IP connues : &f" + String.join(", ", ips));
+        List<com.nthcore.storage.SanctionsDao.LinkedAccount> linked = plugin.sanctionsDao().linkedAccounts(target);
+        if (linked.isEmpty()) {
+            plugin.msg().send(sender, "moderation.alt.none", "player", name);
+            return true;
+        }
+        for (com.nthcore.storage.SanctionsDao.LinkedAccount account : linked) {
+            Player online = Bukkit.getPlayer(account.uuid());
+            String accountName = account.name() == null || account.name().isBlank()
+                    ? account.uuid().toString().substring(0, 8) : account.name();
+            plugin.msg().sendRaw(sender, "&8• &f" + accountName
+                    + (online != null ? " &a(en ligne)" : " &7(hors ligne)")
+                    + " &8| &7derniere activite : &f" + Text.date(account.updated()));
+        }
         return true;
     }
 

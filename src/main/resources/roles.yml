@@ -27,7 +27,6 @@ roles:
       - nthcore.homes.use
       - nthcore.spawn
       - nthcore.tpa
-      - nthcore.back
       - nthcore.rtp
       - nthcore.duel
       - nthcore.report
@@ -92,6 +91,7 @@ roles:
       - nthcore.mod.kick
       - nthcore.mod.freeze
       - nthcore.mod.pop
+      - nthcore.mod.alt
       - nthcore.mod.warn
       - nthcore.mod.history
       - nthcore.mod.staffchat
@@ -129,6 +129,7 @@ roles:
       - nthcore.nick
       - nthcore.nick.others
       - nthcore.kit.admin
+      - nthcore.shop.admin
       - nthcore.invsee.edit
       - nthcore.ecsee.edit
       - nthcore.vanish.other

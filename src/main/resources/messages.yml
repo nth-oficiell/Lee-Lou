@@ -58,6 +58,7 @@ economy:
     withdrawn: "&aRetrait de &e{amount}&a. Banque : &6{balance}"
     insufficient: "&cSolde insuffisant."
     history-empty: "&7Aucune operation enregistree."
+    interest-paid: "&aInterets bancaires verses : &e{amount} &a(banque : &6{balance}&a)."
   baltop:
     header: "&8— &6&lClassement des plus riches &8—"
     entry: "&e#{rank} &f{player} &8- &a{amount}"
@@ -78,6 +79,9 @@ shop:
   quantity:
     title: "&8» &b&lChoisir une quantite"
   empty: "&7Aucun objet dans cette categorie."
+  edit:
+    updated: "&aPrix de &f{item} &amis a jour : &e{price}&a."
+    failed: "&cImpossible de modifier ce prix."
   price:
     buy: "&7Achat : &a{buy} &8/ {amount}"
     sell: "&7Vente : &e{sell} &8/ {amount}"
@@ -196,6 +200,10 @@ moderation:
     header: "&8— &cSanctions de &f{player} &8—"
     empty: "&7Aucune sanction."
     entry: "&8• &f{type} &8| &7{reason} &8| &7par &f{staff} &8| &7{duration}"
+  alt:
+    none: "&cAucun compte lie trouve pour &f{player}&c."
+  annonce:
+    cooldown: "&cAttends encore &f{time} &cavant d'envoyer une autre annonce."
   staffchat:
     format: "&8[&dStaff&8] &f{player} &8» &d{message}"
   ip:
@@ -361,6 +369,13 @@ kits:
   not-found: "&cKit inconnu."
   preview: "&7Apercu du kit"
   no-space: "&cFais de la place dans ton inventaire avant de recuperer ce kit."
+  edit:
+    added: "&aObjet ajoute au kit : &f{item}&a."
+    removed: "&eObjet retire du kit : &f{item}&e."
+    hand-empty: "&cTiens un objet en main pour l'ajouter au kit."
+    cooldown: "&aCooldown du kit defini sur &f{time}&a."
+    role: "&aRole du kit defini sur &f{role}&a."
+    permission: "&aPermission du kit definie sur &f{permission}&a."
 
 staff:
   invsee:
@@ -387,6 +402,8 @@ vanish:
   other: "&aVanish de &f{player} &a: &f{state}&a."
   actionbar-on: "&7Vanish : &aactivé"
   actionbar-off: "&7Vanish : &cdésactivé"
+  fake-quit: "&e{player} a quitte le serveur."
+  fake-join: "&e{player} a rejoint le serveur."
 
 rtpqueue:
   joined: "&aFile RTP rejointe : position &f{position}&a/&f{total}&a."
@@ -418,6 +435,12 @@ duel:
   left: "&7Tu as quitté le duel (forfait)."
   no-request: "&cAucune demande de duel de &f{player}&c."
   no-commands: "&cImpossible d'utiliser cette commande pendant un duel."
+  sent-wager: "&aDemande de duel avec mise de &e{amount} &aenvoyee a &f{player}&a. Il a &f{time}&a pour repondre."
+  received-wager: "&e{player} &ete defie en duel avec une mise de &e{amount}&e ! &a/duel accept {player} &7ou &c/duel deny {player}&7."
+  wager-insufficient: "&cL'un des joueurs n'a pas assez d'argent pour la mise de &f{amount}&c."
+  wager-won: "&a&lGain du pari : &e{amount}&a !"
+  wager-lost: "&cMise perdue : &f{amount}&c."
+  wager-refunded: "&eMise remboursee : &f{amount}&e."
 
 schem:
   folder: "&7Dossier des schématiques : &f{folder}"
@@ -579,6 +602,13 @@ combat:
   tagged: "&cTu es en combat ! Impossible de te deconnecter pendant &f{time}&c."
   ended: "&aTu n'es plus en combat."
   logout: "&c{player} &7a tente de se deconnecter en combat : son stuff est tombe au sol !"
+  spawn-blocked: "&cImpossible d'utiliser /spawn en combat."
+
+maintenance:
+  enabled: "&cMode maintenance active. Les joueurs non autorises ne peuvent plus rejoindre."
+  disabled: "&aMode maintenance desactive. Les joueurs peuvent rejoindre."
+  message-set: "&aMessage de maintenance defini : &f{message}"
+  status: "&7Mode maintenance : &f{state}&7."
 
 boost:
   activated: "&aBoost &f{multiplier} &aactive pour &f{target} &a: &e{type} &7pendant &f{duration}&a."
@@ -614,3 +644,5 @@ roles:
   inherit-usage: "&7Utilisation : &f/role inherit <role> <add|remove> <role-parent>"
   check-yes: "&aOui : &f{player} &apossede &f{permission}&a."
   check-no: "&cNon : &f{player} &cne possede pas &f{permission}&c."
+  temp-set: "&aRole &f{role} &aattribue a &f{player} &apendant &f{time}&a."
+  invalid-id: "&cIdentifiant de role invalide (lettres, chiffres, _ et - uniquement)."

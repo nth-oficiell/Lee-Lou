@@ -6,6 +6,7 @@ import com.nthcore.core.Module;
 import com.nthcore.core.Text;
 import com.nthcore.model.Sanction;
 import org.bukkit.Bukkit;
+import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -29,12 +30,13 @@ public final class ModerationModule implements Module, Listener {
 
     private static final List<String> COMMANDS = List.of(
             "ban", "tempban", "unban", "banip", "unbanip", "mute", "tempmute",
-            "unmute", "kick", "freeze", "pop", "warn", "history", "staffchat", "annonce");
+            "unmute", "kick", "freeze", "pop", "warn", "history", "staffchat", "annonce", "alt");
 
     private final NTHCore plugin;
     private final Set<UUID> frozen = ConcurrentHashMap.newKeySet();
     private PopCheck popCheck;
     private BukkitTask cleanupTask;
+    private BukkitTask freezeTask;
 
     public ModerationModule(NTHCore plugin) {
         this.plugin = plugin;
@@ -56,12 +58,34 @@ public final class ModerationModule implements Module, Listener {
         }
         cleanupTask = Bukkit.getScheduler().runTaskTimerAsynchronously(plugin,
                 () -> plugin.sanctionsDao().expireOutdated(), 200L, 1200L);
+        freezeTask = Bukkit.getScheduler().runTaskTimer(plugin, this::freezeEffects, 10L, 10L);
+    }
+
+    /** Effets visuels autour des joueurs immobilises. */
+    private void freezeEffects() {
+        if (frozen.isEmpty()) {
+            return;
+        }
+        for (UUID uuid : frozen) {
+            Player player = Bukkit.getPlayer(uuid);
+            if (player == null || !player.isOnline()) {
+                continue;
+            }
+            player.getWorld().spawnParticle(Particle.SNOWFLAKE, player.getLocation().add(0, 1.0, 0),
+                    14, 0.45, 0.8, 0.45, 0.01);
+            player.getWorld().spawnParticle(Particle.END_ROD, player.getLocation().add(0, 0.2, 0),
+                    4, 0.3, 0.1, 0.3, 0.005);
+            Fx.actionBar(player, "&b❄ Immobilisé par le staff");
+        }
     }
 
     @Override
     public void disable() {
         if (cleanupTask != null) {
             cleanupTask.cancel();
+        }
+        if (freezeTask != null) {
+            freezeTask.cancel();
         }
         if (popCheck != null) {
             popCheck.clear();

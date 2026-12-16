@@ -1,16 +1,21 @@
 package com.nthcore.bedwars;
 
+import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.scoreboard.Scoreboard;
 
 import java.util.UUID;
 
-/** Etat d'un joueur dans le lobby ou la partie. */
+/** Etat d'un joueur dans le lobby ou la partie. Aucun inventaire d'avant-partie n'est conserve. */
 public final class BedWarsPlayer {
 
     private final UUID uuid;
     private final String name;
-    private final Snapshot snapshot;
     private final Scoreboard previousScoreboard;
+    private final Location previousLocation;
+    private final GameMode previousGameMode;
+    private final boolean previousAllowFlight;
+    private final boolean previousFlying;
     private TeamColor team;
     private boolean alive = true;
     private boolean eliminated;
@@ -18,11 +23,15 @@ public final class BedWarsPlayer {
     private int deaths;
     private int beds;
 
-    public BedWarsPlayer(UUID uuid, String name, Snapshot snapshot, Scoreboard previousScoreboard) {
+    public BedWarsPlayer(UUID uuid, String name, Scoreboard previousScoreboard, Location previousLocation,
+                         GameMode previousGameMode, boolean previousAllowFlight, boolean previousFlying) {
         this.uuid = uuid;
         this.name = name;
-        this.snapshot = snapshot;
         this.previousScoreboard = previousScoreboard;
+        this.previousLocation = previousLocation == null ? null : previousLocation.clone();
+        this.previousGameMode = previousGameMode == null ? GameMode.SURVIVAL : previousGameMode;
+        this.previousAllowFlight = previousAllowFlight;
+        this.previousFlying = previousFlying;
     }
 
     public UUID uuid() {
@@ -33,12 +42,24 @@ public final class BedWarsPlayer {
         return name;
     }
 
-    public Snapshot snapshot() {
-        return snapshot;
-    }
-
     public Scoreboard previousScoreboard() {
         return previousScoreboard;
+    }
+
+    public Location previousLocation() {
+        return previousLocation;
+    }
+
+    public GameMode previousGameMode() {
+        return previousGameMode;
+    }
+
+    public boolean previousAllowFlight() {
+        return previousAllowFlight;
+    }
+
+    public boolean previousFlying() {
+        return previousFlying;
     }
 
     public TeamColor team() {

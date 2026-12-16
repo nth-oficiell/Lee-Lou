@@ -121,6 +121,38 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
                 : "seulement les objets du catalogue"));
     }
 
+    /** Modifie le prix d'achat ou de vente d'un article dans shop.yml puis recharge. */
+    public boolean updatePrice(String categoryId, Material material, boolean buy, long cents) {
+        ShopCategory category = category(categoryId);
+        if (category == null || material == null) {
+            return false;
+        }
+        Conf conf = plugin.cfg().shop();
+        List<Map<?, ?>> rawItems = conf.maps("categories." + categoryId + ".items");
+        boolean found = false;
+        List<Map<String, Object>> updated = new ArrayList<>();
+        for (Map<?, ?> raw : rawItems) {
+            Map<String, Object> copy = new LinkedHashMap<>();
+            for (Map.Entry<?, ?> entry : raw.entrySet()) {
+                copy.put(String.valueOf(entry.getKey()), entry.getValue());
+            }
+            Material item = copy.get("material") == null ? null
+                    : Material.matchMaterial(String.valueOf(copy.get("material")));
+            if (item == material) {
+                copy.put(buy ? "buy" : "sell", Math.round(Math.max(0L, cents)) / 100D);
+                found = true;
+            }
+            updated.add(copy);
+        }
+        if (!found) {
+            return false;
+        }
+        conf.raw().set("categories." + categoryId + ".items", updated);
+        conf.save();
+        reload();
+        return true;
+    }
+
     private ShopItem readItem(String category, Map<?, ?> raw) {
         Object materialRaw = raw.get("material");
         if (materialRaw == null) {

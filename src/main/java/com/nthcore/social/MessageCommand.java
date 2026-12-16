@@ -93,6 +93,7 @@ public final class MessageCommand implements CommandExecutor, TabCompleter {
         plugin.msg().send(from, "msg.sent", "player", to.getName(), "message", message);
         plugin.msg().send(to, "msg.received", "player", from.getName(), "message", message);
         com.nthcore.core.Fx.click(to);
+        com.nthcore.core.Fx.play(to, org.bukkit.Sound.BLOCK_NOTE_BLOCK_PLING, 0.8F, 1.4F);
     }
 
     @Override

@@ -47,10 +47,25 @@ public final class HomesService {
         return material == null ? "RED_BED" : material.name();
     }
 
-    /** Limite de homes en fonction des permissions reelles du joueur. */
+    /** Limite de homes en fonction du role et des permissions reelles du joueur. */
     public int limit(Player player) {
         int defaultLimit = plugin.cfg().homes().integer("homes.default-limit", 2);
         int best = defaultLimit;
+        com.nthcore.roles.RolesModule roles = plugin.modules() == null ? null
+                : plugin.modules().get("roles", com.nthcore.roles.RolesModule.class);
+        if (roles != null) {
+            for (String roleId : roles.effectiveRoles(player.getUniqueId())) {
+                String path = "homes.role-limits." + roleId;
+                if (!plugin.cfg().homes().has(path)) {
+                    continue;
+                }
+                int value = plugin.cfg().homes().integer(path, defaultLimit);
+                if (value < 0) {
+                    return -1;
+                }
+                best = Math.max(best, value);
+            }
+        }
         for (String permission : plugin.cfg().homes().keys("homes.limits")) {
             if (!player.hasPermission(permission)) {
                 continue;

@@ -86,7 +86,7 @@ public final class PayCommand implements CommandExecutor, TabCompleter {
             Fx.error(sender);
             return;
         }
-        long tax = plugin.economy().payTax(cents);
+        long tax = plugin.economy().payTax(sender.getUniqueId(), cents);
         long received = Math.max(0L, cents - tax);
         if (!plugin.economy().transfer(sender.getUniqueId(), target, cents)) {
             plugin.msg().send(sender, "economy.not-enough", "amount", Text.money(cents),

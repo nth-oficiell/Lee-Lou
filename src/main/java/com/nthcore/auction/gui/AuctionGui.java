@@ -23,7 +23,8 @@ public final class AuctionGui extends PaginatedGui<Listing> {
     private final AuctionModule module;
     private final String query;
     private Category category = Category.TOUS;
-    private boolean priceSort;
+    private SortMode sort = SortMode.RECENT;
+    private boolean affordableOnly;
 
     public AuctionGui(NTHCore plugin, Player player, AuctionModule module, String query) {
         super(plugin, player);
@@ -41,8 +42,19 @@ public final class AuctionGui extends PaginatedGui<Listing> {
                 filtered.add(listing);
             }
         }
-        if (priceSort) {
-            filtered.sort(Comparator.comparingLong(Listing::price));
+        if (affordableOnly) {
+            long balance = plugin.economy().balance(player.getUniqueId());
+            filtered.removeIf(listing -> listing.price() > balance);
+        }
+        switch (sort) {
+            case PRICE_ASC -> filtered.sort(Comparator.comparingLong(Listing::price));
+            case PRICE_DESC -> filtered.sort(Comparator.comparingLong(Listing::price).reversed());
+            case NAME -> filtered.sort(Comparator.comparing(listing -> {
+                ItemStack item = module.itemOf(listing);
+                return item == null ? "" : item.getType().name();
+            }));
+            default -> {
+            }
         }
         setEntries(filtered);
     }
@@ -84,7 +96,7 @@ public final class AuctionGui extends PaginatedGui<Listing> {
 
     @Override
     protected void renderExtras() {
-        set(4, Items.button(Material.HOPPER,
+        set(2, Items.button(Material.HOPPER,
                         "&e&lCatégorie : &f" + category.label(),
                         List.of("&7Filtrer les annonces par type d'objet.",
                                 "",
@@ -96,15 +108,28 @@ public final class AuctionGui extends PaginatedGui<Listing> {
                     reloadEntries();
                     refresh();
                 });
-        set(8, Items.button(Material.COMPARATOR,
-                        "&b&lTri : &f" + (priceSort ? "prix croissant" : "plus récentes"),
+        set(4, Items.button(Material.COMPARATOR,
+                        "&b&lTri : &f" + sort.label(),
                         List.of("&7Changer l'ordre d'affichage.",
                                 "",
-                                "&7Tri actuel : &f" + (priceSort ? "prix croissant" : "plus récentes"),
+                                "&7Tri actuel : &f" + sort.label(),
                                 "&eClic pour changer")),
                 event -> {
                     Fx.click(player);
-                    priceSort = !priceSort;
+                    sort = sort.next();
+                    reloadEntries();
+                    refresh();
+                });
+        set(6, Items.button(affordableOnly ? Material.LIME_DYE : Material.GRAY_DYE,
+                        "&a&lFiltre : &f" + (affordableOnly ? "abordable" : "tous"),
+                        List.of("&7N'afficher que les annonces",
+                                "&7que tu peux payer.",
+                                "",
+                                "&7Filtre actuel : &f" + (affordableOnly ? "abordable" : "tous"),
+                                "&eClic pour changer")),
+                event -> {
+                    Fx.click(player);
+                    affordableOnly = !affordableOnly;
                     reloadEntries();
                     refresh();
                 });
@@ -153,6 +178,28 @@ public final class AuctionGui extends PaginatedGui<Listing> {
                     Fx.click(player);
                     module.openHistory(player);
                 });
+    }
+
+    private enum SortMode {
+        RECENT("plus récentes"),
+        PRICE_ASC("prix croissant"),
+        PRICE_DESC("prix décroissant"),
+        NAME("nom A-Z");
+
+        private final String label;
+
+        SortMode(String label) {
+            this.label = label;
+        }
+
+        public String label() {
+            return label;
+        }
+
+        public SortMode next() {
+            SortMode[] values = values();
+            return values[(ordinal() + 1) % values.length];
+        }
     }
 
     /** Catégories simples derivees du materiau, sans configuration supplementaire. */

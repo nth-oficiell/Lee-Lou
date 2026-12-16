@@ -50,8 +50,8 @@ public final class DuelModule implements Module, Listener {
         return service == null ? "inactif" : service.activeCount() + " duel(s)";
     }
 
-    public void request(Player challenger, String target) {
-        service.request(challenger, target);
+    public void request(Player challenger, String target, long wager) {
+        service.request(challenger, target, wager);
     }
 
     public void accept(Player target, String expectedName) {

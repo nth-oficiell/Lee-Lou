@@ -21,7 +21,8 @@ import java.util.UUID;
 public final class RolesCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBS = List.of(
-            "list", "info", "set", "add", "remove", "create", "delete", "prefix", "perm", "inherit", "check");
+            "list", "info", "set", "add", "temp", "remove", "create", "delete", "prefix", "perm", "inherit",
+            "check", "gui");
 
     private final NTHCore plugin;
     private final RolesModule module;
@@ -43,7 +44,9 @@ public final class RolesCommand implements CommandExecutor, TabCompleter {
             case "info" -> info(sender, args);
             case "set", "definir" -> set(sender, args, "set");
             case "add", "ajouter" -> set(sender, args, "add");
+            case "temp", "temporaire" -> temp(sender, args);
             case "remove", "retirer", "del" -> set(sender, args, "remove");
+            case "gui", "editeur", "editor" -> gui(sender);
             case "create", "creer" -> create(sender, args);
             case "delete", "suppr", "supprimer" -> delete(sender, args);
             case "prefix", "prefixe" -> prefix(sender, args);
@@ -131,6 +134,49 @@ public final class RolesCommand implements CommandExecutor, TabCompleter {
             }
         }
         Fx.success(sender instanceof Player player ? player : null);
+    }
+
+    private void temp(CommandSender sender, String[] args) {
+        if (!admin(sender)) {
+            return;
+        }
+        if (args.length < 4) {
+            plugin.msg().send(sender, "general.usage", "usage", "/role temp <joueur> <role> <duree>");
+            return;
+        }
+        UUID target = resolve(args[1]);
+        if (target == null) {
+            plugin.msg().send(sender, "general.player-not-found", "player", args[1]);
+            return;
+        }
+        RolesModule.RoleDef def = module.definition(args[2]);
+        if (def == null) {
+            plugin.msg().send(sender, "roles.not-found", "role", args[2]);
+            return;
+        }
+        long duration;
+        try {
+            duration = Text.parseDuration(args[3]);
+        } catch (IllegalArgumentException e) {
+            plugin.msg().send(sender, "general.usage", "usage", "/role temp <joueur> <role> <duree>");
+            return;
+        }
+        module.addRole(target, def.id(), duration);
+        String name = Players.name(plugin, target);
+        plugin.msg().send(sender, "roles.temp-set", "player", name, "role", def.id(),
+                "time", Text.duration(duration));
+        Fx.success(sender instanceof Player player ? player : null);
+    }
+
+    private void gui(CommandSender sender) {
+        if (!admin(sender)) {
+            return;
+        }
+        if (!(sender instanceof Player player)) {
+            plugin.msg().send(sender, "general.players-only");
+            return;
+        }
+        new RolesGui(plugin, module, player).open();
     }
 
     private void create(CommandSender sender, String[] args) {
@@ -259,7 +305,7 @@ public final class RolesCommand implements CommandExecutor, TabCompleter {
             if (sub.equals("create") || sub.equals("delete")) {
                 return List.of();
             }
-            if (sub.equals("set") || sub.equals("add") || sub.equals("remove")
+            if (sub.equals("set") || sub.equals("add") || sub.equals("temp") || sub.equals("remove")
                     || sub.equals("info") || sub.equals("check")) {
                 return filter(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(), args[1]);
             }
@@ -267,12 +313,15 @@ public final class RolesCommand implements CommandExecutor, TabCompleter {
         }
         if (args.length == 3) {
             String sub = args[0].toLowerCase(Locale.ROOT);
-            if (sub.equals("set") || sub.equals("add") || sub.equals("remove")) {
+            if (sub.equals("set") || sub.equals("add") || sub.equals("temp") || sub.equals("remove")) {
                 return filter(new ArrayList<>(module.definitions().keySet()), args[2]);
             }
             if (sub.equals("perm") || sub.equals("inherit")) {
                 return filter(List.of("add", "remove"), args[2]);
             }
+        }
+        if (args.length == 4 && args[0].equalsIgnoreCase("temp")) {
+            return filter(List.of("30m", "1h", "1j", "7j", "30j"), args[3]);
         }
         return List.of();
     }

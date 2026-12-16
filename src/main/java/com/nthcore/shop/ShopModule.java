@@ -73,6 +73,14 @@ public final class ShopModule implements Module, Listener, ShopBridge {
         new com.nthcore.shop.gui.ShopCategoryGui(plugin, this, player, prices.category(categoryId)).open();
     }
 
+    public void openEdit(Player player) {
+        new com.nthcore.shop.gui.ShopEditGui(plugin, this, player).open();
+    }
+
+    public boolean setPrice(String categoryId, Material material, boolean buy, long cents) {
+        return prices.updatePrice(categoryId, material, buy, cents);
+    }
+
     // ------------------------------------------------------------ ShopBridge
 
     @Override

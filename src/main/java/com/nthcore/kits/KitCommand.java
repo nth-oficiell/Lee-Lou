@@ -36,6 +36,23 @@ public final class KitCommand implements CommandExecutor, TabCompleter {
             new KitGui(plugin, service, player).open();
             return true;
         }
+        if (args[0].equalsIgnoreCase("edit")) {
+            if (!player.hasPermission("nthcore.kit.admin")) {
+                plugin.msg().send(player, "general.no-permission");
+                return true;
+            }
+            if (args.length < 2) {
+                plugin.msg().send(player, "general.usage", "usage", "/kit edit <kit>");
+                return true;
+            }
+            KitDef target = service.kit(args[1]);
+            if (target == null) {
+                plugin.msg().send(player, "kits.not-found");
+                return true;
+            }
+            new KitEditGui(plugin, service, player, target).open();
+            return true;
+        }
         KitDef kit = service.kit(args[0]);
         if (kit == null) {
             plugin.msg().send(player, "kits.not-found");
@@ -47,10 +64,22 @@ public final class KitCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (args.length == 2 && args[0].equalsIgnoreCase("edit") && sender.hasPermission("nthcore.kit.admin")) {
+            List<String> ids = new ArrayList<>();
+            for (KitDef kit : service.all()) {
+                if (kit.id().startsWith(args[1].toLowerCase(Locale.ROOT))) {
+                    ids.add(kit.id());
+                }
+            }
+            return ids;
+        }
         if (args.length != 1) {
             return List.of();
         }
         List<String> ids = new ArrayList<>();
+        if (sender.hasPermission("nthcore.kit.admin") && "edit".startsWith(args[0].toLowerCase(Locale.ROOT))) {
+            ids.add("edit");
+        }
         for (KitDef kit : service.all()) {
             if (kit.id().startsWith(args[0].toLowerCase(Locale.ROOT))) {
                 ids.add(kit.id());

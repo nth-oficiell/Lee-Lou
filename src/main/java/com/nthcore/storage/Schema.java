@@ -167,6 +167,7 @@ public final class Schema {
                 "CREATE TABLE IF NOT EXISTS player_roles ("
                         + "uuid " + uid + " NOT NULL,"
                         + "role " + txt + " NOT NULL,"
+                        + "expires BIGINT NOT NULL DEFAULT 0,"
                         + "PRIMARY KEY (uuid, role))"
         );
 
@@ -187,6 +188,14 @@ public final class Schema {
                 // Colonne deja presente.
             }
         }
+        // Migration douce : expiration des roles temporaires.
+        if (!hasColumn("player_roles", "expires")) {
+            try {
+                db.ddl("ALTER TABLE player_roles ADD COLUMN expires BIGINT NOT NULL DEFAULT 0");
+            } catch (StorageException ignored) {
+                // Colonne deja presente.
+            }
+        }
 
         index("idx_orders_material", "CREATE INDEX {IF} idx_orders_material ON orders (material)");
         index("idx_orders_owner", "CREATE INDEX {IF} idx_orders_owner ON orders (owner)");
@@ -199,6 +208,15 @@ public final class Schema {
         index("idx_reports_status", "CREATE INDEX {IF} idx_reports_status ON reports (status, created)");
         index("idx_ignores_uuid", "CREATE INDEX {IF} idx_ignores_uuid ON ignores (uuid)");
         index("idx_bw_stats_wins", "CREATE INDEX {IF} idx_bw_stats_wins ON bw_stats (wins, kills)");
+    }
+
+    private boolean hasColumn(String table, String column) {
+        if (db.mysql()) {
+            return db.queryOne("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS "
+                    + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?",
+                    rs -> rs.getString(1), table, column) != null;
+        }
+        return db.query("PRAGMA table_info(" + table + ")", rs -> rs.getString("name")).contains(column);
     }
 
     private void index(String name, String sql) {

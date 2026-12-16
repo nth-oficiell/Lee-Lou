@@ -119,6 +119,8 @@ moderation:
   pop-timeout-seconds: 10
   # Fichier de journalisation des consultations d'inventaire.
   staff-log-file: staff-actions.log
+  # Cooldown de /annonce pour les non-admins (secondes). Les admins (nthcore.admin) n'ont aucun cooldown.
+  annonce-cooldown-seconds: 30
 
 auth:
   # Longueur minimale d'un mot de passe.
@@ -284,3 +286,19 @@ anticheat:
 combat:
   tag-seconds: 15
   broadcast-logout: true
+
+# Mode maintenance : seuls les operateurs et la liste blanche peuvent rejoindre.
+maintenance:
+  enabled: false
+  message: "&cLe serveur est en maintenance. Reviens plus tard !"
+  whitelist: []
+
+# Alias de commandes : alias -> commande cible.
+aliases:
+  enabled: true
+  map:
+    g: menu
+    b: balance
+    h: homes
+    k: kit
+    s: shop

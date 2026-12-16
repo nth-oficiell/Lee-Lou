@@ -16,17 +16,23 @@ final class Duel {
     private final String secondName;
     private final Snapshot firstSaved;
     private final Snapshot secondSaved;
+    private final long wager;
     private boolean active;
     private BukkitTask countdown;
 
     Duel(UUID first, String firstName, Snapshot firstSaved,
-         UUID second, String secondName, Snapshot secondSaved) {
+         UUID second, String secondName, Snapshot secondSaved, long wager) {
         this.first = first;
         this.firstName = firstName;
         this.firstSaved = firstSaved;
         this.second = second;
         this.secondName = secondName;
         this.secondSaved = secondSaved;
+        this.wager = Math.max(0L, wager);
+    }
+
+    long wager() {
+        return wager;
     }
 
     UUID first() {

@@ -64,3 +64,51 @@ shop:
     lore:
       - "&7Soin rapide en combat."
     enchantments: {}
+  - id: elytra
+    material: ELYTRA
+    amount: 1
+    price: 400
+    name: "&d&lElytra"
+    lore:
+      - "&7Voler librement dans le ciel."
+    enchantments: { unbreaking: 3 }
+  - id: netherite
+    material: NETHERITE_INGOT
+    amount: 2
+    price: 350
+    name: "&4&lLingots de netherite x2"
+    lore:
+      - "&7Le materiau le plus resistant."
+    enchantments: {}
+  - id: netherite_chestplate
+    material: NETHERITE_CHESTPLATE
+    amount: 1
+    price: 900
+    name: "&4&lPlastron en netherite"
+    lore:
+      - "&7Armure ultime du serveur."
+    enchantments: { protection: 4, unbreaking: 3 }
+  - id: pomme_enchantee
+    material: ENCHANTED_GOLDEN_APPLE
+    amount: 2
+    price: 150
+    name: "&6&lPommes dorees enchantees x2"
+    lore:
+      - "&7Soin et resistance maximaux."
+    enchantments: {}
+  - id: shulker
+    material: SHULKER_BOX
+    amount: 1
+    price: 200
+    name: "&d&lShulker box"
+    lore:
+      - "&7Stockage portable supplementaire."
+    enchantments: {}
+  - id: beacon
+    material: BEACON
+    amount: 1
+    price: 1200
+    name: "&e&lBalise"
+    lore:
+      - "&7Effets de zone pour ta base."
+    enchantments: {}

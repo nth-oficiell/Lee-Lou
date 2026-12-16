@@ -16,8 +16,77 @@ public final class Text {
     private Text() {
     }
 
+    private static final java.util.regex.Pattern GRADIENT = java.util.regex.Pattern.compile(
+            "<gradient:(#[0-9a-fA-F]{6}):(#[0-9a-fA-F]{6})>(.*?)</gradient>", java.util.regex.Pattern.DOTALL);
+    private static final java.util.regex.Pattern HEX = java.util.regex.Pattern.compile("&#([0-9a-fA-F]{6})");
+
     public static String color(String input) {
-        return input == null ? "" : ChatColor.translateAlternateColorCodes('&', input);
+        if (input == null) {
+            return "";
+        }
+        String out = applyGradients(input);
+        out = ChatColor.translateAlternateColorCodes('&', out);
+        return applyHex(out);
+    }
+
+    /** Remplace <gradient:#RRGGBB:#RRGGBB>texte</gradient> par un degrade hexadecimale. */
+    private static String applyGradients(String input) {
+        if (!input.contains("<gradient:")) {
+            return input;
+        }
+        java.util.regex.Matcher matcher = GRADIENT.matcher(input);
+        StringBuffer buffer = new StringBuffer();
+        while (matcher.find()) {
+            String colored = gradient(matcher.group(1), matcher.group(2), matcher.group(3));
+            matcher.appendReplacement(buffer, java.util.regex.Matcher.quoteReplacement(colored));
+        }
+        matcher.appendTail(buffer);
+        return buffer.toString();
+    }
+
+    private static String gradient(String from, String to, String text) {
+        int r1 = Integer.parseInt(from.substring(1, 3), 16);
+        int g1 = Integer.parseInt(from.substring(3, 5), 16);
+        int b1 = Integer.parseInt(from.substring(5, 7), 16);
+        int r2 = Integer.parseInt(to.substring(1, 3), 16);
+        int g2 = Integer.parseInt(to.substring(3, 5), 16);
+        int b2 = Integer.parseInt(to.substring(5, 7), 16);
+        int length = text.length();
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < length; i++) {
+            double ratio = length <= 1 ? 0D : (double) i / (double) (length - 1);
+            int r = (int) Math.round(r1 + (r2 - r1) * ratio);
+            int g = (int) Math.round(g1 + (g2 - g1) * ratio);
+            int b = (int) Math.round(b1 + (b2 - b1) * ratio);
+            sb.append(hexCode(r, g, b)).append(text.charAt(i));
+        }
+        return sb.toString();
+    }
+
+    private static String applyHex(String input) {
+        if (!input.contains("&#")) {
+            return input;
+        }
+        java.util.regex.Matcher matcher = HEX.matcher(input);
+        StringBuffer buffer = new StringBuffer();
+        while (matcher.find()) {
+            String hex = matcher.group(1);
+            int r = Integer.parseInt(hex.substring(0, 2), 16);
+            int g = Integer.parseInt(hex.substring(2, 4), 16);
+            int b = Integer.parseInt(hex.substring(4, 6), 16);
+            matcher.appendReplacement(buffer, java.util.regex.Matcher.quoteReplacement(hexCode(r, g, b)));
+        }
+        matcher.appendTail(buffer);
+        return buffer.toString();
+    }
+
+    private static String hexCode(int r, int g, int b) {
+        String hex = String.format("%02X%02X%02X", r, g, b);
+        StringBuilder sb = new StringBuilder("\u00a7x");
+        for (int i = 0; i < hex.length(); i++) {
+            sb.append('\u00a7').append(hex.charAt(i));
+        }
+        return sb.toString();
     }
 
     public static List<String> color(List<String> input) {

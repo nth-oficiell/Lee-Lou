@@ -11,7 +11,7 @@ load: POSTWORLD
 commands:
   nthcore:
     description: Administration de NTHCore.
-    usage: /nthcore <reload|modules|version>
+    usage: /nthcore <reload|modules|menu|version>
     aliases: [nth, nthc]
   balance:
     description: Affiche ton solde.
@@ -39,7 +39,7 @@ commands:
     aliases: [with]
   shop:
     description: Ouvre la boutique.
-    usage: /shop [categorie]
+    usage: /shop [categorie|admin]
     aliases: [boutique]
   sell:
     description: Ouvre le menu de vente.
@@ -85,12 +85,15 @@ commands:
   pop:
     description: Consomme le totem d'un joueur et mesure le temps de remise en main.
     usage: /pop <joueur>
+  alt:
+    description: Affiche les comptes lies par IP a un joueur.
+    usage: /alt <joueur>
   warn:
     description: Avertit un joueur.
     usage: /warn <joueur> <raison>
   annonce:
     description: Envoie une annonce a tout le serveur.
-    usage: /annonce <message>
+    usage: /annonce [titre <titre>] <message>
     aliases: [announce]
   history:
     description: Historique des sanctions d'un joueur.
@@ -140,9 +143,6 @@ commands:
   tpauto:
     description: Accepte automatiquement les demandes de teleportation.
     usage: /tpauto
-  back:
-    description: Retourne a ta position precedente.
-    usage: /back
   rtp:
     description: Teleportation aleatoire securisee.
     usage: /rtp [monde]
@@ -150,13 +150,19 @@ commands:
     description: File d'attente de teleportation aleatoire.
     usage: /rtpqueue [leave|status]
     aliases: [rtpqueu, rtpq]
+  lp:
+    description: Commandes rapides de roles facon LuckPerms.
+    usage: /lp <user|group|list> ...
+  maintenance:
+    description: Active ou desactive le mode maintenance.
+    usage: /maintenance <on|off|toggle|message <texte>|status>
   vanish:
     description: Active ou desactive l'invisibilite du staff.
     usage: /vanish [joueur]
     aliases: [v]
   duel:
     description: Defie un joueur en duel.
-    usage: /duel <joueur|accept|deny|leave|setarena|info>
+    usage: /duel <joueur [mise]|accept|deny|leave|setarena|info>
     aliases: [duels]
   schem:
     description: Gere les schematiques du serveur.
@@ -191,7 +197,7 @@ commands:
     usage: /prefix [joueur] [texte|reset]
   role:
     description: Gere les roles, prefixes et permissions (facon LuckPerms).
-    usage: /role [list|info|set|add|remove|create|delete|prefix|perm|inherit|check]
+    usage: /role [list|info|set|add|remove|create|delete|prefix|perm|inherit|check|temp|gui]
     aliases: [roles, grade, grades]
   shards:
     description: Boutique de shards et gestion.
@@ -264,7 +270,7 @@ commands:
     usage: /nick <pseudo|reset> [joueur]
   kit:
     description: Menu des kits.
-    usage: /kit [nom]
+    usage: /kit [nom|edit <kit>]
     aliases: [kits]
   invsee:
     description: Consulte l'inventaire d'un joueur.
@@ -299,6 +305,7 @@ permissions:
       nthcore.mod.kick: true
       nthcore.mod.freeze: true
       nthcore.mod.pop: true
+      nthcore.mod.alt: true
       nthcore.mod.warn: true
       nthcore.mod.history: true
       nthcore.annonce: true
@@ -416,6 +423,9 @@ permissions:
   nthcore.mod.pop:
     description: Tester le totem d'un joueur avec /pop et mesurer le temps de remise.
     default: op
+  nthcore.mod.alt:
+    description: Verifier les comptes lies par IP avec /alt.
+    default: op
   nthcore.mod.warn:
     description: Avertir un joueur avec /warn.
     default: op
@@ -442,9 +452,6 @@ permissions:
     default: op
   nthcore.tpa:
     description: Utiliser /tpa.
-    default: true
-  nthcore.back:
-    description: Utiliser /back.
     default: true
   nthcore.rtp:
     description: Teleportation aleatoire et file /rtpqueue.

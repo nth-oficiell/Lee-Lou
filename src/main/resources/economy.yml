@@ -11,8 +11,16 @@ starting-balance: 10000000
 autosave-interval-seconds: 5
 
 pay:
-  # Taxe en pourcentage, prelevee sur le montant recu.
+  # Taxe de base en pourcentage, prelevee sur le montant recu.
   tax-percent: 2
+  # Taxe progressive selon la richesse du payeur (especes + banque).
+  progressive:
+    enabled: true
+    brackets:
+      - { threshold: 0, percent: 1 }
+      - { threshold: 1000000, percent: 2 }
+      - { threshold: 10000000, percent: 3 }
+      - { threshold: 100000000, percent: 5 }
   # Au-dela de ce montant, une confirmation est demandee.
   confirm-threshold: 1000000
   min-amount: 0.01
@@ -20,11 +28,15 @@ pay:
 bank:
   # Le depot/retrait se fait par saisie dans le chat.
   use-chat-input: true
-  # Interets automatiques (desactives par defaut).
+  # Interets automatiques sur l'argent depose en banque.
   interest:
-    enabled: false
-    percent: 0
-    max: 10000
+    enabled: true
+    # Pourcentage de la banque verse a chaque periode.
+    percent: 2
+    # Gain maximum par periode.
+    max: 1000000
+    # Periode de versement (heures).
+    interval-hours: 24
 
 levels:
   # XP necessaire pour le niveau 1 -> 2.

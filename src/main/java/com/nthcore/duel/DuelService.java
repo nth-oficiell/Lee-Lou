@@ -21,6 +21,7 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -37,7 +38,7 @@ final class DuelService {
 
     private static final Set<String> BLOCKED_COMMANDS = Set.of(
             "spawn", "sethome", "home", "homes", "delhome", "tpa", "tpaccept", "tpdeny",
-            "back", "rtp", "rtpqueue", "rtpqueu", "rtpq", "shop", "boutique", "sell",
+            "rtp", "rtpqueue", "rtpqueu", "rtpq", "shop", "boutique", "sell",
             "ah", "hdv", "orders", "commande", "kit", "kits", "warp", "warps");
 
     private final NTHCore plugin;
@@ -51,7 +52,7 @@ final class DuelService {
 
     // ------------------------------------------------------------- demandes
 
-    void request(Player challenger, String targetName) {
+    void request(Player challenger, String targetName, long wager) {
         Player target = Bukkit.getPlayerExact(targetName);
         if (target == null) {
             plugin.msg().send(challenger, "general.target-offline");
@@ -69,19 +70,32 @@ final class DuelService {
             plugin.msg().send(challenger, "duel.busy");
             return;
         }
+        long stake = Math.max(0L, wager);
+        if (stake > 0 && !plugin.economy().has(challenger.getUniqueId(), stake)) {
+            plugin.msg().send(challenger, "duel.wager-insufficient", "amount", Text.money(stake));
+            Fx.error(challenger);
+            return;
+        }
         int seconds = Math.max(10, plugin.cfg().main().integer("duel.request-seconds", 60));
         DuelRequest previous = requests.put(target.getUniqueId(),
                 new DuelRequest(challenger.getUniqueId(), challenger.getName(),
-                        System.currentTimeMillis() + seconds * 1000L));
+                        System.currentTimeMillis() + seconds * 1000L, stake));
         if (previous != null) {
             Player old = Bukkit.getPlayer(previous.challenger());
             if (old != null) {
                 plugin.msg().send(old, "duel.expired");
             }
         }
-        plugin.msg().send(challenger, "duel.sent",
-                "player", target.getName(), "time", Text.duration(seconds * 1000L));
-        plugin.msg().send(target, "duel.received", "player", challenger.getName());
+        if (stake > 0) {
+            plugin.msg().send(challenger, "duel.sent-wager", "player", target.getName(),
+                    "time", Text.duration(seconds * 1000L), "amount", Text.money(stake));
+            plugin.msg().send(target, "duel.received-wager", "player", challenger.getName(),
+                    "amount", Text.money(stake));
+        } else {
+            plugin.msg().send(challenger, "duel.sent",
+                    "player", target.getName(), "time", Text.duration(seconds * 1000L));
+            plugin.msg().send(target, "duel.received", "player", challenger.getName());
+        }
         Fx.click(challenger);
         Fx.click(target);
     }
@@ -119,7 +133,31 @@ final class DuelService {
             Fx.error(target);
             return;
         }
-        start(challenger, target, arena);
+        long wager = request.wager();
+        if (wager > 0) {
+            if (!plugin.economy().has(challenger.getUniqueId(), wager)
+                    || !plugin.economy().has(target.getUniqueId(), wager)) {
+                plugin.msg().send(challenger, "duel.wager-insufficient", "amount", Text.money(wager));
+                plugin.msg().send(target, "duel.wager-insufficient", "amount", Text.money(wager));
+                Fx.error(target);
+                return;
+            }
+            if (!plugin.economy().withdraw(challenger.getUniqueId(), wager)) {
+                plugin.msg().send(challenger, "duel.wager-insufficient", "amount", Text.money(wager));
+                plugin.msg().send(target, "duel.wager-insufficient", "amount", Text.money(wager));
+                return;
+            }
+            if (!plugin.economy().withdraw(target.getUniqueId(), wager)) {
+                plugin.economy().refund(challenger.getUniqueId(), wager);
+                plugin.msg().send(challenger, "duel.wager-insufficient", "amount", Text.money(wager));
+                plugin.msg().send(target, "duel.wager-insufficient", "amount", Text.money(wager));
+                Fx.error(target);
+                return;
+            }
+            plugin.economy().log(challenger.getUniqueId(), "DUEL", -wager, "Mise de duel");
+            plugin.economy().log(target.getUniqueId(), "DUEL", -wager, "Mise de duel");
+        }
+        start(challenger, target, arena, wager);
     }
 
     void deny(Player target, String expectedName) {
@@ -193,11 +231,11 @@ final class DuelService {
 
     // --------------------------------------------------------- demarrage
 
-    private void start(Player first, Player second, Arena arena) {
+    private void start(Player first, Player second, Arena arena, long wager) {
         Snapshot firstSaved = snapshot(first);
         Snapshot secondSaved = snapshot(second);
         Duel duel = new Duel(first.getUniqueId(), first.getName(), firstSaved,
-                second.getUniqueId(), second.getName(), secondSaved);
+                second.getUniqueId(), second.getName(), secondSaved, wager);
         duels.put(first.getUniqueId(), duel);
         duels.put(second.getUniqueId(), duel);
         plugin.msg().send(first, "duel.accepted", "player", second.getName());
@@ -271,6 +309,7 @@ final class DuelService {
 
         if (!duel.active()) {
             removeDuel(duel);
+            refundWagers(duel);
             Player other = Bukkit.getPlayer(duel.other(dead.getUniqueId()));
             if (other != null && other.isOnline()) {
                 plugin.msg().send(other, "duel.draw");
@@ -284,12 +323,14 @@ final class DuelService {
         Player other = Bukkit.getPlayer(otherId);
         removeDuel(duel);
         plugin.msg().send(dead, "duel.lose", "player", duel.name(otherId));
+        loseWager(duel, dead);
         Fx.error(dead);
         if (other != null && other.isOnline()) {
             plugin.msg().send(other, "duel.win", "player", dead.getName());
             Fx.success(other);
             applySnapshotLater(other, duel.saved(otherId), 1L);
         }
+        payoutWinner(duel, otherId);
     }
 
     void onRespawn(PlayerRespawnEvent event, Player player) {
@@ -325,6 +366,12 @@ final class DuelService {
             Fx.success(other);
             applySnapshotLater(other, duel.saved(otherId), 1L);
         }
+        if (duel.active()) {
+            payoutWinner(duel, otherId);
+            loseWager(duel, player);
+        } else {
+            refundWagers(duel);
+        }
     }
 
     private void finishForfeit(Duel duel, Player leaver) {
@@ -340,6 +387,45 @@ final class DuelService {
             Fx.success(other);
             applySnapshotLater(other, duel.saved(otherId), 1L);
         }
+        payoutWinner(duel, otherId);
+        loseWager(duel, leaver);
+    }
+
+    private void payoutWinner(Duel duel, UUID winnerId) {
+        long wager = duel.wager();
+        if (wager <= 0) {
+            return;
+        }
+        long pot = wager * 2L;
+        plugin.economy().refund(winnerId, pot);
+        plugin.economy().log(winnerId, "DUEL", pot, "Gain de duel");
+        Player winner = Bukkit.getPlayer(winnerId);
+        if (winner != null) {
+            plugin.msg().send(winner, "duel.wager-won", "amount", Text.money(pot));
+            Fx.money(winner);
+        }
+    }
+
+    private void loseWager(Duel duel, Player loser) {
+        if (duel.wager() <= 0 || loser == null) {
+            return;
+        }
+        plugin.msg().send(loser, "duel.wager-lost", "amount", Text.money(duel.wager()));
+    }
+
+    private void refundWagers(Duel duel) {
+        long wager = duel.wager();
+        if (wager <= 0) {
+            return;
+        }
+        for (UUID id : List.of(duel.first(), duel.second())) {
+            plugin.economy().refund(id, wager);
+            plugin.economy().log(id, "DUEL", wager, "Remboursement de mise");
+            Player online = Bukkit.getPlayer(id);
+            if (online != null) {
+                plugin.msg().send(online, "duel.wager-refunded", "amount", Text.money(wager));
+            }
+        }
     }
 
     private void abort(Duel duel) {
@@ -347,6 +433,7 @@ final class DuelService {
             return;
         }
         removeDuel(duel);
+        refundWagers(duel);
         Player first = Bukkit.getPlayer(duel.first());
         Player second = Bukkit.getPlayer(duel.second());
         if (first != null && first.isOnline()) {
@@ -500,7 +587,7 @@ final class DuelService {
         plugin.msg().sendRaw(sender, "&7Duels en cours : &f" + activeCount());
         plugin.msg().sendRaw(sender, "&7Demandes en attente : &f" + requests.size());
         plugin.msg().sendRaw(sender, "&7Arene : " + (arena() == null ? "&cnon configuree" : "&aconfiguree"));
-        plugin.msg().sendRaw(sender, "&f/duel <joueur> &8- &7defier un joueur");
+        plugin.msg().sendRaw(sender, "&f/duel <joueur> [mise] &8- &7defier un joueur (mise en argent optionnelle)");
         plugin.msg().sendRaw(sender, "&f/duel accept|deny [joueur] &8- &7repondre");
         plugin.msg().sendRaw(sender, "&f/duel leave &8- &7abandonner");
     }
@@ -516,6 +603,7 @@ final class DuelService {
     void shutdown() {
         for (Duel duel : new HashSet<>(duels.values())) {
             removeDuel(duel);
+            refundWagers(duel);
             Player first = Bukkit.getPlayer(duel.first());
             Player second = Bukkit.getPlayer(duel.second());
             if (first != null && first.isOnline()) {

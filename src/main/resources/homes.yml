@@ -11,6 +11,14 @@ homes:
     nthcore.homes.limit.10: 10
     nthcore.homes.limit.20: 20
     nthcore.homes.unlimited: -1
+  # Limites par role NTHCore (roles.yml). -1 = illimite.
+  role-limits:
+    joueur: 2
+    vip: 5
+    vip_plus: 10
+    moderateur: 10
+    administrateur: -1
+    owner: -1
   # Nom maximum d'un home.
   max-name-length: 16
   # Icone par defaut d'un home.
@@ -35,10 +43,6 @@ tpa:
   max-pending: 5
   # Cooldown entre deux demandes (secondes).
   cooldown: 10
-
-back:
-  # Nombre de positions conservees par joueur.
-  history-size: 5
 
 rtp:
   # Rayon maximum de teleportation aleatoire.

@@ -1,0 +1,131 @@
+package com.nthcore.shop.gui;
+
+import com.nthcore.NTHCore;
+import com.nthcore.core.Fx;
+import com.nthcore.core.Items;
+import com.nthcore.core.Text;
+import com.nthcore.gui.Gui;
+import com.nthcore.gui.PaginatedGui;
+import com.nthcore.shop.ShopCategory;
+import com.nthcore.shop.ShopItem;
+import com.nthcore.shop.ShopModule;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Editeur de la boutique en GUI : categories puis prix d'achat/vente des articles. */
+public final class ShopEditGui extends Gui {
+
+    private static final int[] SLOTS = {
+            10, 11, 12, 13, 14, 15, 16,
+            19, 20, 21, 22, 23, 24, 25};
+
+    private final ShopModule shop;
+
+    public ShopEditGui(NTHCore plugin, ShopModule shop, Player player) {
+        super(plugin, player);
+        this.shop = shop;
+    }
+
+    @Override
+    public String title() {
+        return "&8» &c&lShop &8• &fEditeur";
+    }
+
+    @Override
+    public int rows() {
+        return 4;
+    }
+
+    @Override
+    public void render() {
+        frame();
+        set(4, Items.of(Material.COMPARATOR, "&c&lEditeur de boutique", List.of(
+                "&7Clique une categorie pour modifier",
+                "&7les prix d'achat et de vente.")));
+        List<ShopCategory> categories = shop.prices().categoryList();
+        for (int i = 0; i < categories.size() && i < SLOTS.length; i++) {
+            ShopCategory category = categories.get(i);
+            set(SLOTS[i], Items.of(category.icon(), category.name(), List.of(
+                    "&7Articles : &f" + category.items().size(),
+                    "",
+                    "&eClic pour ouvrir")), event -> {
+                Fx.click(player);
+                new ItemsGui(plugin, shop, player, category).open();
+            });
+        }
+        closeButton(31);
+    }
+
+    /** Liste des articles d'une categorie, clic gauche = achat, clic droit = vente. */
+    public static final class ItemsGui extends PaginatedGui<ShopItem> {
+
+        private final ShopModule shop;
+        private final ShopCategory category;
+
+        public ItemsGui(NTHCore plugin, ShopModule shop, Player player, ShopCategory category) {
+            super(plugin, player);
+            this.shop = shop;
+            this.category = category;
+            setEntries(new ArrayList<>(category.items()));
+        }
+
+        @Override
+        public String title() {
+            return "&8» &cEditeur &8• " + Text.plain(category.name());
+        }
+
+        @Override
+        protected ItemStack entryItem(ShopItem item) {
+            List<String> lore = new ArrayList<>();
+            lore.add("&7Achat : &a" + Text.money(item.buy()) + " &8(&7lot de " + item.amount() + "&8)");
+            lore.add("&7Vente : &6" + Text.money(item.sell()));
+            lore.add("");
+            lore.add("&eClic gauche : &7modifier le prix d'achat");
+            lore.add("&eClic droit : &7modifier le prix de vente");
+            return Items.of(item.material(), item.name(), lore,
+                    Math.max(1, Math.min(item.material().getMaxStackSize(), item.amount())), false);
+        }
+
+        @Override
+        protected void onEntryClick(ShopItem item, InventoryClickEvent event) {
+            boolean buy = !event.isRightClick();
+            plugin.input().askMoney(player,
+                    buy ? "Nouveau prix d'ACHAT (lot de " + item.amount() + ") ?"
+                            : "Nouveau prix de VENTE (lot de " + item.amount() + ") ?",
+                    cents -> {
+                        if (shop.setPrice(category.id(), item.material(), buy, cents)) {
+                            plugin.msg().send(player, "shop.edit.updated",
+                                    "item", Text.plain(item.name()),
+                                    "price", Text.money(cents));
+                            ShopCategory refreshed = shop.prices().category(category.id());
+                            if (refreshed != null) {
+                                new ItemsGui(plugin, shop, player, refreshed).open();
+                            }
+                        } else {
+                            plugin.msg().send(player, "shop.edit.failed");
+                        }
+                    },
+                    input -> plugin.msg().send(player, "economy.invalid-amount"));
+        }
+
+        @Override
+        protected String emptyLabel() {
+            return "Aucun article dans cette categorie.";
+        }
+
+        @Override
+        protected void renderFooter() {
+            set(46, Items.button(Material.ARROW, "&e&lRetour",
+                            List.of("&7Revenir aux categories.")),
+                    event -> {
+                        Fx.click(player);
+                        new ShopEditGui(plugin, shop, player).open();
+                    });
+        }
+    }
+}

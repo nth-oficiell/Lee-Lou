@@ -11,6 +11,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.permissions.PermissionAttachment;
+import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -38,6 +39,7 @@ public final class RolesModule implements Module, Listener {
     private final Map<String, RoleDef> definitions = new LinkedHashMap<>();
     private final Map<UUID, Set<String>> assigned = new HashMap<>();
     private final Map<UUID, PermissionAttachment> attachments = new HashMap<>();
+    private BukkitTask expiryTask;
 
     public RolesModule(NTHCore plugin) {
         this.plugin = plugin;
@@ -53,11 +55,17 @@ public final class RolesModule implements Module, Listener {
         load();
         Bukkit.getPluginManager().registerEvents(this, plugin);
         plugin.command("role", new RolesCommand(plugin, this));
+        plugin.command("lp", new LpCommand(plugin, this));
+        expiryTask = Bukkit.getScheduler().runTaskTimer(plugin, this::cleanupExpired, 1200L, 1200L);
         applyAll();
     }
 
     @Override
     public void disable() {
+        if (expiryTask != null) {
+            expiryTask.cancel();
+            expiryTask = null;
+        }
         for (UUID uuid : new ArrayList<>(attachments.keySet())) {
             Player online = Bukkit.getPlayer(uuid);
             if (online != null) {
@@ -114,7 +122,18 @@ public final class RolesModule implements Module, Listener {
 
     public Set<String> assigned(UUID uuid) {
         return assigned.computeIfAbsent(uuid, id -> new HashSet<>(plugin.db().query(
-                "SELECT role FROM player_roles WHERE uuid = ?", rs -> rs.getString(1), id.toString())));
+                "SELECT role FROM player_roles WHERE uuid = ? AND (expires = 0 OR expires > ?)",
+                rs -> rs.getString(1), id.toString(), System.currentTimeMillis())));
+    }
+
+    /** Supprime les roles temporaires expires et reapplique les permissions. */
+    public void cleanupExpired() {
+        int removed = plugin.db().update("DELETE FROM player_roles WHERE expires > 0 AND expires <= ?",
+                System.currentTimeMillis());
+        if (removed > 0) {
+            assigned.clear();
+            applyAll();
+        }
     }
 
     public Set<String> effectiveRoles(UUID uuid) {
@@ -174,7 +193,8 @@ public final class RolesModule implements Module, Listener {
             String id = role.toLowerCase(Locale.ROOT);
             if (definitions.containsKey(id)) {
                 clean.add(id);
-                plugin.db().update("INSERT INTO player_roles (uuid, role) VALUES (?, ?)", uuid.toString(), id);
+                plugin.db().update("INSERT INTO player_roles (uuid, role, expires) VALUES (?, ?, 0)",
+                        uuid.toString(), id);
             }
         }
         assigned.put(uuid, clean);
@@ -185,9 +205,32 @@ public final class RolesModule implements Module, Listener {
     }
 
     public void addRole(UUID uuid, String role) {
-        Set<String> current = new HashSet<>(assigned(uuid));
-        current.add(role.toLowerCase(Locale.ROOT));
-        setRoles(uuid, current);
+        addRole(uuid, role, 0L);
+    }
+
+    /** Ajoute un role, temporaire si durationMillis > 0. */
+    public boolean addRole(UUID uuid, String role, long durationMillis) {
+        String id = role == null ? "" : role.toLowerCase(Locale.ROOT);
+        if (!definitions.containsKey(id)) {
+            return false;
+        }
+        long expires = durationMillis <= 0 ? 0L : System.currentTimeMillis() + durationMillis;
+        plugin.db().update("DELETE FROM player_roles WHERE uuid = ? AND role = ?", uuid.toString(), id);
+        plugin.db().update("INSERT INTO player_roles (uuid, role, expires) VALUES (?, ?, ?)",
+                uuid.toString(), id, expires);
+        assigned.remove(uuid);
+        Player online = Bukkit.getPlayer(uuid);
+        if (online != null) {
+            apply(online);
+        }
+        return true;
+    }
+
+    public long roleExpiry(UUID uuid, String role) {
+        Long value = plugin.db().queryOne(
+                "SELECT expires FROM player_roles WHERE uuid = ? AND role = ?",
+                rs -> rs.getLong(1), uuid.toString(), role.toLowerCase(Locale.ROOT));
+        return value == null ? 0L : value;
     }
 
     public void removeRole(UUID uuid, String role) {
@@ -281,6 +324,31 @@ public final class RolesModule implements Module, Listener {
         conf().raw().set("roles." + clean, null);
         conf().save();
         plugin.db().update("DELETE FROM player_roles WHERE role = ?", clean);
+        assigned.clear();
+        load();
+        applyAll();
+        return true;
+    }
+
+    public boolean setWeight(String id, int weight) {
+        String clean = id.toLowerCase(Locale.ROOT);
+        if (!definitions.containsKey(clean)) {
+            return false;
+        }
+        conf().raw().set("roles." + clean + ".weight", weight);
+        conf().save();
+        load();
+        applyAll();
+        return true;
+    }
+
+    public boolean setDefaultRole(String id, boolean value) {
+        String clean = id.toLowerCase(Locale.ROOT);
+        if (!definitions.containsKey(clean)) {
+            return false;
+        }
+        conf().raw().set("roles." + clean + ".default", value);
+        conf().save();
         load();
         applyAll();
         return true;

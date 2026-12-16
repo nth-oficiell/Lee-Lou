@@ -39,15 +39,26 @@ public final class VanishService implements Listener {
     public boolean toggle(Player player) {
         if (vanished.remove(player.getUniqueId())) {
             show(player);
+            fakeBroadcast(player, "vanish.fake-join");
             plugin.msg().send(player, "vanish.disabled");
             Fx.actionBar(player, plugin.msg().text("vanish.actionbar-off"));
             return false;
         }
         vanished.add(player.getUniqueId());
         hide(player);
+        fakeBroadcast(player, "vanish.fake-quit");
         plugin.msg().send(player, "vanish.enabled");
         Fx.actionBar(player, plugin.msg().text("vanish.actionbar-on"));
         return true;
+    }
+
+    /** Faux message de connexion/deconnexion visible par les joueurs non-staff. */
+    private void fakeBroadcast(Player player, String key) {
+        for (Player other : Bukkit.getOnlinePlayers()) {
+            if (!other.equals(player) && !other.hasPermission(SEE_PERMISSION)) {
+                plugin.msg().send(other, key, "player", player.getName());
+            }
+        }
     }
 
     public void shutdown() {
@@ -94,7 +105,9 @@ public final class VanishService implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        vanished.remove(event.getPlayer().getUniqueId());
+        if (vanished.remove(event.getPlayer().getUniqueId())) {
+            event.setQuitMessage(null);
+        }
     }
 
     @EventHandler

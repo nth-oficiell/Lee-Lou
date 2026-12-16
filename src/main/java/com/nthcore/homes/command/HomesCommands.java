@@ -47,7 +47,6 @@ public final class HomesCommands implements CommandExecutor, TabCompleter {
             case "tpaccept" -> tpaccept(sender, target, args);
             case "tpdeny" -> tpdeny(sender, target, args);
             case "tpauto" -> tpauto(sender, target);
-            case "back" -> back(sender, target);
             case "rtp" -> rtp(sender, target, args);
             default -> plugin.msg().send(sender, "general.unknown-command");
         }
@@ -163,6 +162,13 @@ public final class HomesCommands implements CommandExecutor, TabCompleter {
         if (!permission(player, "nthcore.spawn")) {
             return;
         }
+        com.nthcore.combat.CombatModule combat = plugin.modules() == null ? null
+                : plugin.modules().get("combat", com.nthcore.combat.CombatModule.class);
+        if (combat != null && combat.inCombat(player.getUniqueId())) {
+            plugin.msg().send(player, "combat.spawn-blocked");
+            Fx.error(player);
+            return;
+        }
         module.teleports().teleportSpawn(player);
     }
 
@@ -251,17 +257,6 @@ public final class HomesCommands implements CommandExecutor, TabCompleter {
         }
         boolean enabled = plugin.prefs().toggle(player.getUniqueId(), "tpauto", false);
         plugin.msg().send(player, enabled ? "homes.tpauto.enabled" : "homes.tpauto.disabled");
-    }
-
-    private void back(CommandSender sender, Player player) {
-        if (player == null) {
-            plugin.msg().send(sender, "general.players-only");
-            return;
-        }
-        if (!permission(player, "nthcore.back")) {
-            return;
-        }
-        module.teleports().back(player);
     }
 
     private void rtp(CommandSender sender, Player player, String[] args) {
