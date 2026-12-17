@@ -40,7 +40,7 @@ public final class BedWarsScoreboard {
     }
 
     public static void game(Player player, TeamColor team, boolean bedAlive, int kills,
-                            int aliveTeams, int alivePlayers) {
+                            int aliveTeams, int alivePlayers, int totalTeams) {
         Scoreboard board = create(player);
         Objective objective = objective(board);
         clearEntries(board);
@@ -52,7 +52,7 @@ public final class BedWarsScoreboard {
                     : ChatColor.RED + "✘ detruit"), 6);
         }
         set(board, objective, KILLS_LINE + ChatColor.YELLOW + kills, 5);
-        set(board, objective, TEAMS_LINE + ChatColor.YELLOW + aliveTeams + ChatColor.GRAY + "/4", 4);
+        set(board, objective, TEAMS_LINE + ChatColor.YELLOW + aliveTeams + ChatColor.GRAY + "/" + totalTeams, 4);
         set(board, objective, PLAYERS_LINE + ChatColor.YELLOW + alivePlayers, 3);
         set(board, objective, SEPARATOR + " ", 2);
         objective.setDisplaySlot(DisplaySlot.SIDEBAR);

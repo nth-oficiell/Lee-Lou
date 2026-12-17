@@ -20,7 +20,7 @@ public final class BedWarsCommand implements CommandExecutor, TabCompleter {
     private static final List<String> SUBCOMMANDS = List.of(
             "join", "leave", "start", "stop", "info", "setup", "generate",
             "spectate", "stats", "top", "classement", "vote", "setlobby", "setspectator", "pos1", "pos2", "teamspawn",
-            "teambed", "gen", "save");
+            "teambed", "gen", "save", "rapide", "fast", "4v4");
 
     private final NTHCore plugin;
     private final BedWarsModule module;
@@ -91,7 +91,7 @@ public final class BedWarsCommand implements CommandExecutor, TabCompleter {
             case "classement", "ranking", "rank" -> ranking(sender, player, args);
             case "vote" -> {
                 if (args.length < 2) {
-                    plugin.msg().send(player, "general.usage", "usage", "/bw vote <1|2>");
+                    module.game().openVote(player);
                     return true;
                 }
                 try {
@@ -99,6 +99,40 @@ public final class BedWarsCommand implements CommandExecutor, TabCompleter {
                 } catch (NumberFormatException e) {
                     plugin.msg().send(player, "general.usage", "usage", "/bw vote <1|2>");
                 }
+            }
+            case "rapide", "fast" -> {
+                if (!admin) {
+                    plugin.msg().send(player, "bw.admin-only");
+                    return true;
+                }
+                if (module.game().isRunning()) {
+                    plugin.msg().send(player, "bw.mode-busy");
+                    return true;
+                }
+                Boolean value = parseToggle(args, module.game().isFastMode());
+                if (value == null) {
+                    plugin.msg().send(player, "general.usage", "usage", "/bw rapide [on|off]");
+                    return true;
+                }
+                module.game().setFastMode(value);
+                plugin.msg().send(player, value ? "bw.fast-enabled" : "bw.fast-disabled");
+            }
+            case "4v4" -> {
+                if (!admin) {
+                    plugin.msg().send(player, "bw.admin-only");
+                    return true;
+                }
+                if (module.game().isRunning()) {
+                    plugin.msg().send(player, "bw.mode-busy");
+                    return true;
+                }
+                Boolean value = parseToggle(args, module.game().isFourVfour());
+                if (value == null) {
+                    plugin.msg().send(player, "general.usage", "usage", "/bw 4v4 [on|off]");
+                    return true;
+                }
+                module.game().setFourVfour(value);
+                plugin.msg().send(player, value ? "bw.4v4-enabled" : "bw.4v4-disabled");
             }
             case "start" -> {
                 if (!admin) {
@@ -292,6 +326,20 @@ public final class BedWarsCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    private Boolean parseToggle(String[] args, boolean current) {
+        if (args.length < 2) {
+            return !current;
+        }
+        String value = args[1].toLowerCase(Locale.ROOT);
+        if (value.equals("on") || value.equals("actif") || value.equals("true") || value.equals("oui")) {
+            return true;
+        }
+        if (value.equals("off") || value.equals("inactif") || value.equals("false") || value.equals("non")) {
+            return false;
+        }
+        return null;
+    }
+
     private boolean requireAdmin(Player player, boolean admin) {
         if (player == null) {
             plugin.msg().send(Bukkit.getConsoleSender(), "general.players-only");
@@ -342,7 +390,9 @@ public final class BedWarsCommand implements CommandExecutor, TabCompleter {
         plugin.msg().sendRaw(player, "&f/bw generate &8- &7génère la map complète automatiquement");
         plugin.msg().sendRaw(player, "&fVillageois &8- &7boutique (Marchand) et améliorations au lobby et aux bases");
         plugin.msg().sendRaw(player, "&f/bw stats [joueur] &8- &7statistiques BedWars");
-        plugin.msg().sendRaw(player, "&f/bw vote <1|2> &8- &7choisir l'arène de la prochaine partie");
+        plugin.msg().sendRaw(player, "&f/bw vote [1|2] &8- &7ouvre le menu de vote des arènes");
+        plugin.msg().sendRaw(player, "&f/bw rapide [on|off] &8- &7générateurs x2 et départ plus rapide");
+        plugin.msg().sendRaw(player, "&f/bw 4v4 [on|off] &8- &7format deux équipes de quatre");
         plugin.msg().sendRaw(player, "&f/bw setlobby &8- &7point de spawn du lobby");
         plugin.msg().sendRaw(player, "&f/bw setspectator &8- &7point des spectateurs");
         plugin.msg().sendRaw(player, "&f/bw pos1 &8/ &f/bw pos2 &8- &7coins de l'arene");
@@ -370,6 +420,11 @@ public final class BedWarsCommand implements CommandExecutor, TabCompleter {
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("vote")) {
             return List.of("1", "2");
+        }
+        if (args.length == 2 && (args[0].equalsIgnoreCase("rapide") || args[0].equalsIgnoreCase("fast")
+                || args[0].equalsIgnoreCase("4v4"))) {
+            String prefix = args[1].toLowerCase(Locale.ROOT);
+            return List.of("on", "off").stream().filter(value -> value.startsWith(prefix)).toList();
         }
         if (args.length == 2 && (args[0].equalsIgnoreCase("classement") || args[0].equalsIgnoreCase("ranking")
                 || args[0].equalsIgnoreCase("rank"))) {

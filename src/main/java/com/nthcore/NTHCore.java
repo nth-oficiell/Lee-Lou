@@ -78,6 +78,7 @@ public final class NTHCore extends JavaPlugin {
     private GuiManager guis;
     private ChatInput input;
     private ModuleManager modules;
+    private com.nthcore.core.TpsAlert tpsAlert;
 
     public static NTHCore get() {
         return instance;
@@ -119,6 +120,8 @@ public final class NTHCore extends JavaPlugin {
 
             command("nthcore", new NTHCoreCommand(this));
             command("stats-serveur", new com.nthcore.command.ServerStatsCommand(this));
+            this.tpsAlert = new com.nthcore.core.TpsAlert(this);
+            this.tpsAlert.start();
 
             getLogger().info("NTHCore " + getPluginMeta().getVersion() + " active en "
                     + (System.currentTimeMillis() - start) + " ms (" + modules.ids().size() + " modules).");
@@ -164,6 +167,9 @@ public final class NTHCore extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (tpsAlert != null) {
+            tpsAlert.stop();
+        }
         if (modules != null) {
             modules.disableAll();
         }

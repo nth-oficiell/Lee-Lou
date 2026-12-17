@@ -62,6 +62,7 @@ public final class AntiCheatModule implements Module, Listener {
 
     private final NTHCore plugin;
     private final Map<UUID, PlayerData> players = new HashMap<>();
+    private final Map<UUID, java.util.Deque<Long>> killTimes = new HashMap<>();
 
     public AntiCheatModule(NTHCore plugin) {
         this.plugin = plugin;
@@ -101,8 +102,7 @@ public final class AntiCheatModule implements Module, Listener {
     }
 
     public boolean enabled() {
-        // Anti-triche retire a la demande : seuls /sus et /pop restent disponibles.
-        return false;
+        return cfgBool("behavior-enabled", true);
     }
 
     public int checkCount() {
@@ -731,7 +731,8 @@ public final class AntiCheatModule implements Module, Listener {
             }
         }
         data.clearBreak();
-        if (data.breaksInSecond() > 12) {
+        int maxBreaks = Math.max(1, cfgInt("max-blocks-per-second", 12));
+        if (data.breaksInSecond() > maxBreaks) {
             flag(player, CheckType.NUKER, data.breaksInSecond() + " blocs/s");
         }
     }
@@ -903,6 +904,25 @@ public final class AntiCheatModule implements Module, Listener {
         Player killer = player.getKiller();
         if (killer != null && !killer.equals(player)) {
             data(killer).kill();
+            recordKillChain(killer);
+        }
+    }
+
+    /** 43 : alerte staff quand un joueur enchnes les kills en peu de temps. */
+    private void recordKillChain(Player killer) {
+        long now = System.currentTimeMillis();
+        int seconds = Math.max(1, cfgInt("kill-chain.seconds", 10));
+        long windowMs = seconds * 1000L;
+        int threshold = Math.max(2, cfgInt("kill-chain.kills", 3));
+        java.util.Deque<Long> times = killTimes.computeIfAbsent(
+                killer.getUniqueId(), id -> new java.util.ArrayDeque<>());
+        while (!times.isEmpty() && now - times.peekFirst() > windowMs) {
+            times.pollFirst();
+        }
+        times.addLast(now);
+        if (times.size() >= threshold) {
+            flag(killer, CheckType.KILLCHAIN, times.size() + " kills en " + seconds + "s");
+            times.clear();
         }
     }
 
@@ -918,6 +938,7 @@ public final class AntiCheatModule implements Module, Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         players.remove(event.getPlayer().getUniqueId());
+        killTimes.remove(event.getPlayer().getUniqueId());
     }
 
     @EventHandler

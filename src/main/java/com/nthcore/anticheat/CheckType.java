@@ -17,7 +17,8 @@ public enum CheckType {
     JESUS("Jesus"),
     NOFALL("NoFall"),
     TIMER("Timer"),
-    BADPACKETS("BadPackets");
+    BADPACKETS("BadPackets"),
+    KILLCHAIN("KillChain");
 
     private final String display;
 

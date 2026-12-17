@@ -28,6 +28,7 @@ public final class StaffModule implements Module {
         this.vanish = new VanishService(plugin);
         Bukkit.getPluginManager().registerEvents(vanish, plugin);
         plugin.command("vanish", new VanishCommand(plugin, vanish));
+        plugin.command("staffmenu", new StaffMenuCommand(plugin));
     }
 
     @Override

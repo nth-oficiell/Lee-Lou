@@ -15,7 +15,7 @@ public final class ServerStatsGui extends Gui {
 
     public record Snapshot(int online, int max, long accounts, long balance, long bank, long shards,
                            long ahSales, long ahVolume, long openOrders, long bwGames, long bwWins,
-                           long bwPlayers, long activeSanctions, double tps) {
+                           long bwPlayers, long activeSanctions, double tps, int entities, int chunks) {
         public long totalMoney() {
             return balance + bank;
         }
@@ -63,7 +63,9 @@ public final class ServerStatsGui extends Gui {
         set(15, Items.of(Material.BARRIER, "&c&lSanctions",
                 List.of("&7Sanctions actives : &f" + Text.number(snapshot.activeSanctions()))));
         set(16, Items.of(Material.CLOCK, "&7&lPerformances",
-                List.of("&7TPS : &a" + String.format(Locale.ROOT, "%.2f", snapshot.tps()))));
+                List.of("&7TPS : &a" + String.format(Locale.ROOT, "%.2f", snapshot.tps()),
+                        "&7Entités : &f" + Text.number(snapshot.entities()),
+                        "&7Chunks chargés : &f" + Text.number(snapshot.chunks()))));
         closeButton(40);
     }
 }

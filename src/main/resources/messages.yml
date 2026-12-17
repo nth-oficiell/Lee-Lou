@@ -303,6 +303,13 @@ homes:
     teleported: "&aTeleporte aleatoirement en &f{x}, {z}&a."
     failed: "&cAucun endroit sur trouve, reessaie."
     cooldown: "&cPatiente &f{time} &cavant de te teleporter a nouveau."
+    end-closed: "&cL'acces a l'End est ferme actuellement."
+    first-join: "&aBienvenue ! Tu as ete teleporte aleatoirement en &f{x}, {z}&a."
+  end:
+    opened: "&aAcces a l'End ouvert : les portails fonctionnent."
+    closed: "&cAcces a l'End ferme : les portails sont bloques."
+    closed-enter: "&cL'acces a l'End est actuellement ferme."
+    status: "&7Acces a l'End : &f{state}&7."
 
 rewards:
   daily:
@@ -622,6 +629,11 @@ bw:
   vote-closed: "&cLe vote est fermé pendant une partie."
   vote-cast: "&aVote enregistré pour l'arène &f{arena}&a."
   no-commands: "&cLes commandes sont bloquées pendant une partie BedWars."
+  mode-busy: "&cImpossible de changer de mode pendant une partie."
+  fast-enabled: "&aMode rapide activé : générateurs x2 et compte à rebours réduit."
+  fast-disabled: "&7Mode rapide désactivé."
+  "4v4-enabled": "&aMode 4v4 activé : deux équipes de quatre (Rouge et Bleu)."
+  "4v4-disabled": "&7Mode 4v4 désactivé : retour aux quatre équipes."
 
 combat:
   tagged: "&cTu es en combat ! Impossible de te deconnecter pendant &f{time}&c."
@@ -700,3 +712,6 @@ events:
     cleared: "&a&lINVASION REPOUSSEE &8» &7Les monstres ont ete elimines. Bien joue !"
     ended: "&e&lINVASION TERMINEE &8» &7Les monstres restants ont ete retires."
     failed: "&cImpossible de lancer l'invasion (aucun monstre ou monde indisponible)."
+
+performance:
+  tps-alert: "&c[TPS] &fLe TPS est bas : &e{tps} &7/ 20 (seuil {threshold})"

@@ -68,6 +68,9 @@ public final class BedWarsModule implements Module {
         }
 
         this.game = new BedWarsGame(plugin, arena, arenas);
+        BedWarsCustomItems customItems = new BedWarsCustomItems(plugin, game);
+        Bukkit.getPluginManager().registerEvents(customItems, plugin);
+        game.setCustomItems(customItems);
         Bukkit.getPluginManager().registerEvents(game, plugin);
         plugin.command("bw", new BedWarsCommand(plugin, this));
     }

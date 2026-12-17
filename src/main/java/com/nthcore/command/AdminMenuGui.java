@@ -90,6 +90,8 @@ public final class AdminMenuGui extends Gui {
                         new AdminMenuGui(plugin, player).open();
                     });
                 });
+        command(23, Material.IRON_CHESTPLATE, "&c&lMenu staff",
+                List.of("&7Gamemode, tp, give, vanish, freeze, invsee."), "staffmenu");
         command(24, Material.COMPARATOR, "&7&lParametres",
                 List.of("&7Ouvrir les parametres joueur."), "settings");
 

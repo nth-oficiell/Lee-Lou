@@ -3,6 +3,7 @@ package com.nthcore.homes;
 import com.nthcore.NTHCore;
 import com.nthcore.core.Fx;
 import org.bukkit.Bukkit;
+import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
@@ -90,12 +91,16 @@ public final class TpaService {
             plugin.msg().send(target, "homes.tpahere.accepted");
             plugin.msg().send(requester, "homes.tpahere.accept-target", "player", target.getName());
             Fx.success(target);
+            Fx.play(target, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.9F, 1.4F);
+            Fx.play(requester, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.9F, 1.4F);
             teleports.teleportNow(target, requester.getLocation(), "homes.teleported", "name", requester.getName());
             return true;
         }
         plugin.msg().send(target, "homes.tpa.accepted");
         plugin.msg().send(requester, "homes.tpa.sent-accept", "player", target.getName());
         Fx.success(target);
+        Fx.play(target, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.9F, 1.4F);
+        Fx.play(requester, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.9F, 1.4F);
         teleports.teleportNow(requester, target.getLocation(), "homes.teleported", "name", target.getName());
         return true;
     }
@@ -108,9 +113,11 @@ public final class TpaService {
             return false;
         }
         plugin.msg().send(target, "homes.tpa.denied");
+        Fx.play(target, Sound.BLOCK_NOTE_BLOCK_BASS, 0.9F, 0.8F);
         Player requester = Bukkit.getPlayer(request.from());
         if (requester != null) {
             plugin.msg().send(requester, "homes.tpa.denied-target", "player", target.getName());
+            Fx.play(requester, Sound.BLOCK_NOTE_BLOCK_BASS, 0.9F, 0.8F);
         }
         return true;
     }

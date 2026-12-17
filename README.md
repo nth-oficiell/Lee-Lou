@@ -156,12 +156,16 @@ Hôtel des ventes : mise en vente de l'objet en main (`/ah vendre <prix> [jours]
 
 ### Homes et téléportations
 
-`/home [nom]`, `/sethome [nom]`, `/delhome <nom>`, `/homes`, `/spawn`, `/setspawn`, `/tpa`, `/tpaccept`, `/tpdeny`, `/back`, `/rtp [monde]`.
+`/home [nom]`, `/sethome [nom]`, `/delhome <nom>`, `/homes`, `/spawn`, `/setspawn`, `/tpa`, `/tpaccept`, `/tpdeny`, `/back`, `/rtp [monde|nether|end]`, `/end <open|close|status>`.
 
 - GUI premium : icône, nom, monde, coordonnées, détail avec téléportation et suppression confirmée.
 - Limites par permission (`nthcore.homes.limit.5`, `.10`, `.20`, `nthcore.homes.unlimited`) configurables dans `homes.yml`.
 - Délai de téléportation annulé au mouvement ou aux dégâts, cooldown, `/back` (historique), spawn persistant.
-- `/rtp` cherche un sol sûr (blocs dangereux ignorés) dans un rayon configurable.
+- `/rtp` (Overworld), `/rtp nether` et `/rtp end` cherchent un sol sûr (blocs dangereux et bedrock ignorés) dans un rayon de 2500 blocs par défaut, avec recherche adaptée à chaque dimension.
+- À la première connexion d'un nouveau joueur, RTP automatique dans l'Overworld dans un rayon de 2500 blocs (`rtp.first-join`).
+- `/end open|close|status` (`nthcore.end.admin`) ouvre ou ferme l'accès à l'End : portails bloqués et `/rtp end` refusé quand c'est fermé (état conservé dans `homes.yml`).
+- `/home` en combat demande une confirmation dans le chat (taper `confirmer`).
+- `/tpaccept` et `/tpdeny` jouent un son vanilla différent (accepté / refusé).
 
 ### Récompenses et progression
 
@@ -373,7 +377,9 @@ Une arène construite à la main reste possible : les commandes de configuration
 | `/bw gen <RED\|...\|diamond\|emerald> <iron\|gold\|diamond\|emerald>` | Générateur |
 | `/bw save` | Sauvegarde dans `bedwars.yml` |
 | `/bw info` | Liste les éléments manquants, les arènes et le vote |
-| `/bw vote <1\|2>` | Vote pour l'arène de la prochaine partie |
+| `/bw vote [1\|2]` | Ouvre le menu de vote avec aperçu des arènes (ou vote direct 1/2) |
+| `/bw rapide [on\|off]` | Mode rapide : générateurs x2 et compte à rebours réduit |
+| `/bw 4v4 [on\|off]` | Format 2 équipes de 4 (Rouge et Bleu), sans nouveau kit |
 | `/bw spectate <joueur>` | Rejoint un joueur en spectateur |
 | `/bw stats [joueur]` | Affiche les statistiques BedWars persistantes |
 | `/bw top` | Classement des victoires BedWars |
@@ -420,7 +426,7 @@ Limites assumées : les maps générées sont des modèles fonctionnels simples,
 
 ## 18. Mise à jour : rôles, shards, boost et confort
 
-- **Anti-triche retiré** : les vérifications Matrix sont coupées (`anticheat.enabled: false`, forcé dans le code). `/pop` et `/sus` restent disponibles.
+- **Détection comportementale active** : les vérifications Matrix sont activées par défaut (`anticheat.behavior-enabled: true`), avec alerte au-delà de `max-blocks-per-second` blocs cassés par seconde et `kill-chain.kills` kills en `kill-chain.seconds` secondes. `/pop` et `/sus` restent disponibles.
 - **/pop = test anti auto-totem** : `/pop <joueur>` consomme le totem du joueur et chronomètre en millisecondes le temps qu'il met à en remettre un en main (ou en main secondaire). Le résultat s'affiche au staff ; sous 150 ms (`moderation.pop-suspect-ms`), le joueur est marqué **SUSPECT**. Délai max 10 s (`moderation.pop-timeout-seconds`). L'ancien module de cooldown de totem a été retiré.
 - **Tag de combat** : frapper ou être frappé par un joueur lance un tag de 15 s (`combat.tag-seconds`). Se déconnecter en combat fait tomber tout son stuff au sol et l'annonce à tout le monde.
 - **BedWars : stuff conservé** : un joueur déconnecté en pleine partie garde son stuff, son équipe et son état ; il retrouve tout en revenant (connexion ou `/bw join`). Le snapshot d'avant-partie est restauré à la fin de la partie ou à sa prochaine connexion s'il ne revient pas.
@@ -482,4 +488,8 @@ Limites assumées : les maps générées sont des modèles fonctionnels simples,
 - **/bouteille-xp [nombre|tout]** (alias `/xpbottle`, `/bouteille`) : stocke ses niveaux dans des bouteilles échangeables (`economy.yml` `xp-bottle.levels`, 10 par défaut) ; clic droit pour boire.
 - **/sons-gui** : choisit les sons de clic, d'erreur et de succès des interfaces.
 - **/theme [bleu|rouge|or|violet]** : couleur du cadre de toutes les interfaces.
-- **/stats-serveur** (`nthcore.admin`) et bouton dans `/nthcore menu` : tableau de bord admin (joueurs, TPS, économie, AH, commandes, BedWars, sanctions actives).
+- **/stats-serveur** (`nthcore.admin`) et bouton dans `/nthcore menu` : tableau de bord admin (joueurs, TPS, entités, chunks chargés, économie, AH, commandes, BedWars, sanctions actives).
+- **/staffmenu** (`nthcore.staffmenu`, alias `/smenu`, aussi dans `/nthcore menu`) : menu unique des outils staff (mode de jeu, téléportation, give, vanish, freeze, invsee, ecsee).
+- **Alerte TPS** : message au staff (`nthcore.admin` ou `nthcore.ac.alerts`) quand le TPS passe sous `performance.tps-alert.threshold` (16.0 par défaut), avec anti-spam `cooldown-seconds`.
+- **Objets BedWars custom** : nouvelle catégorie `Custom` dans la boutique (Sabre du tonnerre, Arc explosif, Pomme de vie, Perle de rappel, Bâton de glace, Bombe fumée) avec capacités spéciales et recharges.
+- **/rtp multi-dimensions et End** : `/rtp`, `/rtp nether`, `/rtp end`, `/end open|close|status`, RTP automatique de 2500 blocs au premier spawn.

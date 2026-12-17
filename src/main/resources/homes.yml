@@ -45,8 +45,8 @@ tpa:
   cooldown: 10
 
 rtp:
-  # Rayon maximum de teleportation aleatoire.
-  max-radius: 3000
+  # Rayon maximum de teleportation aleatoire (Overworld, Nether et End).
+  max-radius: 2500
   # Rayon minimum depuis le spawn.
   min-radius: 200
   # Tentatives avant d'abandonner.
@@ -55,6 +55,8 @@ rtp:
   cooldown: 60
   # Hauteur maximale de recherche d'un sol sur.
   max-y: 200
+  # Hauteur maximale dans le Nether (evite le toit de bedrock).
+  nether-max-y: 120
   # Blocs dangereux interdits comme point d'arrivee.
   unsafe-blocks:
     - LAVA
@@ -64,8 +66,14 @@ rtp:
     - CACTUS
     - SWEET_BERRY_BUSH
     - POWDER_SNOW
-  # Exclure le Nether et l'End.
-  overworld-only: true
+  # Teleportation aleatoire automatique au premier spawn d'un nouveau joueur.
+  first-join:
+    enabled: true
+    max-radius: 2500
+
+end:
+  # Acces a la dimension End (/end open|close).
+  open: true
 
 rtp-queue:
   # Activer la file d'attente /rtpqueue.

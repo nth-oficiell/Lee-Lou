@@ -5,10 +5,12 @@ import com.nthcore.core.Fx;
 import com.nthcore.core.Items;
 import com.nthcore.core.Text;
 import com.nthcore.gui.Gui;
+import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,7 +22,7 @@ import java.util.List;
 public final class ShopGui extends Gui {
 
     private static final int[] SLOTS = {19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43};
-    private static final int[] CATEGORY_SLOTS = {10, 11, 12, 13, 14, 15};
+    private static final int[] CATEGORY_SLOTS = {10, 11, 12, 13, 14, 15, 16};
     private static final int BULK_AMOUNT = 64;
 
     private final BedWarsGame game;
@@ -72,7 +74,7 @@ public final class ShopGui extends Gui {
         List<ShopEntry> entries = categories[Math.max(0, Math.min(categories.length - 1, category))].entries;
         for (int i = 0; i < entries.size() && i < SLOTS.length; i++) {
             ShopEntry entry = entries.get(i);
-            set(SLOTS[i], entry.display(player), event -> buy(entry, event.isShiftClick()));
+            set(SLOTS[i], entry.display(player, game), event -> buy(entry, event.isShiftClick()));
         }
         set(48, Items.button(Material.NETHER_STAR, "&b&lAméliorations d'équipe", List.of(
                         "&7Forge, armure, épée, pioche, soin et respawn.",
@@ -93,7 +95,9 @@ public final class ShopGui extends Gui {
         }
         int count = shift && entry.stackable() ? BULK_AMOUNT : 1;
         int price = count == BULK_AMOUNT ? entry.bulkPrice : entry.unitPrice;
-        if (!Items.hasSpace(player, new ItemStack(entry.material), count)) {
+        ItemStack template = entry.custom != null
+                ? game.customItems().create(entry.custom) : new ItemStack(entry.material);
+        if (!Items.hasSpace(player, template, count)) {
             plugin.msg().send(player, "general.no-space");
             Fx.error(player);
             return;
@@ -106,7 +110,9 @@ public final class ShopGui extends Gui {
             return;
         }
         Items.remove(player, entry.priceMaterial, price);
-        Items.give(player, new ItemStack(entry.material, count));
+        ItemStack product = entry.custom != null
+                ? game.customItems().create(entry.custom) : new ItemStack(entry.material, count);
+        Items.give(player, product);
         plugin.msg().send(player, "bw.purchased",
                 "item", entry.name + (count > 1 ? " x" + count : ""));
         player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.4f);
@@ -141,7 +147,14 @@ public final class ShopGui extends Gui {
                 new ShopEntry(Material.TNT, 8, Material.GOLD_INGOT, 512, "TNT"),
                 new ShopEntry(Material.ENDER_PEARL, 4, Material.EMERALD, 256, "Perle de l'Ender"),
                 new ShopEntry(Material.FIRE_CHARGE, 40, Material.IRON_INGOT, 2560, "Boule de feu"),
-                new ShopEntry(Material.COBWEB, 1, Material.EMERALD, 32, "Toile")));
+                new ShopEntry(Material.COBWEB, 1, Material.EMERALD, 32, "Toile"))),
+        CUSTOM("Custom", "Objets exclusifs aux capacites speciales.", Material.NETHER_STAR, List.of(
+                new ShopEntry(BedWarsCustomItems.Kind.THUNDER_BLADE),
+                new ShopEntry(BedWarsCustomItems.Kind.EXPLOSIVE_BOW),
+                new ShopEntry(BedWarsCustomItems.Kind.HEAL_APPLE),
+                new ShopEntry(BedWarsCustomItems.Kind.RECALL_PEARL),
+                new ShopEntry(BedWarsCustomItems.Kind.ICE_STAFF),
+                new ShopEntry(BedWarsCustomItems.Kind.SMOKE_BOMB)));
 
         private final String label;
         private final String description;
@@ -162,6 +175,7 @@ public final class ShopGui extends Gui {
         private final Material priceMaterial;
         private final int bulkPrice;
         private final String name;
+        private final BedWarsCustomItems.Kind custom;
 
         private ShopEntry(Material material, int unitPrice, Material priceMaterial, int bulkPrice, String name) {
             this.material = material;
@@ -169,15 +183,43 @@ public final class ShopGui extends Gui {
             this.priceMaterial = priceMaterial;
             this.bulkPrice = bulkPrice;
             this.name = name;
+            this.custom = null;
+        }
+
+        private ShopEntry(BedWarsCustomItems.Kind custom) {
+            this.material = custom.material();
+            this.unitPrice = custom.cost();
+            this.priceMaterial = custom.currency();
+            this.bulkPrice = custom.cost();
+            this.name = custom.plain();
+            this.custom = custom;
         }
 
         private boolean stackable() {
-            return material.getMaxStackSize() > 1;
+            return custom == null && material.getMaxStackSize() > 1;
         }
 
-        private ItemStack display(Player player) {
+        private ItemStack display(Player player, BedWarsGame game) {
             int have = Items.count(player, priceMaterial);
             String currency = Text.niceMaterial(priceMaterial.name());
+            if (custom != null) {
+                ItemStack item = game.customItems().create(custom);
+                ItemMeta meta = item.getItemMeta();
+                if (meta != null) {
+                    List<String> lore = new ArrayList<>();
+                    if (meta.getLore() != null) {
+                        lore.addAll(meta.getLore());
+                    }
+                    lore.add(ChatColor.DARK_GRAY + "▬▬▬▬▬▬▬▬▬▬▬▬");
+                    lore.add(ChatColor.GRAY + "Prix : " + ChatColor.YELLOW + unitPrice + " " + currency);
+                    lore.add(ChatColor.GRAY + "Tu as : " + ChatColor.WHITE + have);
+                    lore.add(ChatColor.DARK_GRAY + "▬▬▬▬▬▬▬▬▬▬▬▬");
+                    lore.add(have >= unitPrice ? ChatColor.GREEN + "Clic pour acheter" : ChatColor.RED + "Ressources insuffisantes");
+                    meta.setLore(lore);
+                    item.setItemMeta(meta);
+                }
+                return item;
+            }
             List<String> lore = new ArrayList<>();
             lore.add("&8▬▬▬▬▬▬▬▬▬▬▬▬");
             lore.add("&7Quantite : &fx1");

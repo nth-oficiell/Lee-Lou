@@ -121,6 +121,9 @@ public final class BedWarsGame implements Listener {
     private BukkitTask generatorTask;
     private BukkitTask scoreboardTask;
     private BukkitTask healTask;
+    private boolean fastMode;
+    private boolean fourVfour;
+    private BedWarsCustomItems customItems;
 
     public BedWarsGame(NTHCore plugin, Arena arena) {
         this(plugin, arena, List.of(arena));
@@ -160,6 +163,34 @@ public final class BedWarsGame implements Listener {
     public boolean isPlaying(Player player) {
         BedWarsPlayer bp = players.get(player.getUniqueId());
         return state == State.RUNNING && bp != null && bp.alive() && !respawning.contains(player.getUniqueId());
+    }
+
+    public BedWarsCustomItems customItems() {
+        return customItems;
+    }
+
+    public void setCustomItems(BedWarsCustomItems customItems) {
+        this.customItems = customItems;
+    }
+
+    public boolean isFastMode() {
+        return fastMode;
+    }
+
+    public boolean isFourVfour() {
+        return fourVfour;
+    }
+
+    public void setFastMode(boolean fastMode) {
+        this.fastMode = fastMode;
+    }
+
+    public void setFourVfour(boolean fourVfour) {
+        this.fourVfour = fourVfour;
+    }
+
+    public boolean isRunning() {
+        return state == State.RUNNING;
     }
 
     // ------------------------------------------------------------- lobby
@@ -245,7 +276,7 @@ public final class BedWarsGame implements Listener {
                 giveKit(player, bp.team());
             }
             BedWarsScoreboard.game(player, bp.team(), bedAlive.getOrDefault(bp.team(), true),
-                    bp.kills(), activeTeams(), alivePlayers());
+                    bp.kills(), activeTeams(), alivePlayers(), maxTeams());
         }
         plugin.msg().sendRaw(player, plugin.msg().prefix()
                 + "&aTu as retrouve ta partie BedWars avec ton stuff !");
@@ -308,7 +339,9 @@ public final class BedWarsGame implements Listener {
                 + Math.max(2, plugin.cfg().get("bedwars").integer("max-players", 8)));
         plugin.msg().sendRaw(sender, "&7Equipes : " + teamSummary());
         plugin.msg().sendRaw(sender, "&7Arènes : &f" + arenaChoices.size()
-                + (arenaChoices.size() > 1 ? " &8| &7Vote : &f/bw vote <1|2>" : ""));
+                + (arenaChoices.size() > 1 ? " &8| &7Vote : &f/bw vote" : ""));
+        plugin.msg().sendRaw(sender, "&7Mode rapide : " + (fastMode ? "&aactif" : "&7inactif")
+                + " &8| &7Format : &f" + (fourVfour ? "4v4 (2 equipes)" : "4 equipes"));
         plugin.msg().sendRaw(sender, missing.isEmpty()
                 ? "&7Arene : &aconfiguree"
                 : "&7Arene : &c" + String.join(", ", missing) + " &8| &f/bw generate");
@@ -321,12 +354,24 @@ public final class BedWarsGame implements Listener {
     }
 
     private int maxPerTeam() {
+        if (fourVfour) {
+            return 4;
+        }
         int max = Math.max(2, plugin.cfg().get("bedwars").integer("max-players", 8));
         return Math.max(1, (int) Math.ceil(max / 4.0D));
     }
 
+    private List<TeamColor> activeTeamColors() {
+        return fourVfour ? List.of(TeamColor.RED, TeamColor.BLUE) : List.of(TeamColor.values());
+    }
+
+    private int maxTeams() {
+        return fourVfour ? 2 : TeamColor.values().length;
+    }
+
     private int countdownSeconds() {
-        return Math.max(5, plugin.cfg().get("bedwars").integer("countdown", 30));
+        int base = Math.max(5, plugin.cfg().get("bedwars").integer("countdown", 30));
+        return fastMode ? Math.max(5, base / 2) : base;
     }
 
     private int respawnSeconds(TeamColor team) {
@@ -393,6 +438,41 @@ public final class BedWarsGame implements Listener {
         arenaVotes.put(player.getUniqueId(), choice - 1);
         broadcastRaw("&e" + player.getName() + " &7vote pour l'arène &f" + choice + "&7.");
         plugin.msg().send(player, "bw.vote-cast", "arena", choice);
+    }
+
+    /** 113 : menu de vote avec apercu des arenes. */
+    public void openVote(Player player) {
+        if (!players.containsKey(player.getUniqueId())) {
+            plugin.msg().send(player, "bw.not-in-game");
+            return;
+        }
+        if (arenaChoices.size() < 2) {
+            plugin.msg().send(player, "bw.vote-unavailable");
+            return;
+        }
+        if (state != State.WAITING && state != State.COUNTDOWN) {
+            plugin.msg().send(player, "bw.vote-closed");
+            return;
+        }
+        new BedWarsVoteGui(plugin, player, this).open();
+    }
+
+    public int arenaChoiceCount() {
+        return arenaChoices.size();
+    }
+
+    public Arena arenaChoice(int index) {
+        return index >= 0 && index < arenaChoices.size() ? arenaChoices.get(index) : null;
+    }
+
+    public int voteCount(int index) {
+        int count = 0;
+        for (int vote : arenaVotes.values()) {
+            if (vote == index) {
+                count++;
+            }
+        }
+        return count;
     }
 
     private void selectArena() {
@@ -465,15 +545,15 @@ public final class BedWarsGame implements Listener {
 
     private void assignTeams() {
         Map<TeamColor, Integer> counts = new EnumMap<>(TeamColor.class);
-        for (TeamColor team : TeamColor.values()) {
+        for (TeamColor team : activeTeamColors()) {
             counts.put(team, 0);
         }
         List<BedWarsPlayer> list = new ArrayList<>(players.values());
         for (BedWarsPlayer bp : list) {
             TeamColor best = null;
             int bestCount = Integer.MAX_VALUE;
-            for (TeamColor team : TeamColor.values()) {
-                int count = counts.get(team);
+            for (TeamColor team : activeTeamColors()) {
+                int count = counts.getOrDefault(team, 0);
                 if (count < maxPerTeam() && count < bestCount) {
                     best = team;
                     bestCount = count;
@@ -483,7 +563,7 @@ public final class BedWarsGame implements Listener {
                 best = TeamColor.RED;
             }
             bp.team(best);
-            counts.put(best, counts.get(best) + 1);
+            counts.put(best, counts.getOrDefault(best, 0) + 1);
         }
     }
 
@@ -505,7 +585,7 @@ public final class BedWarsGame implements Listener {
         }
         bp.alive(true);
         BedWarsScoreboard.game(player, bp.team(), bedAlive.get(bp.team()), bp.kills(),
-                activeTeams(), alivePlayers());
+                activeTeams(), alivePlayers(), maxTeams());
     }
 
     private void giveKit(Player player, TeamColor team) {
@@ -774,19 +854,23 @@ public final class BedWarsGame implements Listener {
                 gold = arena.spawn(team);
             }
             if (iron != null) {
-                generators.add(new Generator(iron, Material.IRON_INGOT, Math.max(5, 30 - forge * 5)));
+                int interval = Math.max(5, 30 - forge * 5);
+                generators.add(new Generator(iron, Material.IRON_INGOT,
+                        fastMode ? Math.max(5, interval / 2) : interval));
             }
             if (gold != null) {
-                generators.add(new Generator(gold, Material.GOLD_INGOT, Math.max(10, 120 - forge * 15)));
+                int interval = Math.max(10, 120 - forge * 15);
+                generators.add(new Generator(gold, Material.GOLD_INGOT,
+                        fastMode ? Math.max(10, interval / 2) : interval));
             }
         }
         Location diamond = arena.midGenerator(Material.DIAMOND);
         Location emerald = arena.midGenerator(Material.EMERALD);
         if (diamond != null) {
-            generators.add(new Generator(diamond, Material.DIAMOND, 300));
+            generators.add(new Generator(diamond, Material.DIAMOND, fastMode ? 150 : 300));
         }
         if (emerald != null) {
-            generators.add(new Generator(emerald, Material.EMERALD, 600));
+            generators.add(new Generator(emerald, Material.EMERALD, fastMode ? 300 : 600));
         }
         if (generatorTask != null) {
             generatorTask.cancel();
@@ -950,7 +1034,7 @@ public final class BedWarsGame implements Listener {
         }
         respawning.add(player.getUniqueId());
         plugin.msg().send(player, "bw.respawn", "time", respawnSeconds(bp.team()) + "s");
-        BedWarsScoreboard.game(player, bp.team(), true, bp.kills(), activeTeams(), alivePlayers());
+        BedWarsScoreboard.game(player, bp.team(), true, bp.kills(), activeTeams(), alivePlayers(), maxTeams());
         plugin.later(() -> {
             if (player.isOnline() && state == State.RUNNING && players.containsKey(player.getUniqueId())) {
                 player.spigot().respawn();
@@ -1552,7 +1636,7 @@ public final class BedWarsGame implements Listener {
             }
             BedWarsScoreboard.game(player, bp.team(),
                     bedAlive.getOrDefault(bp.team(), false), bp.kills(),
-                    activeTeams(), alivePlayers());
+                    activeTeams(), alivePlayers(), maxTeams());
         }
     }
 
@@ -1598,7 +1682,7 @@ public final class BedWarsGame implements Listener {
 
     private String teamSummary() {
         StringBuilder sb = new StringBuilder();
-        for (TeamColor team : TeamColor.values()) {
+        for (TeamColor team : activeTeamColors()) {
             if (!sb.isEmpty()) {
                 sb.append("&8, ");
             }

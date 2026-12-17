@@ -301,6 +301,11 @@ public final class HomesCommands implements CommandExecutor, TabCompleter {
                 }
             }
             case "rtp" -> {
+                for (String option : List.of("nether", "end")) {
+                    if (option.startsWith(prefix)) {
+                        out.add(option);
+                    }
+                }
                 for (var world : Bukkit.getWorlds()) {
                     if (world.getName().toLowerCase(Locale.ROOT).startsWith(prefix)) {
                         out.add(world.getName());

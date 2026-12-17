@@ -102,6 +102,10 @@ commands:
     description: Discussion privee du staff.
     usage: /staffchat <message>
     aliases: [sc]
+  staffmenu:
+    description: Menu unique des outils staff.
+    usage: /staffmenu
+    aliases: [smenu]
   register:
     description: Cree ton compte.
     usage: /register <motdepasse> <confirmation>
@@ -144,12 +148,15 @@ commands:
     description: Accepte automatiquement les demandes de teleportation.
     usage: /tpauto
   rtp:
-    description: Teleportation aleatoire securisee.
-    usage: /rtp [monde]
+    description: Teleportation aleatoire securisee (Overworld, Nether ou End).
+    usage: /rtp [monde|nether|end]
   rtpqueue:
     description: File d'attente de teleportation aleatoire.
     usage: /rtpqueue [leave|status]
     aliases: [rtpqueu, rtpq]
+  end:
+    description: Ouvre ou ferme l'acces a la dimension End.
+    usage: /end <open|close|status>
   lp:
     description: Commandes rapides de roles facon LuckPerms.
     usage: /lp <user|group|list> ...
@@ -384,6 +391,8 @@ permissions:
       nthcore.mod.observe: true
       nthcore.mod.sandbox: true
       nthcore.antispam.admin: true
+      nthcore.end.admin: true
+      nthcore.staffmenu: true
   nthcore.reload:
     description: Recharge la configuration.
     default: op
@@ -578,6 +587,12 @@ permissions:
     default: true
   nthcore.bw.admin:
     description: Configurer et administrer le BedWars.
+    default: op
+  nthcore.end.admin:
+    description: Ouvrir ou fermer l'acces a la dimension End.
+    default: op
+  nthcore.staffmenu:
+    description: Ouvrir le menu unique des outils staff.
     default: op
   nthcore.daily:
     description: Recompense quotidienne.

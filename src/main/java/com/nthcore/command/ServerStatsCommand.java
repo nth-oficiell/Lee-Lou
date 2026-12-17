@@ -40,6 +40,12 @@ public final class ServerStatsCommand implements CommandExecutor {
                     rs -> new long[]{rs.getLong(1), rs.getLong(2), rs.getLong(3)});
             long activeSanctions = plugin.db().count("SELECT COUNT(*) FROM sanctions WHERE active = 1");
             double tps = Bukkit.getTPS().length > 0 ? Bukkit.getTPS()[0] : 20D;
+            int entities = 0;
+            int chunks = 0;
+            for (org.bukkit.World world : Bukkit.getWorlds()) {
+                entities += world.getEntities().size();
+                chunks += world.getLoadedChunks().length;
+            }
             snapshot = new ServerStatsGui.Snapshot(
                     Bukkit.getOnlinePlayers().size(), Bukkit.getMaxPlayers(),
                     accounts == null ? 0 : accounts[0],
@@ -53,7 +59,9 @@ public final class ServerStatsCommand implements CommandExecutor {
                     bw == null ? 0 : bw[1],
                     bw == null ? 0 : bw[2],
                     activeSanctions,
-                    tps);
+                    tps,
+                    entities,
+                    chunks);
         } catch (RuntimeException e) {
             plugin.msg().send(sender, "general.database-error");
             return true;
@@ -77,6 +85,8 @@ public final class ServerStatsCommand implements CommandExecutor {
                 + " joueurs classes");
         plugin.msg().sendRaw(sender, "&7Sanctions actives : &f" + Text.number(snapshot.activeSanctions())
                 + " &8| &7TPS : &a" + String.format(Locale.ROOT, "%.2f", snapshot.tps()));
+        plugin.msg().sendRaw(sender, "&7Entités : &f" + Text.number(snapshot.entities())
+                + " &8| &7Chunks chargés : &f" + Text.number(snapshot.chunks()));
         return true;
     }
 }

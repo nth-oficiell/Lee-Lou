@@ -3,6 +3,7 @@ package com.nthcore.homes;
 import com.nthcore.NTHCore;
 import com.nthcore.core.Fx;
 import com.nthcore.core.Module;
+import com.nthcore.homes.command.EndCommand;
 import com.nthcore.homes.command.HomesCommands;
 import com.nthcore.homes.command.RtpQueueCommand;
 import com.nthcore.homes.gui.HomesGui;
@@ -49,6 +50,7 @@ public final class HomesModule implements Module {
         Bukkit.getPluginManager().registerEvents(rtpQueue, plugin);
         rtpQueue.start();
         plugin.command("rtpqueue", new RtpQueueCommand(plugin, this));
+        plugin.command("end", new EndCommand(plugin, teleports));
 
         plugin.timer(tpa::expire, 600L, 600L);
     }
@@ -98,6 +100,24 @@ public final class HomesModule implements Module {
         if (home.toLocation() == null) {
             plugin.msg().send(player, "homes.world-not-found");
             Fx.error(player);
+            return;
+        }
+        com.nthcore.combat.CombatModule combat = plugin.modules() == null ? null
+                : plugin.modules().get("combat", com.nthcore.combat.CombatModule.class);
+        if (combat != null && combat.inCombat(player.getUniqueId())) {
+            plugin.input().ask(player,
+                    "&cTu es en combat ! Tape &fconfirmer &cpour te teleporter quand meme.",
+                    input -> {
+                        if (!player.isOnline()) {
+                            return;
+                        }
+                        if (!input.trim().equalsIgnoreCase("confirmer")) {
+                            plugin.msg().sendRaw(player, plugin.msg().prefix() + "&cTeleportation annulee.");
+                            Fx.error(player);
+                            return;
+                        }
+                        teleports.teleport(player, home.toLocation(), "homes.teleported", "name", home.name());
+                    });
             return;
         }
         teleports.teleport(player, home.toLocation(), "homes.teleported", "name", home.name());
