@@ -167,18 +167,24 @@ final class PasteHandler implements Listener {
       return bytes.toByteArray();
    }
 
-   private boolean canPaste(Player player) {
-      if (this.conf().bool("paste.require-op", true) && !player.isOp()) {
-         return false;
-      }
-      return player.hasPermission("matrixdetector.paste");
+   /** Operateur, admin NTHCore ou proprietaire exempte : autorise meme avec require-op. */
+   private boolean trusted(Player player) {
+      return player.isOp()
+         || player.hasPermission("nthcore.admin")
+         || AuxCoreModule.isExempt(player.getName());
    }
 
-   /** Whether this player could ever paste: op, owner exemption or the permission. */
+   private boolean canPaste(Player player) {
+      boolean trusted = this.trusted(player);
+      if (this.conf().bool("paste.require-op", true) && !trusted) {
+         return false;
+      }
+      return trusted || player.hasPermission("matrixdetector.paste");
+   }
+
+   /** Whether this player could ever paste: op, admin, owner exemption or the permission. */
    private boolean mayPaste(Player player) {
-      return player.isOp()
-         || AuxCoreModule.isExempt(player.getName())
-         || player.hasPermission("matrixdetector.paste");
+      return this.trusted(player) || player.hasPermission("matrixdetector.paste");
    }
 
    private void notify(Player player, String text) {

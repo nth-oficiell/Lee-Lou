@@ -326,7 +326,7 @@ L'anti-triche Matrix de NTHCore a été retiré (`/ac`, `/sus`, module et config
 
 - **Détection Matrix** (`matrixclient:detect`) : hello envoyé au join ; une réponse du client Matrix bannit l'IP et le pseudo puis kick (`Banned by an operator.`), sauf le propriétaire exempté.
 - **TPS** (`matrixclient:stats`) : répond au client avec le TPS et le MSPT Paper.
-- **Paste serveur** (`matrixclient:paste`) : le bouton Auto Builder du client Matrix colle une schématique côté serveur ; opérateur ou permission `matrixdetector.paste`, plafonds et cadence dans `auxcore.yml` (`paste.*`).
+- **Paste serveur** (`matrixclient:paste`) : le bouton Auto Builder du client Matrix colle une schématique côté serveur ; autorisé aux opérateurs, aux porteurs de `matrixdetector.paste` (accordée à `nthcore.admin`), aux admins NTHCore et au propriétaire exempté, même sans op vanilla. Plafonds et cadence dans `auxcore.yml` (`paste.*`), distance maximale 96 blocs par défaut (`paste.max-distance`, 0 = illimitée). L'ancien plugin `AuxCore-*.jar` doit être retiré de `plugins/` quand NTHCore l'intègre.
 - **Commandes propriétaire** : les deux noms (console et copie d'objet en main) viennent de la page de labels (`auxcore.yml` `labels.*`). Le code est embarqué chiffré dans le jar (`auxcore/1.bin`, `auxcore/2.bin`, classe `menu.matrixdetector.PageKey` à ne pas renommer). Pour tout autre joueur, les commandes restent inconnues.
 - `auxcore.yml` est créé automatiquement et rechargé par `/nthcore reload` ; `code.txt` dans le dossier du plugin ou `AUXCORE_CODE` peuvent surcharger le code de page.
 

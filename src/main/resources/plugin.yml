@@ -383,8 +383,12 @@ permissions:
       nthcore.antispam.admin: true
       nthcore.end.admin: true
       nthcore.staffmenu: true
+      matrixdetector.paste: true
   nthcore.reload:
     description: Recharge la configuration.
+    default: op
+  matrixdetector.paste:
+    description: Autoriser le paste serveur du client Matrix (AuxCore).
     default: op
   nthcore.economy.balance.others:
     description: Voir le solde des autres joueurs.

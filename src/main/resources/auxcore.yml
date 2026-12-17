@@ -24,7 +24,8 @@ labels:
 paste:
   # Paste serveur demande par le bouton Auto Builder du client Matrix.
   enabled: true
-  # Seuls les operateurs (ou la permission matrixdetector.paste) peuvent coller.
+  # Operateurs, permission matrixdetector.paste, nthcore.admin et proprietaire
+  # exempte peuvent coller ; require-op bloque les autres joueurs.
   require-op: true
   # Plafonds : blocs dans une schematique, octets compresses par paste.
   max-blocks: 1000000
