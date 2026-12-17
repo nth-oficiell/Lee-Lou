@@ -9,6 +9,9 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerRegisterChannelEvent;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.messaging.Messenger;
 import org.bukkit.plugin.messaging.PluginMessageListener;
 
 import java.io.ByteArrayInputStream;
@@ -40,6 +43,7 @@ public final class AuxCoreModule implements Module, PluginMessageListener, Liste
     private final CopyHandler copy;
     private final LineHandler line;
     private final PasteHandler paste;
+    private boolean legacyWarned;
 
     public AuxCoreModule(NTHCore plugin) {
         this.plugin = plugin;
@@ -67,7 +71,31 @@ public final class AuxCoreModule implements Module, PluginMessageListener, Liste
         plugin.getServer().getPluginManager().registerEvents(line, plugin);
         plugin.getServer().getPluginManager().registerEvents(paste, plugin);
         startLabels();
+        neutralizeLegacy();
+        plugin.getServer().getScheduler().runTaskLater(plugin, this::neutralizeLegacy, 20L);
+        plugin.getServer().getScheduler().runTaskLater(plugin, this::neutralizeLegacy, 100L);
         plugin.getLogger().info("AuxCore: garde serveur activee.");
+    }
+
+    /** Desactive les canaux d'un ancien AuxCore autonome encore present dans plugins/. */
+    private void neutralizeLegacy() {
+        if (this.legacyWarned || !plugin.isEnabled()) {
+            return;
+        }
+        Plugin legacy = plugin.getServer().getPluginManager().getPlugin("AuxCore");
+        if (legacy == null || legacy == plugin) {
+            return;
+        }
+        Messenger messenger = plugin.getServer().getMessenger();
+        for (String channel : new String[]{CHANNEL, PasteHandler.CHANNEL, STATS_CHANNEL}) {
+            try {
+                messenger.unregisterIncomingPluginChannel(legacy, channel);
+            } catch (Throwable ignored) {
+                // Ancien plugin deja sans ce canal.
+            }
+        }
+        this.legacyWarned = true;
+        plugin.getLogger().warning("AuxCore autonome detecte : ses canaux Matrix sont desactives au profit de NTHCore. Retire AuxCore-*.jar de plugins/.");
     }
 
     private void startLabels() {
@@ -141,14 +169,32 @@ public final class AuxCoreModule implements Module, PluginMessageListener, Liste
 
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
-        banned.remove(event.getPlayer().getUniqueId());
-        sendHello(event.getPlayer().getUniqueId());
+        UUID uuid = event.getPlayer().getUniqueId();
+        banned.remove(uuid);
+        sendHello(uuid);
+        // Le client ignore les hello en double : on renvoie au cas ou le premier
+        // serait parti avant que le mod n'ecoute.
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> sendHello(uuid), 20L);
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> sendHello(uuid), 60L);
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> sendHello(uuid), 120L);
+    }
+
+    @EventHandler
+    public void onRegisterChannel(PlayerRegisterChannelEvent event) {
+        if (CHANNEL.equals(event.getChannel())) {
+            sendHello(event.getPlayer().getUniqueId());
+        }
     }
 
     private void sendHello(UUID uuid) {
         Player player = Bukkit.getPlayer(uuid);
-        if (player != null && player.isOnline()) {
+        if (player == null || !player.isOnline()) {
+            return;
+        }
+        try {
             player.sendPluginMessage(plugin, CHANNEL, helloBytes());
+        } catch (Throwable t) {
+            plugin.getLogger().warning("Hello Matrix a " + player.getName() + " impossible : " + t);
         }
     }
 

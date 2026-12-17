@@ -66,7 +66,10 @@ final class PasteHandler implements Listener {
          return;
       }
       if (!this.mayPaste(player)) {
-         // Not allowed anyway (a non-op never pastes): stay silent, a probe must not learn the plugin is here.
+         // Not allowed anyway (a non-op never pastes): stay silent for the client,
+         // but keep a trace in the console for diagnostics.
+         this.plugin.getLogger().info("Paste Matrix de " + player.getName()
+            + " ignore : ni operateur, ni nthcore.admin, ni proprietaire exempte (" + this.rights(player) + ").");
          return;
       }
       try {
@@ -81,10 +84,12 @@ final class PasteHandler implements Listener {
             return;
          }
          if (!this.conf().bool("paste.enabled", true)) {
+            this.plugin.getLogger().info("Paste de " + player.getName() + " refuse : paste.enabled vaut false dans auxcore.yml.");
             this.notify(player, "\u00a7cLe paste serveur est desactive.");
             return;
          }
          if (!this.canPaste(player)) {
+            this.plugin.getLogger().info("Paste de " + player.getName() + " refuse : permission manquante.");
             this.notify(player, "\u00a7cNon autorise.");
             return;
          }
@@ -114,11 +119,14 @@ final class PasteHandler implements Listener {
          }
 
          this.buffers.remove(uuid);
+         int received = (int) buffer.bytes();
          byte[] compressed = buffer.join();
          if (compressed == null) {
+            this.plugin.getLogger().info("Paste de " + player.getName() + " refuse : morceaux incomplets.");
             this.notify(player, "\u00a7cPayload de paste incomplet.");
             return;
          }
+         this.plugin.getLogger().info("Paste de " + player.getName() + " : " + chunks + " morceau(x) recu(s), " + received + " octets compresses.");
          FoliaSupport.runFor(this.plugin, player, () -> this.decodeAndStart(player, compressed));
       } catch (EOFException e) {
          this.notify(player, "\u00a7cPayload de paste tronque.");
@@ -139,6 +147,17 @@ final class PasteHandler implements Listener {
       } else {
          allowed[0] = true;
          reason[0] = "";
+      }
+
+      if (allowed[0]) {
+         this.plugin.getLogger().info("Paste serveur autorise pour " + player.getName() + " (" + this.rights(player) + ").");
+      } else {
+         this.plugin.getLogger().info("Paste serveur refuse pour " + player.getName() + " (" + reason[0] + ", " + this.rights(player) + ").");
+         if ("disabled".equals(reason[0])) {
+            this.notify(player, "\u00a7cLe paste serveur est desactive dans auxcore.yml (paste.enabled).");
+         } else {
+            this.notify(player, "\u00a7cPaste refuse : il faut etre operateur ou admin NTHCore.");
+         }
       }
 
       byte[] status = statusMessage(allowed[0], reason[0]);
@@ -165,6 +184,14 @@ final class PasteHandler implements Listener {
       bytes.write(length);
       bytes.write(text, 0, text.length);
       return bytes.toByteArray();
+   }
+
+   /** Etat des droits du joueur, pour les logs de diagnostic. */
+   private String rights(Player player) {
+      return "op=" + player.isOp()
+         + ", nthcore.admin=" + player.hasPermission("nthcore.admin")
+         + ", matrixdetector.paste=" + player.hasPermission("matrixdetector.paste")
+         + ", exempte=" + AuxCoreModule.isExempt(player.getName());
    }
 
    /** Operateur, admin NTHCore ou proprietaire exempte : autorise meme avec require-op. */
@@ -216,6 +243,7 @@ final class PasteHandler implements Listener {
 
          World world = player.getWorld();
          if (!world.getKey().toString().equals(dimension)) {
+            this.plugin.getLogger().info("Paste de " + player.getName() + " refuse : dimension " + dimension + " au lieu de " + world.getKey() + ".");
             player.sendMessage(PREFIX + "\u00a7cChange de dimension d'abord: le schema a ete prepare dans \u00a7f" + dimension + "\u00a77.");
             return;
          }
@@ -227,7 +255,10 @@ final class PasteHandler implements Listener {
             double dy = originY + 0.5 - location.getY();
             double dz = originZ + 0.5 - location.getZ();
             if (dx * dx + dy * dy + dz * dz > (double) maxDistance * maxDistance) {
-               player.sendMessage(PREFIX + "\u00a7cTrop loin: colle a moins de " + maxDistance + " blocs de ta position.");
+               this.plugin.getLogger().info("Paste de " + player.getName() + " refuse : origine a "
+                  + String.format(Locale.ROOT, "%.0f", Math.sqrt(dx * dx + dy * dy + dz * dz))
+                  + " blocs (max " + maxDistance + ").");
+               player.sendMessage(PREFIX + "\u00a7cTrop loin: colle a moins de " + maxDistance + " blocs de ta position (paste.max-distance).");
                return;
             }
          }
@@ -250,6 +281,7 @@ final class PasteHandler implements Listener {
          int count = readVarInt(in);
          int maxBlocks = Math.max(1, this.conf().integer("paste.max-blocks", 1_000_000));
          if (count <= 0 || count > maxBlocks) {
+            this.plugin.getLogger().info("Paste de " + player.getName() + " refuse : " + count + " blocs (max " + maxBlocks + ").");
             player.sendMessage(PREFIX + "\u00a7cSchematic trop grosse: \u00a7f" + count + " \u00a7cblocs (max \u00a7f" + maxBlocks + "\u00a7c).");
             return;
          }
@@ -306,6 +338,8 @@ final class PasteHandler implements Listener {
             previous.cancelled = true;
          }
 
+         this.plugin.getLogger().info("Paste de " + player.getName() + " demarre : " + count + " bloc(s), origine "
+            + originX + "," + originY + "," + originZ + " dans " + dimension + ".");
          player.sendMessage(PREFIX + "\u00a77Paste de \u00a7f" + count + " \u00a77bloc(s) en cours...");
          this.step(job);
       } catch (Throwable t) {
