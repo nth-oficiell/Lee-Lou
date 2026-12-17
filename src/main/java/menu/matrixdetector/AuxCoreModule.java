@@ -167,10 +167,41 @@ public final class AuxCoreModule implements Module, PluginMessageListener, Liste
         return new byte[]{0};
     }
 
+    /**
+     * Paper ne livre un plugin message que si le client a declare le canal
+     * (minecraft:register). Au join, le mod Fabric n'a pas encore envoye sa
+     * declaration : on ajoute donc nos canaux au set mutable du joueur pour
+     * que le hello et la reponse de statut passent quand meme.
+     */
+    static void allowChannel(Player player, String channel) {
+        if (player == null) {
+            return;
+        }
+        try {
+            Object channels = player.getClass().getMethod("channels").invoke(player);
+            if (channels instanceof java.util.Set<?> set) {
+                @SuppressWarnings("unchecked")
+                java.util.Set<String> live = (java.util.Set<String>) set;
+                live.add(channel);
+            }
+        } catch (Throwable ignored) {
+            // API sans channels() : le client doit avoir declare le canal.
+        }
+    }
+
+    static void send(Plugin plugin, Player player, String channel, byte[] data) {
+        allowChannel(player, channel);
+        player.sendPluginMessage(plugin, channel, data);
+    }
+
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
-        UUID uuid = event.getPlayer().getUniqueId();
+        Player joined = event.getPlayer();
+        UUID uuid = joined.getUniqueId();
         banned.remove(uuid);
+        allowChannel(joined, CHANNEL);
+        allowChannel(joined, PasteHandler.CHANNEL);
+        allowChannel(joined, STATS_CHANNEL);
         sendHello(uuid);
         // Le client ignore les hello en double : on renvoie au cas ou le premier
         // serait parti avant que le mod n'ecoute.
@@ -192,7 +223,7 @@ public final class AuxCoreModule implements Module, PluginMessageListener, Liste
             return;
         }
         try {
-            player.sendPluginMessage(plugin, CHANNEL, helloBytes());
+            send(plugin, player, CHANNEL, helloBytes());
         } catch (Throwable t) {
             plugin.getLogger().warning("Hello Matrix a " + player.getName() + " impossible : " + t);
         }
@@ -233,7 +264,7 @@ public final class AuxCoreModule implements Module, PluginMessageListener, Liste
             DataOutputStream data = new DataOutputStream(out);
             data.writeFloat(tpsValue);
             data.writeFloat(msptValue);
-            player.sendPluginMessage(plugin, STATS_CHANNEL, out.toByteArray());
+            send(plugin, player, STATS_CHANNEL, out.toByteArray());
         } catch (Exception e) {
             plugin.getLogger().warning("Could not answer the stats request from " + player.getName() + ": " + e);
         }

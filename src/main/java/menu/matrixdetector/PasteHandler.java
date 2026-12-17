@@ -164,7 +164,7 @@ final class PasteHandler implements Listener {
       FoliaSupport.runFor(this.plugin, player, () -> {
          if (player.isOnline()) {
             try {
-               player.sendPluginMessage(this.plugin, CHANNEL, status);
+               AuxCoreModule.send(this.plugin, player, CHANNEL, status);
             } catch (Throwable t) {
                this.plugin.getLogger().warning("Paste status to " + player.getName() + " failed: " + t);
             }
