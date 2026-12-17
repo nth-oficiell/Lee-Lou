@@ -18,7 +18,7 @@ import java.util.Locale;
 public final class BedWarsCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS = List.of(
-            "join", "leave", "start", "stop", "info", "shop", "setup", "generate", "upgrades",
+            "join", "leave", "start", "stop", "info", "setup", "generate",
             "spectate", "stats", "top", "vote", "setlobby", "setspectator", "pos1", "pos2", "teamspawn",
             "teambed", "gen", "save");
 
@@ -73,8 +73,6 @@ public final class BedWarsCommand implements CommandExecutor, TabCompleter {
                 module.game().join(player);
             }
             case "leave" -> module.game().leave(player);
-            case "shop" -> module.game().shop(player);
-            case "upgrades" -> module.game().openUpgrades(player);
             case "spectate" -> {
                 if (args.length < 2) {
                     plugin.msg().send(player, "general.usage", "usage", "/bw spectate <joueur>");
@@ -305,7 +303,7 @@ public final class BedWarsCommand implements CommandExecutor, TabCompleter {
     private void setupHelp(Player player) {
         plugin.msg().sendRaw(player, plugin.msg().prefix() + "&e&lConfiguration BedWars");
         plugin.msg().sendRaw(player, "&f/bw generate &8- &7génère la map complète automatiquement");
-        plugin.msg().sendRaw(player, "&f/bw upgrades &8- &7améliorations d'équipe et pièges");
+        plugin.msg().sendRaw(player, "&fVillageois &8- &7boutique (Marchand) et améliorations au lobby et aux bases");
         plugin.msg().sendRaw(player, "&f/bw stats [joueur] &8- &7statistiques BedWars");
         plugin.msg().sendRaw(player, "&f/bw vote <1|2> &8- &7choisir l'arène de la prochaine partie");
         plugin.msg().sendRaw(player, "&f/bw setlobby &8- &7point de spawn du lobby");

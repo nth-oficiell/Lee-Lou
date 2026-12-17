@@ -79,6 +79,8 @@ public final class BedWarsGame implements Listener {
     private final Map<UUID, Saved> offline = new HashMap<>();
     private final List<UUID> merchants = new ArrayList<>();
     private static final String MERCHANT_TAG = "nthcore_shard_merchant";
+    private static final String SHOP_TAG = "nthcore_bw_shop";
+    private static final String UPGRADE_TAG = "nthcore_bw_upgrade";
 
     /** Etat d'un joueur deconnecte en pleine partie, conserve pour son retour. */
     private record Saved(ItemStack[] contents, ItemStack[] armor, ItemStack offhand, int level, float exp,
@@ -285,14 +287,6 @@ public final class BedWarsGame implements Listener {
         }
         broadcast("bw.stopped");
         endGame(null);
-    }
-
-    public void shop(Player player) {
-        if (!isPlaying(player)) {
-            plugin.msg().send(player, "bw.not-in-game");
-            return;
-        }
-        new ShopGui(plugin, player, this).open();
     }
 
     public void info(org.bukkit.command.CommandSender sender) {
@@ -583,14 +577,6 @@ public final class BedWarsGame implements Listener {
     public TeamUpgrades upgradesFor(Player player) {
         TeamColor team = teamOf(player);
         return team == null ? null : teamUpgrades.get(team);
-    }
-
-    public void openUpgrades(Player player) {
-        if (!isPlaying(player)) {
-            plugin.msg().send(player, "bw.not-in-game");
-            return;
-        }
-        new UpgradeGui(plugin, player, this).open();
     }
 
     public boolean buyUpgrade(Player player, TeamUpgrade upgrade) {
@@ -1046,7 +1032,7 @@ public final class BedWarsGame implements Listener {
     private void spawnMerchants() {
         removeMerchants();
         if (arena.lobby() != null) {
-            spawnMerchant(arena.lobby().clone().add(1.5, 0, 0.5));
+            spawnVillagers(arena.lobby());
         }
         for (TeamColor team : TeamColor.values()) {
             if (teamPlayers(team).isEmpty()) {
@@ -1054,12 +1040,19 @@ public final class BedWarsGame implements Listener {
             }
             Location spawn = arena.spawn(team);
             if (spawn != null) {
-                spawnMerchant(spawn.clone().add(1.5, 0, 0.5));
+                spawnVillagers(spawn);
             }
         }
     }
 
-    private void spawnMerchant(Location base) {
+    /** Place les trois villageois (shards, boutique, ameliorations) autour d'un point. */
+    private void spawnVillagers(Location base) {
+        spawnMerchant(base.clone().add(1.5, 0, 0.5), MERCHANT_TAG, "&e&lMarchand de Shards");
+        spawnMerchant(base.clone().add(-1.5, 0, 0.5), SHOP_TAG, "&a&lMarchand");
+        spawnMerchant(base.clone().add(0.5, 0, -1.5), UPGRADE_TAG, "&b&lAmeliorations");
+    }
+
+    private void spawnMerchant(Location base, String tag, String name) {
         if (base.getWorld() == null) {
             return;
         }
@@ -1076,9 +1069,9 @@ public final class BedWarsGame implements Listener {
             villager.setInvulnerable(true);
             villager.setSilent(true);
             villager.setPersistent(false);
-            villager.setCustomName(Text.color("&e&lMarchand de Shards"));
+            villager.setCustomName(Text.color(name));
             villager.setCustomNameVisible(true);
-            villager.addScoreboardTag(MERCHANT_TAG);
+            villager.addScoreboardTag(tag);
             merchants.add(villager.getUniqueId());
         } else {
             entity.remove();
@@ -1097,23 +1090,44 @@ public final class BedWarsGame implements Listener {
 
     @EventHandler
     public void onMerchantInteract(PlayerInteractEntityEvent event) {
-        if (!event.getRightClicked().getScoreboardTags().contains(MERCHANT_TAG)) {
+        if (event.getHand() != EquipmentSlot.HAND) {
+            return;
+        }
+        java.util.Set<String> tags = event.getRightClicked().getScoreboardTags();
+        boolean shard = tags.contains(MERCHANT_TAG);
+        boolean shop = tags.contains(SHOP_TAG);
+        boolean upgrade = tags.contains(UPGRADE_TAG);
+        if (!shard && !shop && !upgrade) {
             return;
         }
         event.setCancelled(true);
-        if (!players.containsKey(event.getPlayer().getUniqueId())) {
+        Player player = event.getPlayer();
+        if (!players.containsKey(player.getUniqueId())) {
             return;
         }
-        com.nthcore.shards.ShardsModule shards = plugin.modules()
-                .get("shards", com.nthcore.shards.ShardsModule.class);
-        if (shards != null) {
-            shards.openShop(event.getPlayer());
+        if (shard) {
+            com.nthcore.shards.ShardsModule shards = plugin.modules()
+                    .get("shards", com.nthcore.shards.ShardsModule.class);
+            if (shards != null) {
+                shards.openShop(player);
+            }
+            return;
+        }
+        if (!isPlaying(player)) {
+            plugin.msg().send(player, "bw.not-in-game");
+            return;
+        }
+        if (shop) {
+            new ShopGui(plugin, player, this).open();
+        } else {
+            new UpgradeGui(plugin, player, this).open();
         }
     }
 
     @EventHandler
     public void onMerchantDamage(EntityDamageEvent event) {
-        if (event.getEntity().getScoreboardTags().contains(MERCHANT_TAG)) {
+        java.util.Set<String> tags = event.getEntity().getScoreboardTags();
+        if (tags.contains(MERCHANT_TAG) || tags.contains(SHOP_TAG) || tags.contains(UPGRADE_TAG)) {
             event.setCancelled(true);
         }
     }

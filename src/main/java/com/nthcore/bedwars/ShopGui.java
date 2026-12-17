@@ -13,11 +13,15 @@ import org.bukkit.inventory.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Boutique BedWars : achats payes avec les ressources ramassees. */
+/**
+ * Boutique BedWars ouverte par le villageois Marchand : les objets sont
+ * vendus a l'unite (x1) et un Maj + clic en achete 64 d'un coup.
+ */
 public final class ShopGui extends Gui {
 
     private static final int[] SLOTS = {19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43};
     private static final int[] CATEGORY_SLOTS = {10, 11, 12, 13, 14, 15};
+    private static final int BULK_AMOUNT = 64;
 
     private final BedWarsGame game;
     private int category;
@@ -44,6 +48,9 @@ public final class ShopGui extends Gui {
                 "&7Achete avec le fer, l'or, les diamants",
                 "&7et les emeraudes de ta base.",
                 "",
+                "&7Clic : &f1 objet",
+                "&7Maj + clic : &f64 objets",
+                "",
                 "&7Fer : &f" + Items.count(player, Material.IRON_INGOT),
                 "&7Or : &6" + Items.count(player, Material.GOLD_INGOT),
                 "&7Diamants : &b" + Items.count(player, Material.DIAMOND),
@@ -65,7 +72,7 @@ public final class ShopGui extends Gui {
         List<ShopEntry> entries = categories[Math.max(0, Math.min(categories.length - 1, category))].entries;
         for (int i = 0; i < entries.size() && i < SLOTS.length; i++) {
             ShopEntry entry = entries.get(i);
-            set(SLOTS[i], entry.display(player), event -> buy(entry));
+            set(SLOTS[i], entry.display(player), event -> buy(entry, event.isShiftClick()));
         }
         set(48, Items.button(Material.NETHER_STAR, "&b&lAméliorations d'équipe", List.of(
                         "&7Forge, armure, épée, pioche, soin et respawn.",
@@ -79,60 +86,62 @@ public final class ShopGui extends Gui {
         closeButton(49);
     }
 
-    private void buy(ShopEntry entry) {
+    private void buy(ShopEntry entry, boolean shift) {
         if (!game.isPlaying(player)) {
             player.closeInventory();
             return;
         }
-        if (!Items.hasSpace(player, new ItemStack(entry.material, entry.amount), entry.amount)) {
-            plugin.msg().send(player, "bw.not-enough", "item", entry.name, "price", "place");
+        int count = shift && entry.stackable() ? BULK_AMOUNT : 1;
+        int price = count == BULK_AMOUNT ? entry.bulkPrice : entry.unitPrice;
+        if (!Items.hasSpace(player, new ItemStack(entry.material), count)) {
+            plugin.msg().send(player, "general.no-space");
             Fx.error(player);
             return;
         }
-        if (Items.count(player, entry.priceMaterial) < entry.price) {
+        if (Items.count(player, entry.priceMaterial) < price) {
             plugin.msg().send(player, "bw.not-enough",
-                    "item", entry.name,
-                    "price", entry.price + " " + Text.niceMaterial(entry.priceMaterial.name()));
+                    "item", entry.name + (count > 1 ? " x" + count : ""),
+                    "price", price + " " + Text.niceMaterial(entry.priceMaterial.name()));
             Fx.error(player);
             return;
         }
-        Items.remove(player, entry.priceMaterial, entry.price);
-        ItemStack item = entry.build();
-        Items.give(player, item);
-        plugin.msg().send(player, "bw.purchased", "item", entry.name);
+        Items.remove(player, entry.priceMaterial, price);
+        Items.give(player, new ItemStack(entry.material, count));
+        plugin.msg().send(player, "bw.purchased",
+                "item", entry.name + (count > 1 ? " x" + count : ""));
         player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.4f);
         refresh();
     }
 
     private enum Category {
         BLOCS("Blocs", "Construire et defendre.", Material.WHITE_WOOL, List.of(
-                new ShopEntry(Material.WHITE_WOOL, 16, Material.IRON_INGOT, 4, "Laine x16"),
-                new ShopEntry(Material.OAK_PLANKS, 8, Material.GOLD_INGOT, 4, "Planches x8"),
-                new ShopEntry(Material.LADDER, 8, Material.IRON_INGOT, 4, "Echelles x8"),
-                new ShopEntry(Material.OBSIDIAN, 4, Material.EMERALD, 2, "Obsidienne x4"))),
+                new ShopEntry(Material.WHITE_WOOL, 1, Material.IRON_INGOT, 16, "Laine"),
+                new ShopEntry(Material.OAK_PLANKS, 1, Material.GOLD_INGOT, 32, "Planches"),
+                new ShopEntry(Material.LADDER, 1, Material.IRON_INGOT, 32, "Echelle"),
+                new ShopEntry(Material.OBSIDIAN, 1, Material.EMERALD, 32, "Obsidienne"))),
         ARMES("Armes", "Passer a l'attaque.", Material.IRON_SWORD, List.of(
-                new ShopEntry(Material.STONE_SWORD, 1, Material.IRON_INGOT, 10, "Epee en pierre"),
-                new ShopEntry(Material.IRON_SWORD, 1, Material.GOLD_INGOT, 7, "Epee en fer"),
-                new ShopEntry(Material.DIAMOND_SWORD, 1, Material.EMERALD, 4, "Epee en diamant"),
-                new ShopEntry(Material.BOW, 1, Material.GOLD_INGOT, 12, "Arc"),
-                new ShopEntry(Material.ARROW, 8, Material.GOLD_INGOT, 2, "Fleches x8"))),
+                new ShopEntry(Material.STONE_SWORD, 10, Material.IRON_INGOT, 10, "Epee en pierre"),
+                new ShopEntry(Material.IRON_SWORD, 7, Material.GOLD_INGOT, 7, "Epee en fer"),
+                new ShopEntry(Material.DIAMOND_SWORD, 4, Material.EMERALD, 4, "Epee en diamant"),
+                new ShopEntry(Material.BOW, 12, Material.GOLD_INGOT, 12, "Arc"),
+                new ShopEntry(Material.ARROW, 1, Material.GOLD_INGOT, 16, "Fleche"))),
         ARMURES("Armures", "Encaisser les coups.", Material.IRON_CHESTPLATE, List.of(
-                new ShopEntry(Material.CHAINMAIL_CHESTPLATE, 1, Material.IRON_INGOT, 24, "Plastron en mailles"),
-                new ShopEntry(Material.IRON_CHESTPLATE, 1, Material.GOLD_INGOT, 12, "Plastron en fer"),
-                new ShopEntry(Material.DIAMOND_CHESTPLATE, 1, Material.EMERALD, 6, "Plastron en diamant"))),
+                new ShopEntry(Material.CHAINMAIL_CHESTPLATE, 24, Material.IRON_INGOT, 24, "Plastron en mailles"),
+                new ShopEntry(Material.IRON_CHESTPLATE, 12, Material.GOLD_INGOT, 12, "Plastron en fer"),
+                new ShopEntry(Material.DIAMOND_CHESTPLATE, 6, Material.EMERALD, 6, "Plastron en diamant"))),
         OUTILS("Outils", "Miner plus vite.", Material.IRON_PICKAXE, List.of(
-                new ShopEntry(Material.IRON_PICKAXE, 1, Material.IRON_INGOT, 10, "Pioche en fer"),
-                new ShopEntry(Material.DIAMOND_PICKAXE, 1, Material.GOLD_INGOT, 12, "Pioche en diamant"),
-                new ShopEntry(Material.SHEARS, 1, Material.IRON_INGOT, 20, "Cisailles"),
-                new ShopEntry(Material.DIAMOND_AXE, 1, Material.GOLD_INGOT, 12, "Hache en diamant"))),
+                new ShopEntry(Material.IRON_PICKAXE, 10, Material.IRON_INGOT, 10, "Pioche en fer"),
+                new ShopEntry(Material.DIAMOND_PICKAXE, 12, Material.GOLD_INGOT, 12, "Pioche en diamant"),
+                new ShopEntry(Material.SHEARS, 20, Material.IRON_INGOT, 20, "Cisailles"),
+                new ShopEntry(Material.DIAMOND_AXE, 12, Material.GOLD_INGOT, 12, "Hache en diamant"))),
         NOURRITURE("Nourriture", "Tenir le coup.", Material.GOLDEN_APPLE, List.of(
-                new ShopEntry(Material.GOLDEN_APPLE, 1, Material.GOLD_INGOT, 3, "Pomme doree"),
-                new ShopEntry(Material.COOKED_BEEF, 8, Material.IRON_INGOT, 8, "Steak x8"))),
+                new ShopEntry(Material.GOLDEN_APPLE, 3, Material.GOLD_INGOT, 192, "Pomme doree"),
+                new ShopEntry(Material.COOKED_BEEF, 1, Material.IRON_INGOT, 64, "Steak"))),
         SPECIAUX("Speciaux", "Les objets qui changent tout.", Material.TNT, List.of(
-                new ShopEntry(Material.TNT, 1, Material.GOLD_INGOT, 8, "TNT"),
-                new ShopEntry(Material.ENDER_PEARL, 1, Material.EMERALD, 4, "Perle de l'Ender"),
-                new ShopEntry(Material.FIRE_CHARGE, 1, Material.IRON_INGOT, 40, "Boule de feu"),
-                new ShopEntry(Material.COBWEB, 4, Material.EMERALD, 2, "Toiles x4")));
+                new ShopEntry(Material.TNT, 8, Material.GOLD_INGOT, 512, "TNT"),
+                new ShopEntry(Material.ENDER_PEARL, 4, Material.EMERALD, 256, "Perle de l'Ender"),
+                new ShopEntry(Material.FIRE_CHARGE, 40, Material.IRON_INGOT, 2560, "Boule de feu"),
+                new ShopEntry(Material.COBWEB, 1, Material.EMERALD, 32, "Toile")));
 
         private final String label;
         private final String description;
@@ -149,32 +158,37 @@ public final class ShopGui extends Gui {
 
     private static final class ShopEntry {
         private final Material material;
-        private final int amount;
+        private final int unitPrice;
         private final Material priceMaterial;
-        private final int price;
+        private final int bulkPrice;
         private final String name;
 
-        private ShopEntry(Material material, int amount, Material priceMaterial, int price, String name) {
+        private ShopEntry(Material material, int unitPrice, Material priceMaterial, int bulkPrice, String name) {
             this.material = material;
-            this.amount = amount;
+            this.unitPrice = unitPrice;
             this.priceMaterial = priceMaterial;
-            this.price = price;
+            this.bulkPrice = bulkPrice;
             this.name = name;
         }
 
-        private ItemStack build() {
-            return new ItemStack(material, amount);
+        private boolean stackable() {
+            return material.getMaxStackSize() > 1;
         }
 
         private ItemStack display(Player player) {
+            int have = Items.count(player, priceMaterial);
+            String currency = Text.niceMaterial(priceMaterial.name());
             List<String> lore = new ArrayList<>();
             lore.add("&8▬▬▬▬▬▬▬▬▬▬▬▬");
-            lore.add("&7Quantite : &f" + amount);
-            lore.add("&7Prix : &e" + price + " " + Text.niceMaterial(priceMaterial.name()));
-            lore.add("&7Tu as : &f" + Items.count(player, priceMaterial));
+            lore.add("&7Quantite : &fx1");
+            lore.add("&7Prix : &e" + unitPrice + " " + currency);
+            lore.add("&7Tu as : &f" + have);
+            if (stackable()) {
+                lore.add("&7Maj + clic : &ex64 &7pour &e" + bulkPrice + " " + currency);
+            }
             lore.add("&8▬▬▬▬▬▬▬▬▬▬▬▬");
-            lore.add(Items.count(player, priceMaterial) >= price ? "&aClic pour acheter" : "&cRessources insuffisantes");
-            return Items.of(material, "&f" + name, lore, Math.max(1, Math.min(material.getMaxStackSize(), amount)), false);
+            lore.add(have >= unitPrice ? "&aClic pour acheter" : "&cRessources insuffisantes");
+            return Items.of(material, "&f" + name, lore, 1, false);
         }
     }
 }

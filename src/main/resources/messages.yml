@@ -572,7 +572,7 @@ bw:
   win: "&a&lVictoire de l'équipe &f{team}&a !"
   spectator: "&7Tu es spectateur. &f/bw leave &7pour quitter."
   shop-title: "&8» &b&lBoutique BedWars"
-  not-enough: "&cRessources insuffisantes pour cet achat."
+  not-enough: "&cRessources insuffisantes pour &f{item}&c : il faut &e{price}&c."
   purchased: "&aAchat : &f{item}&a."
   saved: "&aArène BedWars sauvegardée."
   setup-incomplete: "&cConfiguration incomplète : utilise &f/bw generate&c ou &f/bw info&c."

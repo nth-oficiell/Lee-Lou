@@ -375,18 +375,17 @@ Une arène construite à la main reste possible : les commandes de configuration
 | `/bw info` | Liste les éléments manquants, les arènes et le vote |
 | `/bw vote <1\|2>` | Vote pour l'arène de la prochaine partie |
 | `/bw spectate <joueur>` | Rejoint un joueur en spectateur |
-| `/bw upgrades` | Ouvre le menu des améliorations et pièges d'équipe |
 | `/bw stats [joueur]` | Affiche les statistiques BedWars persistantes |
 | `/bw top` | Classement des victoires BedWars |
 
-Puis `/bw join`, `/bw leave`, `/bw shop`, `/bw start` et `/bw stop`. La partie démarre automatiquement dès `min-players` joueurs (2 par défaut) après le compte à rebours (30 s). Les votes sont comptés au démarrage ; l'arène gagnante est annoncée, avec repli sur l'arène principale si la seconde est incomplète.
+Puis `/bw join`, `/bw leave`, `/bw start` et `/bw stop`. La boutique et les améliorations ne passent plus par des commandes : des villageois **Marchand** (boutique), **Améliorations** (améliorations d'équipe et pièges) et **Marchand de Shards** apparaissent au lobby et au spawn de chaque équipe ; un clic droit les ouvre. La partie démarre automatiquement dès `min-players` joueurs (2 par défaut) après le compte à rebours (30 s). Les votes sont comptés au démarrage ; l'arène gagnante est annoncée, avec repli sur l'arène principale si la seconde est incomplète.
 
 ### Mécaniques
 
 - **Équipes** : quatre couleurs, attribution automatique équilibrée (2 joueurs par équipe au maximum pour 8 joueurs).
 - **Kit** : armure en cuir colorée et épée en bois au départ ; l'inventaire d'avant-partie est sauvegardé dans `bedwars-inventories.yml` et restauré à la sortie, à la fin de la partie ou à la connexion suivante après un crash. La restauration normale supprime l'instantané.
 - **Générateurs** : fer et or dans chaque base, diamant et émeraude aux générateurs centraux, avec plafond d'objets au sol ; l'amélioration Forge accélère la production.
-- **Boutique** : six catégories (blocs, armes, armures, outils, nourriture, spéciaux), paiement en fer/or/diamant/émeraude prélevé dans l'inventaire, vérification de la place avant achat. Un bouton ouvre aussi les améliorations d'équipe.
+- **Boutique** : six catégories (blocs, armes, armures, outils, nourriture, spéciaux), paiement en fer/or/diamant/émeraude prélevé dans l'inventaire, vérification de la place avant achat. Les objets sont affichés et vendus à l'unité (**x1**) ; **Maj + clic** en achète **64** d'un coup (prix de gros indiqué dans l'infobulle, aligné sur les anciens lots pour les blocs et flèches). Un bouton dans la boutique ouvre aussi les améliorations d'équipe.
 - **Améliorations d'équipe** : Forge, Protection, Tranchant, Efficacité, régénération près du spawn et respawn plus rapide, achetées avec les ressources de l'équipe et appliquées immédiatement à ses joueurs.
 - **Pièges** : alerte d'intrusion, cécité, contre-attaque et ralentissement, déclenchés par un ennemi qui entre dans la base.
 - **Lits** : impossible de casser son propre lit ; un ennemi qui le détruit supprime le respawn de l'équipe ; les lits sont restaurés en fin de partie.
