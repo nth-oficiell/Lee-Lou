@@ -266,13 +266,6 @@ commands:
     description: Active le mode staff securise.
     usage: /staffmode
     aliases: [sm]
-  ac:
-    description: Gere les alertes anti-triche.
-    usage: /ac [info|reload|test <joueur>|log <joueur>|reset <joueur>]
-    aliases: [anticheat]
-  sus:
-    description: Verification complete d'un joueur.
-    usage: /sus <joueur>
   bw:
     description: Rejoint ou gere la partie BedWars.
     usage: /bw <join|leave|spectate|stats|top|classement|vote|start|stop|info|setup|generate|setlobby|setspectator|pos1|pos2|teamspawn|teambed|gen|save>
@@ -383,9 +376,6 @@ permissions:
       nthcore.crate.admin: true
       nthcore.prefix.admin: true
       nthcore.staffmode: true
-      nthcore.ac.alerts: true
-      nthcore.ac.admin: true
-      nthcore.sus: true
       nthcore.bw.admin: true
       nthcore.event.admin: true
       nthcore.mod.observe: true
@@ -569,18 +559,6 @@ permissions:
     default: true
   nthcore.staffmode:
     description: Activer le mode staff.
-    default: op
-  nthcore.ac.alerts:
-    description: Recevoir les alertes anti-triche.
-    default: op
-  nthcore.ac.admin:
-    description: Administrer l'anti-triche.
-    default: op
-  nthcore.ac.bypass:
-    description: Ne pas etre analyse par l'anti-triche (tests staff, a accorder explicitement).
-    default: false
-  nthcore.sus:
-    description: Verifier un joueur avec /sus.
     default: op
   nthcore.bw:
     description: Jouer au BedWars.

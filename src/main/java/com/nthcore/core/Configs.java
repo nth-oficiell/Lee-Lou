@@ -15,7 +15,7 @@ public final class Configs {
 
     public static final List<String> FILES = List.of(
             "config", "messages", "economy", "shop", "rewards", "quests",
-            "calendar", "permissions", "kits", "homes", "roles", "shards");
+            "calendar", "permissions", "kits", "homes", "roles", "shards", "auxcore");
 
     private final NTHCore plugin;
     private final Map<String, Conf> confs = new LinkedHashMap<>();

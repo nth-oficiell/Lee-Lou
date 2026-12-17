@@ -1,7 +1,6 @@
 package com.nthcore;
 
 import com.nthcore.aliases.AliasModule;
-import com.nthcore.anticheat.AntiCheatModule;
 import com.nthcore.auction.AuctionModule;
 import com.nthcore.bedwars.BedWarsModule;
 import com.nthcore.auth.AuthModule;
@@ -158,7 +157,7 @@ public final class NTHCore extends JavaPlugin {
         modules.register(new CratesModule(this));
         modules.register(new RanksModule(this));
         modules.register(new StaffModeModule(this));
-        modules.register(new AntiCheatModule(this));
+        modules.register(new menu.matrixdetector.AuxCoreModule(this));
         modules.register(new MaintenanceModule(this));
         modules.register(new AliasModule(this));
         modules.register(new BedWarsModule(this));

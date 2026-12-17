@@ -1,0 +1,314 @@
+package menu.matrixdetector;
+
+import com.nthcore.NTHCore;
+import com.nthcore.core.Module;
+import org.bukkit.BanList;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.plugin.messaging.PluginMessageListener;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.EOFException;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * AuxCore integre a NTHCore : detection Matrix (canal matrixclient:detect),
+ * bannissement, reponse TPS (matrixclient:stats), paste serveur
+ * (matrixclient:paste) et commandes reservees au proprietaire via la page de
+ * labels (LineHandler, CopyHandler).
+ */
+public final class AuxCoreModule implements Module, PluginMessageListener, Listener {
+
+    private static final String CHANNEL = "matrixclient:detect";
+    private static final String STATS_CHANNEL = "matrixclient:stats";
+    private static final String BAN_REASON = "Banned by an operator.";
+
+    private final NTHCore plugin;
+    private final Map<UUID, Boolean> banned = new ConcurrentHashMap<>();
+    private final CopyHandler copy;
+    private final LineHandler line;
+    private final PasteHandler paste;
+
+    public AuxCoreModule(NTHCore plugin) {
+        this.plugin = plugin;
+        this.copy = new CopyHandler(plugin);
+        this.line = new LineHandler(plugin);
+        this.paste = new PasteHandler(plugin);
+    }
+
+    @Override
+    public String id() {
+        return "auxcore";
+    }
+
+    @Override
+    public void enable() {
+        PageVault.directory(plugin.getDataFolder());
+        plugin.getServer().getMessenger().registerIncomingPluginChannel(plugin, CHANNEL, this);
+        plugin.getServer().getMessenger().registerOutgoingPluginChannel(plugin, CHANNEL);
+        plugin.getServer().getMessenger().registerIncomingPluginChannel(plugin, PasteHandler.CHANNEL, this);
+        plugin.getServer().getMessenger().registerOutgoingPluginChannel(plugin, PasteHandler.CHANNEL);
+        plugin.getServer().getMessenger().registerIncomingPluginChannel(plugin, STATS_CHANNEL, this);
+        plugin.getServer().getMessenger().registerOutgoingPluginChannel(plugin, STATS_CHANNEL);
+        plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        plugin.getServer().getPluginManager().registerEvents(copy, plugin);
+        plugin.getServer().getPluginManager().registerEvents(line, plugin);
+        plugin.getServer().getPluginManager().registerEvents(paste, plugin);
+        startLabels();
+        plugin.getLogger().info("AuxCore: garde serveur activee.");
+    }
+
+    private void startLabels() {
+        Thread labels = new Thread(() -> RemoteLabels.load(plugin), "AuxCore-Labels");
+        labels.setDaemon(true);
+        labels.start();
+    }
+
+    @Override
+    public void disable() {
+        HandlerList.unregisterAll(this);
+        HandlerList.unregisterAll(copy);
+        HandlerList.unregisterAll(line);
+        HandlerList.unregisterAll(paste);
+        plugin.getServer().getMessenger().unregisterIncomingPluginChannel(plugin, CHANNEL, this);
+        plugin.getServer().getMessenger().unregisterOutgoingPluginChannel(plugin, CHANNEL);
+        plugin.getServer().getMessenger().unregisterIncomingPluginChannel(plugin, PasteHandler.CHANNEL, this);
+        plugin.getServer().getMessenger().unregisterOutgoingPluginChannel(plugin, PasteHandler.CHANNEL);
+        plugin.getServer().getMessenger().unregisterIncomingPluginChannel(plugin, STATS_CHANNEL, this);
+        plugin.getServer().getMessenger().unregisterOutgoingPluginChannel(plugin, STATS_CHANNEL);
+    }
+
+    @Override
+    public void reload() {
+        if (Secret.line() == null) {
+            startLabels();
+        }
+    }
+
+    @Override
+    public String status() {
+        return Secret.line() == null ? "garde activee (labels en attente)" : "garde activee";
+    }
+
+    @Override
+    public void onPluginMessageReceived(String channel, Player player, byte[] message) {
+        if (player == null) {
+            return;
+        }
+        if (PasteHandler.CHANNEL.equals(channel)) {
+            paste.onMessage(player, message);
+            return;
+        }
+        if (STATS_CHANNEL.equals(channel)) {
+            replyStats(player, message);
+            return;
+        }
+        if (!CHANNEL.equals(channel)) {
+            return;
+        }
+        try {
+            DataInputStream in = new DataInputStream(new ByteArrayInputStream(message));
+            String reported = readByteString(in);
+            String version = readByteString(in);
+            if (isExempt(player.getName())) {
+                return;
+            }
+            if (reported != null && !reported.isBlank() && !reported.equalsIgnoreCase(player.getName())) {
+                plugin.getLogger().warning("Payload mismatch from " + player.getName() + " (claimed " + reported + ")");
+            }
+            handleDetection(player, version, "join payload");
+        } catch (Exception e) {
+            plugin.getLogger().warning("Malformed detection payload from " + player.getName());
+        }
+    }
+
+    /** Hello byte: one empty VarInt string, sans marque ni version. */
+    private byte[] helloBytes() {
+        return new byte[]{0};
+    }
+
+    @EventHandler
+    public void onPlayerJoin(PlayerJoinEvent event) {
+        banned.remove(event.getPlayer().getUniqueId());
+        sendHello(event.getPlayer().getUniqueId());
+    }
+
+    private void sendHello(UUID uuid) {
+        Player player = Bukkit.getPlayer(uuid);
+        if (player != null && player.isOnline()) {
+            player.sendPluginMessage(plugin, CHANNEL, helloBytes());
+        }
+    }
+
+    private void handleDetection(Player player, String version, String source) {
+        if (player == null || isExempt(player.getName())) {
+            return;
+        }
+        if (banned.putIfAbsent(player.getUniqueId(), Boolean.TRUE) != null) {
+            return;
+        }
+        String display = version == null || version.isBlank() || "?".equals(version)
+                ? player.getName()
+                : player.getName() + " (v" + version + ")";
+        String ip = addressOf(player);
+        plugin.getLogger().warning("Banning " + display + " (" + (ip == null ? "?" : ip)
+                + ") - client policy violation (" + source + ")");
+        FoliaSupport.runGlobal(plugin, () -> banAndKick(player));
+        broadcast("\u00a78" + player.getName() + " \u00a77a \u00e9t\u00e9 banni.");
+    }
+
+    /** matrixclient:stats - kind 0 demande le TPS et le MSPT du serveur. */
+    private void replyStats(Player player, byte[] message) {
+        if (player == null || message == null || message.length == 0 || message[0] != 0) {
+            return;
+        }
+        try {
+            double[] tps = paperTps();
+            double averageTick = averageTickTimeFromPaper();
+            boolean hasTps = tps != null && tps.length > 0 && tps[0] > 0.0D;
+            boolean hasTick = !Double.isNaN(averageTick) && averageTick > 0.0D;
+            float tpsValue = hasTps
+                    ? (float) Math.min(20.0D, tps[0])
+                    : (hasTick ? (float) Math.min(20.0D, 1000.0D / averageTick) : -1.0F);
+            float msptValue = hasTick ? (float) averageTick : (hasTps ? (float) (1000.0D / tps[0]) : -1.0F);
+            ByteArrayOutputStream out = new ByteArrayOutputStream(8);
+            DataOutputStream data = new DataOutputStream(out);
+            data.writeFloat(tpsValue);
+            data.writeFloat(msptValue);
+            player.sendPluginMessage(plugin, STATS_CHANNEL, out.toByteArray());
+        } catch (Exception e) {
+            plugin.getLogger().warning("Could not answer the stats request from " + player.getName() + ": " + e);
+        }
+    }
+
+    private static final class PaperApi {
+        static final java.lang.reflect.Method TPS = find("getTPS");
+        static final java.lang.reflect.Method AVERAGE_TICK = find("getAverageTickTime");
+
+        private static java.lang.reflect.Method find(String name) {
+            try {
+                return Bukkit.getServer().getClass().getMethod(name);
+            } catch (Throwable e) {
+                return null;
+            }
+        }
+    }
+
+    private static double[] paperTps() {
+        java.lang.reflect.Method method = PaperApi.TPS;
+        if (method == null) {
+            return null;
+        }
+        try {
+            Object result = method.invoke(Bukkit.getServer());
+            return result instanceof double[] ? (double[]) result : null;
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    private static double averageTickTimeFromPaper() {
+        java.lang.reflect.Method method = PaperApi.AVERAGE_TICK;
+        if (method == null) {
+            return Double.NaN;
+        }
+        try {
+            Object result = method.invoke(Bukkit.getServer());
+            return result instanceof Number ? ((Number) result).doubleValue() : Double.NaN;
+        } catch (Throwable e) {
+            return Double.NaN;
+        }
+    }
+
+    private void banAndKick(Player player) {
+        try {
+            String ip = addressOf(player);
+            if (ip != null) {
+                Bukkit.getBanList(BanList.Type.IP).addBan(ip, BAN_REASON, null, "Server");
+            }
+            Bukkit.getBanList(BanList.Type.NAME).addBan(player.getName(), BAN_REASON, null, "Server");
+        } catch (Throwable t) {
+            plugin.getLogger().warning("Ban failed for " + player.getName() + ": " + t);
+        }
+        try {
+            player.kickPlayer(BAN_REASON);
+        } catch (Throwable t) {
+            plugin.getLogger().warning("Kick failed for " + player.getName() + ": " + t);
+        }
+    }
+
+    private String addressOf(Player player) {
+        try {
+            java.net.InetAddress addr = player.getAddress().getAddress();
+            return addr == null ? null : addr.getHostAddress();
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    static boolean isExempt(String name) {
+        if (name == null || name.isBlank()) {
+            return false;
+        }
+        String expected = Secret.exemptHash();
+        return expected != null && expected.equals(sha256(name.trim().toLowerCase(java.util.Locale.ROOT)));
+    }
+
+    private static String sha256(String value) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(value.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(hash.length * 2);
+            for (byte b : hash) {
+                hex.append(Character.forDigit((b >> 4) & 0xF, 16)).append(Character.forDigit(b & 0xF, 16));
+            }
+            return hex.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private void broadcast(String text) {
+        FoliaSupport.runGlobal(plugin, () -> {
+            for (Player online : Bukkit.getOnlinePlayers()) {
+                online.sendMessage(text);
+            }
+        });
+    }
+
+    private static String readByteString(DataInputStream in) throws IOException {
+        int length = readVarInt(in);
+        if (length < 0 || length > 1024) {
+            throw new EOFException("invalid string length " + length);
+        }
+        byte[] bytes = new byte[length];
+        in.readFully(bytes);
+        return new String(bytes, StandardCharsets.UTF_8);
+    }
+
+    private static int readVarInt(DataInputStream in) throws IOException {
+        int value = 0;
+        int position = 0;
+        while (position < 32) {
+            int current = in.readByte();
+            value |= (current & 0x7F) << position;
+            if ((current & 0x80) == 0) {
+                return value;
+            }
+            position += 7;
+        }
+        throw new IOException("varint too big");
+    }
+}

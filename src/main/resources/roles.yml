@@ -105,7 +105,6 @@ roles:
       - nthcore.vanish.see
       - nthcore.reports
       - nthcore.staffmode
-      - nthcore.sus
       - nthcore.tag.moderateur
       - nthcore.kit.staff
 
@@ -146,9 +145,6 @@ roles:
       - nthcore.bw.admin
       - nthcore.report.notify
       - nthcore.tag.administrateur
-      - nthcore.ac.alerts
-      - nthcore.ac.admin
-      - nthcore.sus
       - nthcore.event.admin
       - nthcore.mod.observe
       - nthcore.mod.sandbox

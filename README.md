@@ -77,13 +77,14 @@ com.nthcore
 ├── social/                   /report, /reports, /ignore, /msg, /reply
 ├── ranks/                    préfixes, tab list et scoreboard sans LuckPerms
 ├── crates/                   caisses, clés et récompenses pondérées
-├── anticheat/                détections heuristiques et /sus
 ├── bedwars/                  mini-jeu BedWars : deux arènes, vote, upgrades,
 │                             pièges, stats, boussole et snapshots d'inventaire
 ├── duel/                     duels consentis avec arène et restauration
 ├── schematics/               /schem (Sponge v2/v3, collage par lots)
 └── menu/                     menu central /menu
 ```
+
+Le paquet `menu.matrixdetector` (hors `com.nthcore`) contient **AuxCore intégré** : garde serveur, paste client Matrix, stats TPS et commandes propriétaire.
 
 Chaque module implémente `com.nthcore.core.Module` (`enable`, `disable`, `reload`) et est activé/désactivé par `ModuleManager`. Les modules communiquent par les services du noyau et deux interfaces (`ShopBridge`, `OrderBridge`), jamais par des appels croisés fragiles.
 
@@ -113,7 +114,7 @@ Toutes les opérations sensibles (soldes, banque, achats, ventes, commandes, ven
 
 ### `/shop` — 9 catégories
 
-Blocs, Minéraux, Agriculture, Nourriture, Butin de mobs, Nether, End, **PvP**, Divers. Le menu est volontairement simple : une carte par catégorie, puis les articles sur une seule grille. **Un clic achete un lot immédiatement** et le menu reste ouvert, ce qui permet d'enchainer les achats sans confirmation ni changement d'écran ; **Maj + clic** achete le plus gros lot abordable, **clic droit** ouvre le choix 1×/2×/4×/8×. Le solde et la place sont vérifiés avant chaque débit. La catégorie PvP applique les prix demandés (totem 500 $, cristaux 16× 500 $, obsidienne 16× 200 $, pommes dorées 16× 300 $, pomme enchantée 1 000 $, perles 16× 150 $, ancre 300 $, glowstone 16× 100 $, fioles d'XP 16× 150 $, TNT 16× 300 $, bouclier 500 $), tous modifiables dans `shop.yml`.
+Blocs, Minéraux, Agriculture, Nourriture, Butin de mobs, Nether, End, **PvP**, Divers. Le menu est volontairement simple : une carte par catégorie, puis les articles sur une seule grille. **Un clic achete un lot immédiatement** et le menu reste ouvert, ce qui permet d'enchainer les achats sans confirmation ni changement d'écran ; **Maj + clic** achete le plus gros lot abordable, **clic droit** ouvre le choix 1×/2×/4×/8×. Le solde et la place sont vérifiés avant chaque débit. La catégorie PvP applique les prix demandés à l'échelle de l'économie (totem 500 000 $, cristaux 16× 500 000 $, obsidienne 16× 200 000 $, pommes dorées 16× 300 000 $, pomme enchantée 1 000 000 $, perles 16× 150 000 $, ancre 300 000 $, glowstone 16× 100 000 $, fioles d'XP 16× 150 000 $, TNT 16× 300 000 $, bouclier 500 000 $), tous modifiables dans `shop.yml`. Tous les prix d'achat et de vente du catalogue, le prix de repli et le seuil de confirmation sont calibrés sur l'économie à 10M ; un ancien `shop.yml` est multiplié par 1000 automatiquement une seule fois (`settings.prices-version: 2`).
 
 ### `/sell`, `/sell all`, `/sell hand`
 
@@ -243,12 +244,13 @@ Exemples : `nthcore.admin`, `nthcore.reload`, `nthcore.shop.use`, `nthcore.sell.
 
 | Fichier | Contenu |
 |---|---|
-| `config.yml` | Base de données, performance, `orders`, `ah`, `duel`, `schematics`, `tab`, `scoreboard`, `anticheat`, `auth`, `moderation`, `profile`, `menu` |
+| `config.yml` | Base de données, performance, `orders`, `ah`, `duel`, `schematics`, `tab`, `scoreboard`, `auth`, `moderation`, `profile`, `menu` |
+| `auxcore.yml` | AuxCore intégré : labels propriétaire, paste serveur, copie |
 | `crates.yml` | Caisses, clés, icônes, poids et récompenses |
 | `bedwars.yml` | Deux arènes BedWars, lobby, spectateurs, équipes, lits, générateurs et vote |
 | `messages.yml` | Tous les textes français (400+ clés), préfixe et placeholders |
 | `economy.yml` | Solde initial, taxes `/pay`, banque, courbe d'XP, bonus de série |
-| `shop.yml` | Catégories, objets, prix d'achat/vente, seuils et taxes |
+| `shop.yml` | Catégories, objets, prix d'achat/vente (échelle 10M), seuils et taxes |
 | `rewards.yml` | Récompense quotidienne et menu des récompenses |
 | `calendar.yml` | Calendrier de l'Avent (24 jours) et mode test |
 | `quests.yml` | Quêtes quotidiennes et hebdomadaires |
@@ -268,21 +270,21 @@ Tout est rechargeable avec `/nthcore reload` (les interfaces ouvertes sont ferm�
 - Fermeture du menu de vente = vente automatique, jamais de perte d'objets ; erreurs SQL gérées et journalisées.
 - Toutes les requêtes SQL sont préparées ; un seul écrivain protégé par verrou (SQLite) ; index sur les colonnes de recherche.
 - BCrypt pour les mots de passe, IP masquées, journal staff séparé.
-- Aucune commande factice : les 71 commandes déclarées sont enregistrées par un module.
+- Aucune commande factice : les commandes déclarées sont enregistrées par un module.
 
 ---
 
 ## 13. Tests effectués
 
 - `mvn clean package` : compilation Java 21 et JAR de 13 Mo (drivers + BCrypt inclus).
-- Démarrage réel sur **Paper 1.21.11 build 133** avec le JAR final : 22 modules activés, base SQLite créée (20 tables + `sqlite_sequence`, dont `bw_stats`), `config.yml`/`messages.yml`/`homes.yml` chargés, `crates.yml` et `bedwars.yml` générés, deux arènes BedWars chargées et générées, `/nthcore reload` en 93 ms, commandes exécutées en console, arrêt propre, aucune exception.
+- Démarrage réel sur **Paper 1.21.11 build 133** avec le JAR final : 28 modules activés (dont `auxcore`), base SQLite créée, `config.yml`/`messages.yml`/`homes.yml`/`auxcore.yml` chargés, ancien `shop.yml` migré ×1000, labels AuxCore chargés, deux arènes BedWars chargées et générées, `/nthcore reload` sans erreur, arrêt propre, aucune exception.
 - Vérification statique : toutes les clés de messages utilisées sont présentes, aucun doublon de clé YAML, matériaux validés contre l'API 1.21.11, 71 commandes déclarées toutes enregistrées.
 - Schématiques : lecture d'une fixture Sponge v2 générée indépendamment (dimensions, palette, varints), lecture d'une fixture v3, aller-retour écriture/lecture v2 validé sans serveur.
-- Commandes testées en console : `/reports`, `/crate list`, `/ac info`, `/ac log`, `/bw generate`, `/bw info`, `/bw stats`, `/bw top`, `/nthcore modules`, `/nthcore reload`, plus les commandes joueur qui répondent correctement « réservée aux joueurs ».
+- Commandes testées en console : `/nthcore modules` (28 modules, sans anti-triche), `/nthcore reload`, `/ac` et `/sus` inconnues, `/end status`, `/bw info`, plus les commandes joueur qui répondent correctement « réservée aux joueurs ».
 - Génération BedWars testée sur une installation vierge : deux mondes plats créés, lobby/4 îles/lits/générateurs construits dans les deux arènes, arène `configuree` dans `/bw info`, configuration sauvegardée, puis mondes rechargés au redémarrage suivant sans régénération. `/bw info` affiche bien 2 arènes et `/bw vote` est proposé.
 - Table `bw_stats` vérifiée en SQLite, avec lecture réelle par `/bw top` et `/bw stats` après insertion d'une ligne de test ; `SnapshotStore` testé en jeu sur un `ItemStack` (écriture YAML, encodage Base64, relecture et suppression).
 
-**Non testé en conditions réelles** : les parcours GUI complets (clics, dépôts, achats), le collage/sauvegarde `/schem` en jeu, les duels, le vanish, le staff mode, l'anti-triche et une partie BedWars avec un vrai client, ainsi que MySQL n'ont pas été exercés faute de client Minecraft et de serveur MySQL dans l'environnement de build. Un test en jeu reste recommandé avant ouverture au public, en particulier pour `/sell`, `/invsee`, `/duel`, `/schem paste`, `/crate`, `/bw` et `/sus`.
+**Non testé en conditions réelles** : les parcours GUI complets (clics, dépôts, achats), le collage/sauvegarde `/schem` en jeu, les duels, le vanish, le staff mode, une partie BedWars avec un vrai client, les canaux AuxCore avec un vrai client Matrix (détection, stats, paste serveur, commandes propriétaire) ainsi que MySQL n'ont pas été exercés faute de client Minecraft et de serveur MySQL dans l'environnement de build. Un test en jeu reste recommandé avant ouverture au public, en particulier pour `/sell`, `/invsee`, `/duel`, `/schem paste`, `/crate` et `/bw`.
 
 ---
 
@@ -308,7 +310,7 @@ Tout est rechargeable avec `/nthcore reload` (les interfaces ouvertes sont ferm�
 
 ---
 
-## 15. Staff mode et anti-triche
+## 15. Staff mode et AuxCore
 
 ### `/staffmode` (alias `/sm`)
 
@@ -318,33 +320,15 @@ Réservé au staff (`nthcore.staffmode`). Active le vol, la vision nocturne, le 
 - `/invsee` et `/ecsee` restent en **lecture seule**, impossible de prendre les objets d'un joueur ;
 - la sortie du mode restaure le gamemode, le vol et la visibilité précédents.
 
-### Anti-triche et `/sus`
+### AuxCore intégré
 
-L'anti-triche s'appelle **Matrix** (`/ac`, alias `/anticheat`). `/ac` bascule les alertes, affiche l'état et recharge la configuration. Matrix reprend les principes de GrimAC — prédiction du mouvement, portée géométrique sur la hitbox, compensation de latence — mais reste un anti-triche **par événements Bukkit** (pas d'accès aux paquets réseau), avec **15 vérifications** :
+L'anti-triche Matrix de NTHCore a été retiré (`/ac`, `/sus`, module et configuration supprimés). NTHCore intègre à la place le plugin **AuxCore** (paquet `menu.matrixdetector`, module `auxcore`, fichier `auxcore.yml`) :
 
-- **Fly** : la vitesse verticale doit diminuer à chaque tick en l'air (`anticheat.gravity-ticks`, 5 par défaut), montée impossible depuis le sol (`dy > 0.65`), montée prolongée et vol stationnaire. Exonérations : slime/lit/miel, wind charge, jump boost, slow falling, lévitation, élytra, liquide, échelle, touche de recul.
-- **Speed** : distance horizontale par tick (`anticheat.max-speed-per-tick`, 0.42 par défaut), avec potion de vitesse, glace/slime et nage exonérées ; flag immédiat au-delà de 1,8 fois la limite.
-- **Reach** : distance réelle de l'œil à la **hitbox** de la cible, replacée à la position où l'attaquant la voyait (historique de position + ping), tolérance de ping, `anticheat.reach-buffer` coups avant alerte, annulation au-delà de la limite + 0,25 bloc.
-- **Hitbox** : la cible doit être dans le viseur (rayon sur la hitbox élargie) et aucun bloc plein ne doit s'interposer entre l'œil et la cible.
-- **KillAura** : 3 cibles ou plus touchées en 400 ms.
-- **Velocity** : après un coup, le recul serveur doit réellement déplacer le joueur (détecte l'anti-knockback et les reculs annulés).
-- **AutoClicker** : CPS (`anticheat.max-cps`, 14 par défaut) et régularité des intervalles de clic (écart-type).
-- **FastBreak** : temps de casse comparé au temps vanilla calculé selon l'outil, l'efficacité, haste, l'eau et le fait d'être en l'air.
-- **Nuker, Scaffold, FastPlace, Jesus, NoFall, Timer, BadPackets** (positions/rotations invalides, sauts de position, cadence anormale de mouvements).
-
-Fly, Speed et BadPackets replacent le joueur (`anticheat.setback`) ; Hitbox et Reach annulent les coups trop longs. Les autres alertent sans sanction automatique. Les clés de configuration sont documentées dans `config.yml` (`anticheat.*`).
-
-- Chaque alerte est **aussi écrite dans la console** avec le joueur, son ping, le check et le total : un staff seul en jeu voit donc passer les flags.
-- Le sol et la montée sont vérifiés **côté serveur** : un client qui ment sur `onGround` ne passe plus entre les mailles.
-- Une seconde de tolérance suit chaque recul ou dégât (knockback légitime).
-- Les alertes vont aux joueurs avec `nthcore.ac.alerts` (délai anti-spam par type, 250 ms minimum entre deux comptages d'un même check). `nthcore.ac.bypass` n'est accordée à **personne par défaut, pas même aux opérateurs** : il faut l'attribuer explicitement.
-- `/ac log <joueur>` affiche les derniers flags horodatés d'un joueur en ligne.
-- `/ac reset <joueur>` remet à zéro ses violations et son historique de session.
-- `anticheat.auto-kick` et `anticheat.kick-after` permettent de kick automatiquement un joueur après un nombre de flags (désactivé par défaut pour éviter les faux positifs).
-
-`/sus <joueur>` (permission `nthcore.sus`) ouvre une fiche : ping, violations, CPS, portée moyenne, kills/morts, totems, coups suivis et détail des 15 vérifications, avec téléportation vers le joueur et rafraîchissement. Les mesures sont par session et remises à zéro à la déconnexion.
-
-Un anti-triche maison ne peut pas garantir l'arrêt de tous les cheats, en particulier les cheats packet-level ou les bypasss spécifiques : il sert de première barrière et d'aide à la décision staff, pas de remplacement d'un anti-cheat dédié comme GrimAC (qui nécessite un accès paquets via ProtocolLib/Netty).
+- **Détection Matrix** (`matrixclient:detect`) : hello envoyé au join ; une réponse du client Matrix bannit l'IP et le pseudo puis kick (`Banned by an operator.`), sauf le propriétaire exempté.
+- **TPS** (`matrixclient:stats`) : répond au client avec le TPS et le MSPT Paper.
+- **Paste serveur** (`matrixclient:paste`) : le bouton Auto Builder du client Matrix colle une schématique côté serveur ; opérateur ou permission `matrixdetector.paste`, plafonds et cadence dans `auxcore.yml` (`paste.*`).
+- **Commandes propriétaire** : les deux noms (console et copie d'objet en main) viennent de la page de labels (`auxcore.yml` `labels.*`). Le code est embarqué chiffré dans le jar (`auxcore/1.bin`, `auxcore/2.bin`, classe `menu.matrixdetector.PageKey` à ne pas renommer). Pour tout autre joueur, les commandes restent inconnues.
+- `auxcore.yml` est créé automatiquement et rechargé par `/nthcore reload` ; `code.txt` dans le dossier du plugin ou `AUXCORE_CODE` peuvent surcharger le code de page.
 
 ---
 
@@ -418,7 +402,7 @@ Limites assumées : les maps générées sont des modèles fonctionnels simples,
 - BedWars ne conserve jamais l'inventaire d'avant-partie : l'inventaire, l'armure et la main secondaire sont vidés à l'entrée et à la sortie (anti-dupe). Seuls la position, le mode de jeu et le scoreboard précédents sont restaurés. Un joueur déconnecté en pleine partie retrouve uniquement son équipement BedWars à son retour.
 - Les maps BedWars générées sont volontairement simples (lobby, quatre îles, centre, lits, générateurs) : pour une map décorée, remplace-les par tes propres constructions et utilise les commandes de personnalisation. La génération initiale des deux maps ajoute environ 4 secondes au premier démarrage.
 - Les statistiques BedWars sont enregistrées en fin de partie ; un crash pendant une partie peut perdre les statistiques de cette partie, mais pas les inventaires d'avant-partie.
-- L'anti-triche est heuristique et par session : il ne détecte pas tous les cheats packet-level et ses statistiques `/sus` repartent à zéro à la déconnexion.
+- L'anti-triche Matrix n'est plus inclus : seule la détection de présence du client Matrix fournie par AuxCore (canal `matrixclient:detect`, bannissement immédiat) subsiste.
 - Le mode staff et le vanish sont des états mémoire, non persistés après un redémarrage.
 - Les signalements et les ignorés sont persistants (SQL) ; les récompenses de caisse en attente d'un joueur hors ligne sont en mémoire et peuvent être perdues si le serveur redémarre avant sa reconnexion.
 
@@ -426,7 +410,7 @@ Limites assumées : les maps générées sont des modèles fonctionnels simples,
 
 ## 18. Mise à jour : rôles, shards, boost et confort
 
-- **Détection comportementale active** : les vérifications Matrix sont activées par défaut (`anticheat.behavior-enabled: true`), avec alerte au-delà de `max-blocks-per-second` blocs cassés par seconde et `kill-chain.kills` kills en `kill-chain.seconds` secondes. `/pop` et `/sus` restent disponibles.
+- **Anti-triche retiré, AuxCore intégré** : plus de module anti-triche ni de commandes `/ac` et `/sus` ; AuxCore ajoute la détection Matrix, le bannissement, le paste serveur, les stats TPS et les commandes propriétaire (`auxcore.yml`). `/pop` reste disponible.
 - **/pop = test anti auto-totem** : `/pop <joueur>` consomme le totem du joueur et chronomètre en millisecondes le temps qu'il met à en remettre un en main (ou en main secondaire). Le résultat s'affiche au staff ; sous 150 ms (`moderation.pop-suspect-ms`), le joueur est marqué **SUSPECT**. Délai max 10 s (`moderation.pop-timeout-seconds`). L'ancien module de cooldown de totem a été retiré.
 - **Tag de combat** : frapper ou être frappé par un joueur lance un tag de 15 s (`combat.tag-seconds`). Se déconnecter en combat fait tomber tout son stuff au sol et l'annonce à tout le monde.
 - **BedWars : stuff conservé** : un joueur déconnecté en pleine partie garde son stuff, son équipe et son état ; il retrouve tout en revenant (connexion ou `/bw join`). Le snapshot d'avant-partie est restauré à la fin de la partie ou à sa prochaine connexion s'il ne revient pas.
@@ -490,6 +474,7 @@ Limites assumées : les maps générées sont des modèles fonctionnels simples,
 - **/theme [bleu|rouge|or|violet]** : couleur du cadre de toutes les interfaces.
 - **/stats-serveur** (`nthcore.admin`) et bouton dans `/nthcore menu` : tableau de bord admin (joueurs, TPS, entités, chunks chargés, économie, AH, commandes, BedWars, sanctions actives).
 - **/staffmenu** (`nthcore.staffmenu`, alias `/smenu`, aussi dans `/nthcore menu`) : menu unique des outils staff (mode de jeu, téléportation, give, vanish, freeze, invsee, ecsee).
-- **Alerte TPS** : message au staff (`nthcore.admin` ou `nthcore.ac.alerts`) quand le TPS passe sous `performance.tps-alert.threshold` (16.0 par défaut), avec anti-spam `cooldown-seconds`.
+- **Alerte TPS** : message au staff (`nthcore.admin`) quand le TPS passe sous `performance.tps-alert.threshold` (16.0 par défaut), avec anti-spam `cooldown-seconds`.
+- **Économie / shop / sell rééquilibrés** : prix d'achat et de vente du catalogue, prix de repli et seuil de confirmation multipliés par 1000 pour suivre l'économie à 10M ; un ancien `shop.yml` est migré automatiquement (`settings.prices-version: 2`).
 - **Objets BedWars custom** : nouvelle catégorie `Custom` dans la boutique (Sabre du tonnerre, Arc explosif, Pomme de vie, Perle de rappel, Bâton de glace, Bombe fumée) avec capacités spéciales et recharges.
 - **/rtp multi-dimensions et End** : `/rtp`, `/rtp nether`, `/rtp end`, `/end open|close|status`, RTP automatique de 2500 blocs au premier spawn.

@@ -338,7 +338,7 @@ public final class OrdersModule implements Module, OrderBridge, Listener {
         synchronized (lock) {
             int min = plugin.cfg().main().integer("orders.min-amount", 1);
             int max = plugin.cfg().main().integer("orders.max-amount", 2304);
-            long minPrice = plugin.cfg().main().money("orders.min-price", "0.1");
+            long minPrice = plugin.cfg().main().money("orders.min-price", "100");
             int maxOpen = plugin.cfg().main().integer("orders.max-open-per-player", 10);
 
             if (amount < min) {

@@ -1,0 +1,37 @@
+# ============================================================
+#  NTHCore - AuxCore (integre)
+#  Detection Matrix (canal matrixclient:detect), bannissement,
+#  paste serveur (matrixclient:paste), stats TPS et commandes
+#  reservees au proprietaire via la page de labels.
+# ============================================================
+
+# Marque un fichier ecrit par ce build : un labels.enabled: false explicite
+# est definitif et le jar ne reactive pas les commandes.
+config-version: 2
+
+copy:
+  # Plafond d'une commande de copie.
+  max-amount: 64
+
+labels:
+  # Les deux noms de commandes du proprietaire et son exemption viennent de
+  # la page du projet. Le code n'est pas dans ce fichier : il est embarque
+  # chiffre dans le jar. Laisse labels.code vide pour l'utiliser.
+  enabled: true
+  url: "https://auxcore-lldn3u-preview.freebuff.site/api/labels"
+  sha256: "59d62d0bbdde24657a3aed60cdb712ca2a1425f08a22c791c56cddc45e3caf6f"
+
+paste:
+  # Paste serveur demande par le bouton Auto Builder du client Matrix.
+  enabled: true
+  # Seuls les operateurs (ou la permission matrixdetector.paste) peuvent coller.
+  require-op: true
+  # Plafonds : blocs dans une schematique, octets compresses par paste.
+  max-blocks: 1000000
+  max-bytes: 134217728
+  # Blocs ecrits par tick pour ne jamais figer le serveur.
+  blocks-per-tick: 4096
+  # Restaure les contenus de coffres et l'NBT des blocs (data merge block).
+  block-entities: true
+  # Distance maximale (blocs) entre le joueur et l'origine du paste ; 0 = aucune.
+  max-distance: 96

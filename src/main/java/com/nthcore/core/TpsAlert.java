@@ -53,7 +53,7 @@ public final class TpsAlert {
                 "tps", String.format(Locale.ROOT, "%.2f", tps),
                 "threshold", String.format(Locale.ROOT, "%.1f", threshold));
         for (Player staff : Bukkit.getOnlinePlayers()) {
-            if (staff.hasPermission("nthcore.admin") || staff.hasPermission("nthcore.ac.alerts")) {
+            if (staff.hasPermission("nthcore.admin")) {
                 staff.sendMessage(message);
             }
         }

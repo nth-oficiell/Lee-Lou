@@ -20,32 +20,35 @@ import java.util.Set;
 public final class PriceService implements com.nthcore.core.ShopBridge {
 
     private final NTHCore plugin;
-    /** Prix de repli par mot-cle du nom de l'objet, en dollars. */
+    /** Version courante des prix (2 = echelle de l'economie a 10M, anciens prix x1000). */
+    private static final int PRICES_VERSION = 2;
+    private static final double LEGACY_MULTIPLIER = 1000D;
+    /** Prix de repli par mot-cle du nom de l'objet, en dollars (echelle 10M). */
     private static final List<Tier> TIERS = List.of(
-            new Tier("NETHERITE_SCRAP", 20D),
-            new Tier("NETHERITE", 50D),
-            new Tier("ANCIENT_DEBRIS", 30D),
-            new Tier("NETHER_STAR", 30D),
-            new Tier("ELYTRA", 25D),
-            new Tier("TOTEM_OF_UNDYING", 25D),
-            new Tier("ENCHANTED_GOLDEN_APPLE", 15D),
-            new Tier("DIAMOND", 12D),
-            new Tier("EMERALD", 10D),
-            new Tier("ENCHANTED_BOOK", 10D),
-            new Tier("SHULKER", 6D),
+            new Tier("NETHERITE_SCRAP", 20_000D),
+            new Tier("NETHERITE", 50_000D),
+            new Tier("ANCIENT_DEBRIS", 30_000D),
+            new Tier("NETHER_STAR", 30_000D),
+            new Tier("ELYTRA", 25_000D),
+            new Tier("TOTEM_OF_UNDYING", 25_000D),
+            new Tier("ENCHANTED_GOLDEN_APPLE", 15_000D),
+            new Tier("DIAMOND", 12_000D),
+            new Tier("EMERALD", 10_000D),
+            new Tier("ENCHANTED_BOOK", 10_000D),
+            new Tier("SHULKER", 6_000D),
             // Sous-produits d'un lingot : jamais assez chers pour etre rentables.
-            new Tier("NUGGET", 0.10D),
-            new Tier("IRON_BARS", 0.10D),
-            new Tier("GOLDEN_CARROT", 0.50D),
-            new Tier("GOLDEN_APPLE", 1D),
-            new Tier("GOLD", 7D),
-            new Tier("IRON", 4D),
-            new Tier("LAPIS", 1.2D),
-            new Tier("COPPER", 1D),
-            new Tier("AMETHYST", 0.9D),
-            new Tier("QUARTZ", 0.9D),
-            new Tier("REDSTONE", 0.7D),
-            new Tier("COAL", 0.6D));
+            new Tier("NUGGET", 100D),
+            new Tier("IRON_BARS", 100D),
+            new Tier("GOLDEN_CARROT", 500D),
+            new Tier("GOLDEN_APPLE", 1_000D),
+            new Tier("GOLD", 7_000D),
+            new Tier("IRON", 4_000D),
+            new Tier("LAPIS", 1_200D),
+            new Tier("COPPER", 1_000D),
+            new Tier("AMETHYST", 900D),
+            new Tier("QUARTZ", 900D),
+            new Tier("REDSTONE", 700D),
+            new Tier("COAL", 600D));
 
     /** Blocs techniques jamais revendables. */
     private static final Set<Material> FALLBACK_BLOCKED = EnumSet.of(
@@ -79,13 +82,14 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
         fallbackCache.clear();
 
         Conf conf = plugin.cfg().shop();
+        migrateLegacyPrices(conf);
         buyTaxPercent = Math.max(0D, conf.dec("settings.buy-tax-percent", 0D));
         sellTaxPercent = Math.max(0D, conf.dec("settings.sell-tax-percent", 2D));
-        confirmThreshold = conf.money("settings.confirm-threshold", "2000");
+        confirmThreshold = conf.money("settings.confirm-threshold", "2000000");
         maxQuantity = Math.max(1, conf.integer("settings.max-quantity", 2304));
         ordersPriority = conf.bool("settings.orders-priority", true);
         sellAnyItem = conf.bool("settings.sell-any-item", true);
-        fallbackBase = Math.max(0L, conf.money("settings.fallback-sell-price", "0.05"));
+        fallbackBase = Math.max(0L, conf.money("settings.fallback-sell-price", "50"));
 
         int fallbackSlot = 10;
         for (String id : conf.keys("categories")) {
@@ -119,6 +123,72 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
         plugin.getLogger().info("Revente : " + (sellAnyItem
                 ? "tous les objets acceptes (minimum " + Text.money(fallbackBase) + " par objet)"
                 : "seulement les objets du catalogue"));
+    }
+
+    /**
+     * Passe une seule fois les anciens prix (economie a 10 000 $) a l'echelle
+     * de l'economie a 10M : articles, seuil de confirmation et prix de repli
+     * sont multiplies par 1000. Un fichier deja en version 2 n'est pas touche.
+     */
+    private void migrateLegacyPrices(Conf conf) {
+        if (conf.integer("settings.prices-version", 1) >= PRICES_VERSION) {
+            return;
+        }
+        boolean changed = false;
+        for (String id : conf.keys("categories")) {
+            List<Map<?, ?>> rawItems = conf.maps("categories." + id + ".items");
+            if (rawItems.isEmpty()) {
+                continue;
+            }
+            List<Map<String, Object>> updated = new ArrayList<>();
+            for (Map<?, ?> raw : rawItems) {
+                Map<String, Object> copy = new LinkedHashMap<>();
+                for (Map.Entry<?, ?> entry : raw.entrySet()) {
+                    copy.put(String.valueOf(entry.getKey()), entry.getValue());
+                }
+                changed |= scalePrice(copy, "buy");
+                changed |= scalePrice(copy, "sell");
+                updated.add(copy);
+            }
+            conf.raw().set("categories." + id + ".items", updated);
+        }
+        double fallback = conf.dec("settings.fallback-sell-price", 0.05D);
+        if (fallback > 0D && fallback < 100D) {
+            conf.raw().set("settings.fallback-sell-price", Math.round(fallback * LEGACY_MULTIPLIER * 100D) / 100D);
+            changed = true;
+        }
+        long confirm = conf.money("settings.confirm-threshold", "2000");
+        if (confirm > 0L && confirm < 100_000_000L) {
+            conf.raw().set("settings.confirm-threshold", Math.round(confirm * LEGACY_MULTIPLIER / 100D));
+            changed = true;
+        }
+        conf.raw().set("settings.prices-version", PRICES_VERSION);
+        if (changed) {
+            conf.save();
+            plugin.getLogger().info("Boutique : anciens prix multiplies par 1000 (economie a 10M).");
+        }
+    }
+
+    private boolean scalePrice(Map<String, Object> item, String key) {
+        Object raw = item.get(key);
+        if (raw == null) {
+            return false;
+        }
+        double value;
+        if (raw instanceof Number number) {
+            value = number.doubleValue();
+        } else {
+            try {
+                value = Double.parseDouble(String.valueOf(raw).trim());
+            } catch (NumberFormatException e) {
+                return false;
+            }
+        }
+        if (value <= 0D) {
+            return false;
+        }
+        item.put(key, Math.round(value * LEGACY_MULTIPLIER * 100D) / 100D);
+        return true;
     }
 
     /** Modifie le prix d'achat ou de vente d'un article dans shop.yml puis recharge. */
