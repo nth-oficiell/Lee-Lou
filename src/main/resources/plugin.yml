@@ -156,6 +156,47 @@ commands:
   maintenance:
     description: Active ou desactive le mode maintenance.
     usage: /maintenance <on|off|toggle|message <texte>|status>
+  maintenance-planifiee:
+    description: Planifie une maintenance avec compte a rebours.
+    usage: /maintenance-planifiee <duree|annuler|status>
+    aliases: [maintenance-plan]
+  event:
+    description: Declenche une meteorite ou une invasion de monstres.
+    usage: /event <meteorite|invasion|stop|status>
+    aliases: [events]
+  avertissements:
+    description: Ouvre la liste des avertissements avec suppression.
+    usage: /avertissements [joueur]
+    aliases: [warns]
+  observation:
+    description: Suivre un joueur suspect en spectateur invisible.
+    usage: /observation <joueur|stop>
+    aliases: [observer]
+  sandbox:
+    description: Salle de test isolee pour verifier un comportement suspect.
+    usage: /sandbox [joueur|leave]
+  antispam:
+    description: Active ou desactive le filtre anti-spam du chat.
+    usage: /antispam <on|off|status>
+  role-limites:
+    description: Edite les limites homes, kits et AH d'un role.
+    usage: /role-limites <role>
+  kit-apercu:
+    description: Affiche un kit porte sur un mannequin.
+    usage: /kit-apercu <kit>
+  bouteille-xp:
+    description: Stocke ses niveaux d'experience dans des bouteilles echangeables.
+    usage: /bouteille-xp [nombre|tout]
+    aliases: [xpbottle, bouteille]
+  sons-gui:
+    description: Personnalise les sons de clic, d'erreur et de succes.
+    usage: /sons-gui
+  theme:
+    description: Change le theme de couleur des interfaces.
+    usage: /theme [bleu|rouge|or|violet]
+  stats-serveur:
+    description: Tableau de bord administrateur du serveur.
+    usage: /stats-serveur
   vanish:
     description: Active ou desactive l'invisibilite du staff.
     usage: /vanish [joueur]
@@ -227,7 +268,7 @@ commands:
     usage: /sus <joueur>
   bw:
     description: Rejoint ou gere la partie BedWars.
-    usage: /bw <join|leave|spectate|stats|top|vote|start|stop|info|setup|generate|setlobby|setspectator|pos1|pos2|teamspawn|teambed|gen|save>
+    usage: /bw <join|leave|spectate|stats|top|classement|vote|start|stop|info|setup|generate|setlobby|setspectator|pos1|pos2|teamspawn|teambed|gen|save>
     aliases: [bedwars]
   daily:
     description: Recompense quotidienne.
@@ -339,6 +380,10 @@ permissions:
       nthcore.ac.admin: true
       nthcore.sus: true
       nthcore.bw.admin: true
+      nthcore.event.admin: true
+      nthcore.mod.observe: true
+      nthcore.mod.sandbox: true
+      nthcore.antispam.admin: true
   nthcore.reload:
     description: Recharge la configuration.
     default: op
@@ -606,3 +651,21 @@ permissions:
   nthcore.boost.admin:
     description: Gerer les multiplicateurs /boosty.
     default: op
+  nthcore.event.admin:
+    description: Declencher les evenements meteorite et invasion.
+    default: op
+  nthcore.mod.observe:
+    description: Suivre un joueur en spectateur invisible.
+    default: op
+  nthcore.mod.sandbox:
+    description: Teleporter un joueur dans la salle de test isolee.
+    default: op
+  nthcore.antispam.admin:
+    description: Activer ou desactiver le filtre anti-spam.
+    default: op
+  nthcore.antispam.bypass:
+    description: Ignorer le filtre anti-spam du chat.
+    default: false
+  nthcore.xpbottle:
+    description: Stocker et boire des bouteilles d'XP.
+    default: true

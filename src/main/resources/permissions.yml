@@ -92,6 +92,9 @@ grades:
       - nthcore.mod.pop
       - nthcore.mod.alt
       - nthcore.mod.warn
+      - nthcore.mod.observe
+      - nthcore.mod.sandbox
+      - nthcore.antispam.admin
       - nthcore.mod.history
       - nthcore.mod.staffchat
       - nthcore.mod.ipview
@@ -139,6 +142,10 @@ grades:
       - nthcore.boost.admin
       - nthcore.report.notify
       - nthcore.ac.admin
+      - nthcore.event.admin
+      - nthcore.mod.observe
+      - nthcore.mod.sandbox
+      - nthcore.antispam.admin
       - nthcore.tag.administrateur
 
   owner:

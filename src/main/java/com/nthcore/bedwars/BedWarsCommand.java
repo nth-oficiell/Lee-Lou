@@ -19,7 +19,7 @@ public final class BedWarsCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS = List.of(
             "join", "leave", "start", "stop", "info", "setup", "generate",
-            "spectate", "stats", "top", "vote", "setlobby", "setspectator", "pos1", "pos2", "teamspawn",
+            "spectate", "stats", "top", "classement", "vote", "setlobby", "setspectator", "pos1", "pos2", "teamspawn",
             "teambed", "gen", "save");
 
     private final NTHCore plugin;
@@ -47,7 +47,8 @@ public final class BedWarsCommand implements CommandExecutor, TabCompleter {
         }
         Player player = sender instanceof Player p ? p : null;
         if (player == null && !sub.equals("stop") && !sub.equals("generate")
-                && !sub.equals("stats") && !sub.equals("top")) {
+                && !sub.equals("stats") && !sub.equals("top") && !sub.equals("classement")
+                && !sub.equals("ranking") && !sub.equals("rank")) {
             plugin.msg().send(sender, "general.players-only");
             return true;
         }
@@ -87,6 +88,7 @@ public final class BedWarsCommand implements CommandExecutor, TabCompleter {
             }
             case "stats" -> stats(sender, player, args);
             case "top" -> top(sender);
+            case "classement", "ranking", "rank" -> ranking(sender, player, args);
             case "vote" -> {
                 if (args.length < 2) {
                     plugin.msg().send(player, "general.usage", "usage", "/bw vote <1|2>");
@@ -239,6 +241,41 @@ public final class BedWarsCommand implements CommandExecutor, TabCompleter {
                 + String.format(Locale.ROOT, "%.1f", stats.winRate()) + "%");
     }
 
+    private void ranking(CommandSender sender, Player player, String[] args) {
+        String raw = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "victoires";
+        String category = switch (raw) {
+            case "kills", "kill" -> "kills";
+            case "lits", "lit", "beds", "bed" -> "beds";
+            case "ratio", "kd", "kdr" -> "ratio";
+            default -> "wins";
+        };
+        String label = switch (category) {
+            case "kills" -> "kills";
+            case "beds" -> "lits casses";
+            case "ratio" -> "ratio K/M";
+            default -> "victoires";
+        };
+        List<Stats> top = new BedWarsStatsDao(plugin.db()).topBy(category, 10);
+        plugin.msg().sendRaw(sender, plugin.msg().prefix() + "&e&lClassement BedWars &8- &7" + label);
+        if (top.isEmpty()) {
+            plugin.msg().sendRaw(sender, "&7Aucune partie enregistree pour le moment.");
+            return;
+        }
+        int rank = 1;
+        for (Stats stats : top) {
+            String value = switch (category) {
+                case "kills" -> stats.kills() + " kills";
+                case "beds" -> stats.beds() + " lits";
+                case "ratio" -> String.format(Locale.ROOT, "%.2f", stats.ratio())
+                        + " &7(" + stats.kills() + "K/" + stats.deaths() + "M)";
+                default -> stats.wins() + " victoires";
+            };
+            plugin.msg().sendRaw(sender, "&e#" + rank + " &f" + stats.name() + " &8- &a" + value);
+            rank++;
+        }
+        plugin.msg().sendRaw(sender, "&7Categories : &fvictoires&7, &fkills&7, &flits&7, &fratio");
+    }
+
     private void top(CommandSender sender) {
         List<Stats> top = new BedWarsStatsDao(plugin.db()).top(10);
         plugin.msg().sendRaw(sender, plugin.msg().prefix() + "&e&lTop BedWars &8- &7victoires");
@@ -333,6 +370,12 @@ public final class BedWarsCommand implements CommandExecutor, TabCompleter {
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("vote")) {
             return List.of("1", "2");
+        }
+        if (args.length == 2 && (args[0].equalsIgnoreCase("classement") || args[0].equalsIgnoreCase("ranking")
+                || args[0].equalsIgnoreCase("rank"))) {
+            String prefix = args[1].toLowerCase(Locale.ROOT);
+            return List.of("victoires", "kills", "lits", "ratio").stream()
+                    .filter(value -> value.startsWith(prefix)).toList();
         }
         if (args.length == 2 && (args[0].equalsIgnoreCase("spectate") || args[0].equalsIgnoreCase("stats"))) {
             String prefix = args[1].toLowerCase(Locale.ROOT);

@@ -49,3 +49,8 @@ bonuses:
   # Bonus de serie quotidienne (pourcentage par jour de serie, plafonne).
   daily-streak-percent: 10
   daily-streak-max-percent: 100
+
+# Bouteilles d'XP echangeables (/bouteille-xp).
+xp-bottle:
+  # Niveaux d'experience stockes dans une bouteille.
+  levels: 10

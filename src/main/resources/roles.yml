@@ -93,6 +93,9 @@ roles:
       - nthcore.mod.pop
       - nthcore.mod.alt
       - nthcore.mod.warn
+      - nthcore.mod.observe
+      - nthcore.mod.sandbox
+      - nthcore.antispam.admin
       - nthcore.mod.history
       - nthcore.mod.staffchat
       - nthcore.mod.ipview
@@ -146,6 +149,11 @@ roles:
       - nthcore.ac.alerts
       - nthcore.ac.admin
       - nthcore.sus
+      - nthcore.event.admin
+      - nthcore.mod.observe
+      - nthcore.mod.sandbox
+      - nthcore.antispam.admin
+      - nthcore.xpbottle
 
   owner:
     prefix: "&4Owner"

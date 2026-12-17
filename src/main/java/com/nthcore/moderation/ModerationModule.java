@@ -59,6 +59,15 @@ public final class ModerationModule implements Module, Listener {
         cleanupTask = Bukkit.getScheduler().runTaskTimerAsynchronously(plugin,
                 () -> plugin.sanctionsDao().expireOutdated(), 200L, 1200L);
         freezeTask = Bukkit.getScheduler().runTaskTimer(plugin, this::freezeEffects, 10L, 10L);
+        plugin.command("avertissements", new AvertissementsCommand(plugin));
+        ObservationCommand observation = new ObservationCommand(plugin);
+        plugin.command("observation", observation);
+        Bukkit.getPluginManager().registerEvents(observation, plugin);
+        SandboxCommand sandbox = new SandboxCommand(plugin);
+        plugin.command("sandbox", sandbox);
+        Bukkit.getPluginManager().registerEvents(sandbox, plugin);
+        Bukkit.getPluginManager().registerEvents(new AntispamGuard(plugin), plugin);
+        plugin.command("antispam", new AntispamCommand(plugin));
     }
 
     /** Effets visuels autour des joueurs immobilises. */

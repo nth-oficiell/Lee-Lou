@@ -377,6 +377,7 @@ Une arène construite à la main reste possible : les commandes de configuration
 | `/bw spectate <joueur>` | Rejoint un joueur en spectateur |
 | `/bw stats [joueur]` | Affiche les statistiques BedWars persistantes |
 | `/bw top` | Classement des victoires BedWars |
+| `/bw classement [victoires\|kills\|lits\|ratio]` | Classement BedWars par victoires, kills, lits cassés ou ratio kills/morts |
 
 Puis `/bw join`, `/bw leave`, `/bw start` et `/bw stop`. La boutique et les améliorations ne passent plus par des commandes : des villageois **Marchand** (boutique), **Améliorations** (améliorations d'équipe et pièges) et **Marchand de Shards** apparaissent au lobby et au spawn de chaque équipe ; un clic droit les ouvre. La partie démarre automatiquement dès `min-players` joueurs (2 par défaut) après le compte à rebours (30 s). Les votes sont comptés au démarrage ; l'arène gagnante est annoncée, avec repli sur l'arène principale si la seconde est incomplète.
 
@@ -462,3 +463,22 @@ Limites assumées : les maps générées sont des modèles fonctionnels simples,
 - **Maintenance** : `/maintenance [on|off|toggle|message <texte>|status]`, message et liste blanche dans `config.yml` (`maintenance.*`). Les opérateurs et la liste blanche peuvent toujours rejoindre.
 - **Alias de commandes** : `aliases.map` dans `config.yml` (`g: menu`, `b: balance`, `h: homes`, `k: kit`, `s: shop` par défaut).
 - **Anti-dupe BedWars** : l'inventaire, l'armure, la main secondaire et l'objet en curseur sont vidés à l'entrée, à la sortie, en fin de partie et à la déconnexion en pleine partie (le kit BedWars n'est rendu qu'au retour dans la partie en cours) ; plus aucune sauvegarde/restauration d'inventaire d'avant-partie (`Snapshot` supprimé).
+
+---
+
+## 20. Mise à jour : événements, modération, confort et GUI
+
+- **Villageois BedWars** : `/bw shop` et `/bw upgrade` sont remplacés par des villageois **Marchand**, **Améliorations** et **Marchand de Shards** au lobby et au spawn de chaque équipe. La boutique affiche tout en **x1** ; **Maj + clic** achète **64** (prix de gros). `/bw classement [victoires|kills|lits|ratio]` affiche le top 10.
+- **/event meteorite** (`nthcore.event.admin`) : météorite aléatoire avec cratère riche en minerais (`events.meteorite` dans `config.yml`), annonce possible.
+- **/event invasion** : vague de monstres au spawn (`events.invasion`), récompensée en shards à chaque monstre tué ; `/event stop` retire les monstres restants, `/event status` affiche l'état.
+- **/avertissements** (alias `/warns`) : GUI des avertissements avec suppression individuelle (`nthcore.mod.warn`).
+- **/observation <joueur|stop>** (`nthcore.mod.observe`) : suit un joueur suspect en spectateur invisible, retour automatique à la déconnexion/arrêt.
+- **/sandbox [joueur|leave]** (`nthcore.mod.sandbox`) : salle de test isolée dans un monde séparé (`sandbox` dans `config.yml`), position et mode de jeu restaurés à la sortie.
+- **/antispam <on|off|status>** (`nthcore.antispam.admin`) : filtre anti-répétition, anti-majuscules et anti-flood (`antispam` dans `config.yml`, contournement `nthcore.antispam.bypass`).
+- **/maintenance-planifiee <durée|annuler|status>** : planifie la maintenance avec avertissements à 5 min, 1 min et 10 s puis activation automatique (`maintenance.scheduled-at` persistant).
+- **/role-limites <role>** (et bouton **Limites** dans `/role gui`) : édite les limites de homes (`homes.yml` `homes.role-limits`), de kits par jour (`kits.yml` `role-limits`) et d'annonces AH (`config.yml` `ah.role-limits`). `-1` = illimité.
+- **/kit-apercu <kit>** et bouton dans l'aperçu : affiche le kit porté sur un mannequin (ArmorStand) pendant `kits.mannequin-seconds` (20 s par défaut). Limite quotidienne globale `kits.daily-limit` et par rôle `role-limits`.
+- **/bouteille-xp [nombre|tout]** (alias `/xpbottle`, `/bouteille`) : stocke ses niveaux dans des bouteilles échangeables (`economy.yml` `xp-bottle.levels`, 10 par défaut) ; clic droit pour boire.
+- **/sons-gui** : choisit les sons de clic, d'erreur et de succès des interfaces.
+- **/theme [bleu|rouge|or|violet]** : couleur du cadre de toutes les interfaces.
+- **/stats-serveur** (`nthcore.admin`) et bouton dans `/nthcore menu` : tableau de bord admin (joueurs, TPS, économie, AH, commandes, BedWars, sanctions actives).

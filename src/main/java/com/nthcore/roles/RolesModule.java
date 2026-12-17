@@ -35,6 +35,9 @@ public final class RolesModule implements Module, Listener {
                           List<String> inherit, List<String> permissions) {
     }
 
+    /** Valeur retournee quand aucune limite n'est definie pour ce role. */
+    public static final int UNSET = -2;
+
     private final NTHCore plugin;
     private final Map<String, RoleDef> definitions = new LinkedHashMap<>();
     private final Map<UUID, Set<String>> assigned = new HashMap<>();
@@ -56,6 +59,7 @@ public final class RolesModule implements Module, Listener {
         Bukkit.getPluginManager().registerEvents(this, plugin);
         plugin.command("role", new RolesCommand(plugin, this));
         plugin.command("lp", new LpCommand(plugin, this));
+        plugin.command("role-limites", new RoleLimitsCommand(plugin, this));
         expiryTask = Bukkit.getScheduler().runTaskTimer(plugin, this::cleanupExpired, 1200L, 1200L);
         applyAll();
     }
@@ -364,6 +368,72 @@ public final class RolesModule implements Module, Listener {
         load();
         applyAll();
         return true;
+    }
+
+    // --------------------------------------------------------------- limites
+
+    private Conf limitConf(String type) {
+        return switch (type) {
+            case "homes" -> plugin.cfg().homes();
+            case "kits" -> plugin.cfg().kits();
+            default -> plugin.cfg().main();
+        };
+    }
+
+    private String limitPath(String roleId, String type) {
+        String clean = roleId.toLowerCase(Locale.ROOT);
+        return switch (type) {
+            case "homes" -> "homes.role-limits." + clean;
+            case "kits" -> "role-limits." + clean;
+            default -> "ah.role-limits." + clean;
+        };
+    }
+
+    /** Limite d'un role pour homes, kits ou ah ; UNSET si aucune limite n'est definie. */
+    public int limit(String roleId, String type) {
+        if (roleId == null) {
+            return UNSET;
+        }
+        String clean = roleId.toLowerCase(Locale.ROOT);
+        if (!definitions.containsKey(clean)) {
+            return UNSET;
+        }
+        Conf conf = limitConf(type);
+        String path = limitPath(clean, type);
+        if (!conf.has(path)) {
+            return UNSET;
+        }
+        return conf.integer(path, UNSET);
+    }
+
+    /** Modifie (ou retire si value null) la limite d'un role. */
+    public void setLimit(String roleId, String type, Integer value) {
+        if (roleId == null) {
+            return;
+        }
+        String clean = roleId.toLowerCase(Locale.ROOT);
+        if (!definitions.containsKey(clean)) {
+            return;
+        }
+        Conf conf = limitConf(type);
+        conf.raw().set(limitPath(clean, type), value);
+        conf.save();
+    }
+
+    /** Meilleure limite effective du joueur parmi ses roles (-1 = illimite). */
+    public int effectiveLimit(Player player, String type, int fallback) {
+        int best = fallback;
+        for (String role : effectiveRoles(player.getUniqueId())) {
+            int value = limit(role, type);
+            if (value == UNSET) {
+                continue;
+            }
+            if (value < 0) {
+                return -1;
+            }
+            best = Math.max(best, value);
+        }
+        return best;
     }
 
     public boolean editList(String id, String field, String value, boolean add) {

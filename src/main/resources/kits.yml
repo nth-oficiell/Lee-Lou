@@ -8,6 +8,13 @@
 
 kits-version: 2
 
+# Nombre maximum de kits recuperes par jour (-1 = illimite).
+daily-limit: -1
+# Limites par role NTHCore (-1 = illimite), modifiables via /role-limites.
+role-limits: {}
+# Duree d'affichage du mannequin de /kit-apercu (secondes).
+mannequin-seconds: 20
+
 kits:
   starter:
     name: "&a&lKit Starter"

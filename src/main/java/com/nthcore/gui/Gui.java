@@ -88,9 +88,16 @@ public abstract class Gui implements InventoryHolder {
         actions.remove(slot);
     }
 
-    /** Cadre complet (bordure) avec des vitres grises. */
+    /** Cadre complet (bordure) avec la couleur du theme choisi par le joueur. */
     protected final void frame() {
-        frame(Items.frame());
+        String theme = plugin.prefs().get(player.getUniqueId(), "theme", "bleu").toLowerCase(java.util.Locale.ROOT);
+        Material pane = switch (theme) {
+            case "rouge" -> Material.RED_STAINED_GLASS_PANE;
+            case "or" -> Material.ORANGE_STAINED_GLASS_PANE;
+            case "violet" -> Material.PURPLE_STAINED_GLASS_PANE;
+            default -> Material.LIGHT_BLUE_STAINED_GLASS_PANE;
+        };
+        frame(Items.filler(pane));
     }
 
     protected final void frame(ItemStack filler) {

@@ -59,6 +59,10 @@ economy:
     insufficient: "&cSolde insuffisant."
     history-empty: "&7Aucune operation enregistree."
     interest-paid: "&aInterets bancaires verses : &e{amount} &a(banque : &6{balance}&a)."
+  xp-bottle:
+    stored: "&a{count} bouteille(s) d'XP creee(s) (&f{levels} niveaux&a stockes)."
+    not-enough: "&cIl te faut &f{levels} &cniveaux pour cela (tu as &f{have}&c)."
+    drunk: "&aTu bois la bouteille : &f+{levels} &aniveaux d'experience."
   baltop:
     header: "&8— &6&lClassement des plus riches &8—"
     entry: "&e#{rank} &f{player} &8- &a{amount}"
@@ -211,6 +215,22 @@ moderation:
   sanction:
     expired: "expiree"
     active: "active"
+  warns:
+    removed: "&aAvertissement &f#{id} &asupprime (&7{player}&a)."
+    not-found: "&cAvertissement &f#{id} &cintrouvable."
+    empty: "&7Aucun avertissement."
+  observe:
+    start: "&bObservation de &f{player} &b: tu es invisible en spectateur. &f/observation stop &bpour quitter."
+    stop: "&7Observation terminee."
+    none: "&7Tu n'observes personne."
+    self: "&cTu ne peux pas t'observer toi-meme."
+  sandbox:
+    teleported: "&eTu as ete teleporte dans la salle de test."
+    sent: "&a{player} &aa ete envoye dans la salle de test."
+    left: "&aTu as quitte la salle de test."
+    none: "&7Tu n'es pas dans la salle de test."
+    world-error: "&cImpossible de creer le monde de test."
+    returned: "&7Retour au spawn principal apres la salle de test."
 
 auth:
   premium: "&aCompte premium reconnu : connexion automatique."
@@ -357,6 +377,10 @@ profile:
     notifications: "Notifications"
     actionbar: "Barre d'action"
     titles: "Titres a l'ecran"
+  sounds:
+    selected: "&aSon {kind} : &f{sound}"
+  theme:
+    set: "&aTheme de l'interface : &f{theme}&a."
 
 kits:
   title: "&8» &b&lKits"
@@ -366,6 +390,8 @@ kits:
   not-found: "&cKit inconnu."
   preview: "&7Apercu du kit"
   no-space: "&cFais de la place dans ton inventaire avant de recuperer ce kit."
+  mannequin-shown: "&eApercu du kit &f{kit} &esur un mannequin."
+  daily-limit: "&cLimite quotidienne de kits atteinte (&f{limit}&c/jour)."
   edit:
     added: "&aObjet ajoute au kit : &f{item}&a."
     removed: "&eObjet retire du kit : &f{item}&e."
@@ -605,6 +631,12 @@ maintenance:
   disabled: "&aMode maintenance desactive. Les joueurs peuvent rejoindre."
   message-set: "&aMessage de maintenance defini : &f{message}"
   status: "&7Mode maintenance : &f{state}&7."
+  schedule-set: "&aMaintenance planifiee dans &f{time}&a."
+  schedule-cancelled: "&7Maintenance planifiee annulee."
+  schedule-none: "&7Aucune maintenance planifiee."
+  schedule-status: "&7Maintenance planifiee dans &f{time}&7."
+  schedule-warning: "&c&lMAINTENANCE &8» &eLe serveur passera en maintenance dans &f{time}&e."
+  schedule-started: "&c&lMAINTENANCE &8» &eLe mode maintenance est maintenant actif."
 
 boost:
   activated: "&aBoost &f{multiplier} &aactive pour &f{target} &a: &e{type} &7pendant &f{duration}&a."
@@ -642,3 +674,25 @@ roles:
   check-no: "&cNon : &f{player} &cne possede pas &f{permission}&c."
   temp-set: "&aRole &f{role} &aattribue a &f{player} &apendant &f{time}&a."
   invalid-id: "&cIdentifiant de role invalide (lettres, chiffres, _ et - uniquement)."
+  limit-set: "&aLimite {limit} du role &f{role} &adefinie sur &f{value}&a."
+
+antispam:
+  enabled: "&aFiltre anti-spam active."
+  disabled: "&7Filtre anti-spam desactive."
+  status: "&7Filtre anti-spam : &f{state}&7."
+  too-fast: "&cTrop rapide ! Attends un peu avant de renvoyer un message."
+  repeat: "&cTu repetes le meme message, varie un peu."
+  caps: "&cEvite d'ecrire en majuscules."
+
+events:
+  meteorite:
+    triggered: "&6Meteorite lancee en &f{x}, {y}, {z}&6."
+    none: "&cImpossible de trouver un endroit pour la meteorite."
+    broadcast: "&6&lMETEORITE &8» &eUne meteorite s'est ecrasee en &f{x}, {y}, {z} &7({world})&e ! Minerais a recuperer."
+  invasion:
+    start: "&c&lINVASION &8» &eUne vague de &f{count} &emonstres attaque le spawn &7({x}, {z})&e ! Recompense en shards."
+    active: "&eUne invasion est deja en cours."
+    none: "&7Aucune invasion en cours."
+    kill-reward: "&c+{amount} shards &7pour avoir tue un monstre &8(&f{left} &7restants&8)."
+    cleared: "&a&lINVASION REPOUSSEE &8» &7Les monstres ont ete elimines. Bien joue !"
+    ended: "&e&lINVASION TERMINEE &8» &7Les monstres restants ont ete retires."

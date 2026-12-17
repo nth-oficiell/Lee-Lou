@@ -164,6 +164,13 @@ public final class RolesGui extends PaginatedGui<RolesModule.RoleDef> {
                             "&7Heritage : &f" + (def.inherit().isEmpty() ? "aucun" : String.join(", ", def.inherit())),
                             "&7Prefixe : " + Text.color(def.prefix()))));
 
+            set(15, Items.button(Material.EMERALD, "&a&lLimites",
+                            List.of("&7Homes, kits par jour et annonces AH.",
+                                    "&7Modifie les limites de ce role.", "", "&eClic pour editer")),
+                    event -> {
+                        Fx.click(player);
+                        new RoleLimitsGui(plugin, module, player, roleId).open();
+                    });
             set(20, Items.button(Material.LIME_DYE, "&a&lAjouter une permission",
                             List.of("&7Ajoute une permission au role.", "", "&eClic pour saisir")),
                     event -> {

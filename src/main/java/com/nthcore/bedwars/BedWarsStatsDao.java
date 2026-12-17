@@ -17,6 +17,10 @@ public final class BedWarsStatsDao {
         public double winRate() {
             return games == 0 ? 0D : (wins * 100D) / games;
         }
+
+        public double ratio() {
+            return deaths == 0 ? kills : (double) kills / (double) deaths;
+        }
     }
 
     private final Database db;
@@ -66,9 +70,20 @@ public final class BedWarsStatsDao {
     }
 
     public List<Stats> top(int limit) {
+        return topBy("wins", limit);
+    }
+
+    /** Classement par victoires, kills, lits casses ou ratio kills/morts. */
+    public List<Stats> topBy(String category, int limit) {
         int safe = Math.max(1, Math.min(25, limit));
+        String order = switch (category == null ? "" : category.toLowerCase(java.util.Locale.ROOT)) {
+            case "kills", "kill" -> "kills DESC, wins DESC, games ASC";
+            case "beds", "lits", "lit" -> "beds DESC, wins DESC, games ASC";
+            case "ratio", "kd" -> "CASE WHEN deaths = 0 THEN kills ELSE kills * 1.0 / deaths END DESC, kills DESC";
+            default -> "wins DESC, kills DESC, games ASC";
+        };
         return db.query("SELECT uuid, name, wins, losses, kills, deaths, beds, games "
-                        + "FROM bw_stats ORDER BY wins DESC, kills DESC, games ASC LIMIT ?",
+                        + "FROM bw_stats ORDER BY " + order + " LIMIT ?",
                 rs -> new Stats(UUID.fromString(rs.getString(1)), rs.getString(2),
                         rs.getInt(3), rs.getInt(4), rs.getInt(5), rs.getInt(6),
                         rs.getInt(7), rs.getInt(8)),

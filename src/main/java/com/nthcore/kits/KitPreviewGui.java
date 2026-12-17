@@ -69,6 +69,13 @@ public final class KitPreviewGui extends Gui {
                 player.closeInventory();
             }
         });
+        set(44, Items.button(Material.ARMOR_STAND, "&e&lApercu sur un mannequin",
+                        List.of("&7Affiche le kit porte sur un mannequin",
+                                "&7devant toi pendant quelques secondes.", "", "&eClic pour afficher")),
+                event -> {
+                    Fx.click(player);
+                    service.showMannequin(player, kit);
+                });
         backButton(45, () -> new KitGui(plugin, service, player));
         closeButton(49);
     }

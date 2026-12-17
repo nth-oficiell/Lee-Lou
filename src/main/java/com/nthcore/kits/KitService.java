@@ -249,6 +249,36 @@ public final class KitService {
         return true;
     }
 
+    /** Limite quotidienne de kits selon les roles (-1 = illimite). */
+    public int dailyLimit(Player player) {
+        if (player.hasPermission("nthcore.kit.admin")) {
+            return -1;
+        }
+        com.nthcore.roles.RolesModule roles = plugin.modules() == null ? null
+                : plugin.modules().get("roles", com.nthcore.roles.RolesModule.class);
+        if (roles == null) {
+            return -1;
+        }
+        int best = -1;
+        boolean any = false;
+        for (String role : roles.effectiveRoles(player.getUniqueId())) {
+            String path = "role-limits." + role;
+            if (!plugin.cfg().kits().has(path)) {
+                continue;
+            }
+            any = true;
+            int value = plugin.cfg().kits().integer(path, -1);
+            if (value < 0) {
+                return -1;
+            }
+            best = Math.max(best, value);
+        }
+        if (!any) {
+            return Math.max(-1, plugin.cfg().kits().integer("daily-limit", -1));
+        }
+        return best;
+    }
+
     public boolean claim(Player player, KitDef kit) {
         if (!unlocked(player, kit)) {
             plugin.msg().send(player, "kits.locked");
@@ -259,6 +289,15 @@ public final class KitService {
             plugin.msg().send(player, "kits.cooldown", "time", Text.duration(left));
             return false;
         }
+        int dailyLimit = dailyLimit(player);
+        java.time.LocalDate today = java.time.LocalDate.now();
+        String storedDay = plugin.prefs().get(player.getUniqueId(), "kitlimit.day", "");
+        int usedToday = storedDay.equals(today.toString())
+                ? parseIntSafe(plugin.prefs().get(player.getUniqueId(), "kitlimit.count", "0")) : 0;
+        if (dailyLimit >= 0 && usedToday >= dailyLimit) {
+            plugin.msg().send(player, "kits.daily-limit", "limit", dailyLimit);
+            return false;
+        }
         if (!hasRoom(player, kit)) {
             plugin.msg().send(player, "kits.no-space");
             return false;
@@ -267,8 +306,102 @@ public final class KitService {
             Items.give(player, item.clone());
         }
         plugin.prefs().set(player.getUniqueId(), "kit." + kit.id(), String.valueOf(System.currentTimeMillis()));
+        if (dailyLimit >= 0) {
+            plugin.prefs().set(player.getUniqueId(), "kitlimit.day", today.toString());
+            plugin.prefs().set(player.getUniqueId(), "kitlimit.count", String.valueOf(usedToday + 1));
+        }
         plugin.msg().send(player, "kits.received", "kit", Text.plain(kit.name()));
         com.nthcore.core.Fx.success(player);
         return true;
+    }
+
+    private static int parseIntSafe(String value) {
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /** Affiche le kit porte sur un mannequin (ArmorStand) devant le joueur. */
+    public void showMannequin(Player player, KitDef kit) {
+        org.bukkit.Location loc = player.getLocation().clone();
+        org.bukkit.util.Vector direction = loc.getDirection().setY(0);
+        if (direction.lengthSquared() < 0.01D) {
+            direction = new org.bukkit.util.Vector(0, 0, 1);
+        }
+        loc.add(direction.normalize().multiply(1.6D));
+        loc.setYaw(player.getLocation().getYaw() + 180F);
+        loc.setPitch(0F);
+        if (loc.getWorld() == null) {
+            return;
+        }
+        org.bukkit.entity.ArmorStand stand = loc.getWorld().spawn(loc,
+                org.bukkit.entity.ArmorStand.class, entity -> {
+                    entity.setArms(true);
+                    entity.setBasePlate(false);
+                    entity.setInvulnerable(true);
+                    entity.setGravity(false);
+                    entity.setPersistent(false);
+                    entity.setCustomName(Text.color(kit.name()));
+                    entity.setCustomNameVisible(true);
+                });
+        ItemStack mainHand = null;
+        ItemStack offHand = null;
+        var equipment = stand.getEquipment();
+        for (ItemStack item : kit.items()) {
+            String name = item.getType().name();
+            if (equipment == null) {
+                break;
+            }
+            if (name.endsWith("_HELMET") || name.equals("CARVED_PUMPKIN") || name.equals("PLAYER_HEAD")) {
+                if (equipment.getHelmet() == null) {
+                    equipment.setHelmet(item.clone());
+                }
+            } else if (name.endsWith("_CHESTPLATE") || name.equals("ELYTRA")) {
+                if (equipment.getChestplate() == null) {
+                    equipment.setChestplate(item.clone());
+                }
+            } else if (name.endsWith("_LEGGINGS")) {
+                if (equipment.getLeggings() == null) {
+                    equipment.setLeggings(item.clone());
+                }
+            } else if (name.endsWith("_BOOTS")) {
+                if (equipment.getBoots() == null) {
+                    equipment.setBoots(item.clone());
+                }
+            } else if (name.equals("SHIELD") || name.equals("TOTEM_OF_UNDYING")) {
+                if (offHand == null) {
+                    offHand = item.clone();
+                }
+            } else if (isHandItem(name)) {
+                if (mainHand == null) {
+                    mainHand = item.clone();
+                } else if (offHand == null) {
+                    offHand = item.clone();
+                }
+            }
+        }
+        if (equipment != null) {
+            if (mainHand != null) {
+                equipment.setItemInMainHand(mainHand);
+            }
+            if (offHand != null) {
+                equipment.setItemInOffHand(offHand);
+            }
+        }
+        int seconds = Math.max(3, plugin.cfg().kits().integer("mannequin-seconds", 20));
+        plugin.later(() -> {
+            if (stand.isValid()) {
+                stand.remove();
+            }
+        }, seconds * 20L);
+        com.nthcore.core.Fx.success(player);
+    }
+
+    private static boolean isHandItem(String name) {
+        return name.endsWith("_SWORD") || name.endsWith("_AXE") || name.endsWith("_PICKAXE")
+                || name.endsWith("_SHOVEL") || name.endsWith("_HOE") || name.endsWith("_SPEAR")
+                || name.equals("BOW") || name.equals("CROSSBOW") || name.equals("TRIDENT") || name.equals("MACE");
     }
 }

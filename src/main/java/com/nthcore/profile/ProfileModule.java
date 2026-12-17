@@ -59,6 +59,8 @@ public final class ProfileModule implements Module, Listener {
         plugin.command("level", new ProfileCommand(plugin, this));
         plugin.command("leaderboard", new LeaderboardCommand(plugin, this));
         plugin.command("settings", new SettingsCommand(plugin, this));
+        plugin.command("sons-gui", new com.nthcore.profile.command.SoundSettingsCommand(plugin));
+        plugin.command("theme", new com.nthcore.profile.command.ThemeCommand(plugin));
         plugin.command("tags", new TagsCommand(plugin, this));
         plugin.command("nick", new NickCommand(plugin, this));
         ticker = Bukkit.getScheduler().runTaskTimer(plugin, this::flushPlaytime, 1200L, 1200L);

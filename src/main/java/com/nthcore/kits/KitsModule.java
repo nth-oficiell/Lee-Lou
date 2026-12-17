@@ -23,6 +23,7 @@ public final class KitsModule implements Module {
     public void enable() {
         this.service = new KitService(plugin);
         plugin.command("kit", new KitCommand(plugin, service));
+        plugin.command("kit-apercu", new KitMannequinCommand(plugin, service));
     }
 
     @Override

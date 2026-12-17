@@ -47,6 +47,8 @@ ah:
   page-size: 45
   # Prevenir le vendeur lorsqu'une annonce est achetee.
   notify-seller: true
+  # Surcharges par role NTHCore (roles.yml). -1 = illimite.
+  role-limits: {}
 
 profile:
   # Format du pseudo affiche (nick + tag).
@@ -292,6 +294,8 @@ maintenance:
   enabled: false
   message: "&cLe serveur est en maintenance. Reviens plus tard !"
   whitelist: []
+  # Horodatage (ms) d'une maintenance planifiee ; 0 = aucune.
+  scheduled-at: 0
 
 # Alias de commandes : alias -> commande cible.
 aliases:
@@ -302,3 +306,44 @@ aliases:
     h: homes
     k: kit
     s: shop
+
+# Evenements /event (permission nthcore.event.admin).
+events:
+  meteorite:
+    radius: 4
+    broadcast: true
+    ores:
+      - DIAMOND_ORE
+      - EMERALD_ORE
+      - GOLD_ORE
+      - IRON_ORE
+      - ANCIENT_DEBRIS
+  invasion:
+    mobs: 12
+    types:
+      - ZOMBIE
+      - SKELETON
+      - SPIDER
+      - CREEPER
+    # Shards donnes au tueur de chaque monstre de l'invasion.
+    shard-per-kill: 2
+    duration-seconds: 300
+
+# Filtre anti-spam du chat (/antispam).
+antispam:
+  enabled: true
+  # Delai minimum entre deux messages d'un meme joueur (ms).
+  interval-ms: 1500
+  # Fenetre de detection des messages repetes (secondes).
+  repeat-window-seconds: 30
+  # Longueur minimale d'un message pour controler les majuscules.
+  min-caps-length: 8
+  # Pourcentage de majuscules a partir duquel le message est bloque.
+  max-caps-percent: 70
+
+# Salle de test isolee (/sandbox).
+sandbox:
+  world: nthcore_sandbox
+  x: 0
+  y: 100
+  z: 0

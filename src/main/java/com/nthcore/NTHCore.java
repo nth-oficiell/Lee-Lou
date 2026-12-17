@@ -17,6 +17,7 @@ import com.nthcore.core.Prefs;
 import com.nthcore.command.NTHCoreCommand;
 import com.nthcore.crates.CratesModule;
 import com.nthcore.duel.DuelModule;
+import com.nthcore.events.EventModule;
 import com.nthcore.economy.Accounts;
 import com.nthcore.economy.Economy;
 import com.nthcore.economy.EconomyModule;
@@ -117,6 +118,7 @@ public final class NTHCore extends JavaPlugin {
             modules.enableAll();
 
             command("nthcore", new NTHCoreCommand(this));
+            command("stats-serveur", new com.nthcore.command.ServerStatsCommand(this));
 
             getLogger().info("NTHCore " + getPluginMeta().getVersion() + " active en "
                     + (System.currentTimeMillis() - start) + " ms (" + modules.ids().size() + " modules).");
@@ -157,6 +159,7 @@ public final class NTHCore extends JavaPlugin {
         modules.register(new MaintenanceModule(this));
         modules.register(new AliasModule(this));
         modules.register(new BedWarsModule(this));
+        modules.register(new EventModule(this));
     }
 
     @Override

@@ -44,6 +44,9 @@ public final class EconomyModule implements Module, Listener {
         plugin.command("deposit", new DepositCommand(plugin));
         plugin.command("withdraw", new WithdrawCommand(plugin));
         plugin.command("argent", new ArgentCommand(plugin));
+        XpBottleCommand xpBottle = new XpBottleCommand(plugin);
+        plugin.command("bouteille-xp", xpBottle);
+        Bukkit.getPluginManager().registerEvents(xpBottle, plugin);
 
         long period = Math.max(20L, plugin.cfg().economy().integer("autosave-interval-seconds", 5) * 20L);
         saveTask = Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, () -> plugin.accounts().flushDirty(),

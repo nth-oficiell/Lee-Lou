@@ -48,6 +48,8 @@ public final class AdminMenuGui extends Gui {
                 List.of("&7Ouvrir la boutique de shards."), "shards");
         command(16, Material.BEACON, "&e&lBoost",
                 List.of("&7Voir les boosts actifs."), "boosty info");
+        command(17, Material.BOOKSHELF, "&6&lStats du serveur",
+                List.of("&7Joueurs, economie, ventes et BedWars."), "stats-serveur");
 
         set(20, Items.button(Material.PAPER, "&e&lAnnonce",
                         List.of("&7Envoyer une annonce a tout le serveur.",

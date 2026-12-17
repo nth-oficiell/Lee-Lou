@@ -48,6 +48,14 @@ public final class SanctionsDao {
         return db.query("SELECT * FROM sanctions WHERE uuid = ? ORDER BY created DESC", this::map, target.toString());
     }
 
+    public List<Sanction> allByType(SanctionType type) {
+        return db.query("SELECT * FROM sanctions WHERE type = ? ORDER BY created DESC", this::map, type.name());
+    }
+
+    public boolean delete(long id) {
+        return db.update("DELETE FROM sanctions WHERE id = ?", id) > 0;
+    }
+
     public List<Sanction> history(UUID target, SanctionType type) {
         return db.query("SELECT * FROM sanctions WHERE uuid = ? AND type = ? ORDER BY created DESC",
                 this::map, target.toString(), type.name());

@@ -155,11 +155,11 @@ public final class AuctionModule implements Module, Listener {
                 plugin.msg().sendRaw(player, plugin.msg().prefix() + "&cDurée invalide. Valeurs : &f" + allowed);
                 return;
             }
-            int max = plugin.cfg().main().integer("ah.max-listings-per-player", 10);
+            int max = maxListings(player);
             int current = plugin.marketDao().listingsBySeller(player.getUniqueId()).stream()
                     .filter(listing -> !listing.expired())
                     .toList().size();
-            if (current >= max) {
+            if (max >= 0 && current >= max) {
                 plugin.msg().send(player, "ah.max-listings", "limit", max);
                 Fx.error(player);
                 return;
@@ -346,6 +346,29 @@ public final class AuctionModule implements Module, Listener {
                 deliverExpired(player);
             }
         }, 40L);
+    }
+
+    /** Limite d'annonces actives : config globale + surcharges par role (-1 = illimite). */
+    public int maxListings(Player player) {
+        int fallback = plugin.cfg().main().integer("ah.max-listings-per-player", 10);
+        com.nthcore.roles.RolesModule roles = plugin.modules() == null ? null
+                : plugin.modules().get("roles", com.nthcore.roles.RolesModule.class);
+        if (roles == null) {
+            return fallback;
+        }
+        int best = fallback;
+        for (String role : roles.effectiveRoles(player.getUniqueId())) {
+            String path = "ah.role-limits." + role;
+            if (!plugin.cfg().main().has(path)) {
+                continue;
+            }
+            int value = plugin.cfg().main().integer(path, fallback);
+            if (value < 0) {
+                return -1;
+            }
+            best = Math.max(best, value);
+        }
+        return best;
     }
 
     public long defaultDurationDays() {
