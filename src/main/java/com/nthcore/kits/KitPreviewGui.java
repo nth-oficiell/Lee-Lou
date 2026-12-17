@@ -51,18 +51,22 @@ public final class KitPreviewGui extends Gui {
         }
         boolean unlocked = service.unlocked(player, kit);
         long cooldown = service.cooldownLeft(player, kit);
+        int remaining = service.remainingDaily(player);
         List<String> lore = new ArrayList<>();
         lore.add("&7Contenu du kit &f" + Text.plain(kit.name()));
         lore.add("");
         lore.add("&7Cooldown : &f" + Text.duration(kit.cooldownMillis()));
+        lore.add("&7Kits restants aujourd'hui : &f" + (remaining < 0 ? "illimite" : remaining));
         if (!unlocked) {
             lore.add("&cTu n'as pas la permission.");
         } else if (cooldown > 0) {
             lore.add("&eDisponible dans &f" + Text.duration(cooldown));
+        } else if (remaining == 0) {
+            lore.add("&cLimite quotidienne atteinte.");
         } else {
             lore.add("&aDisponible maintenant");
         }
-        set(40, Items.glowButton(unlocked && cooldown == 0 ? Material.LIME_CONCRETE : Material.GRAY_CONCRETE,
+        set(40, Items.glowButton(unlocked && cooldown == 0 && remaining != 0 ? Material.LIME_CONCRETE : Material.GRAY_CONCRETE,
                 "&a&lRécupérer le kit", lore), event -> {
             Fx.click(player);
             if (service.claim(player, kit)) {
@@ -74,7 +78,10 @@ public final class KitPreviewGui extends Gui {
                                 "&7devant toi pendant quelques secondes.", "", "&eClic pour afficher")),
                 event -> {
                     Fx.click(player);
-                    service.showMannequin(player, kit);
+                    if (!service.showMannequin(player, kit)) {
+                        plugin.msg().send(player, "kits.mannequin-failed");
+                        Fx.error(player);
+                    }
                 });
         backButton(45, () -> new KitGui(plugin, service, player));
         closeButton(49);

@@ -26,6 +26,7 @@ public final class BedWarsScoreboard {
     public static void waiting(Player player, int online, int min, int countdown) {
         Scoreboard board = create(player);
         Objective objective = objective(board);
+        clearEntries(board);
         set(board, objective, SEPARATOR, 7);
         set(board, objective, WAIT_LINE, 6);
         set(board, objective, ChatColor.GRAY + "Joueurs: " + ChatColor.WHITE + online + "/" + min, 5);
@@ -42,6 +43,7 @@ public final class BedWarsScoreboard {
                             int aliveTeams, int alivePlayers) {
         Scoreboard board = create(player);
         Objective objective = objective(board);
+        clearEntries(board);
         set(board, objective, SEPARATOR, 8);
         set(board, objective, TEAM_LINE + (team == null ? ChatColor.GRAY + "Spectateur" : team.colored()), 7);
         if (team != null) {
@@ -65,12 +67,24 @@ public final class BedWarsScoreboard {
     }
 
     private static Scoreboard create(Player player) {
-        if (Bukkit.getScoreboardManager() == null) {
-            return player.getScoreboard();
+        // Reutilise le tableau existant pour eviter un nouveau scoreboard chaque seconde.
+        Scoreboard board = player.getScoreboard();
+        if (board != null && board.getObjective(OBJECTIVE) != null) {
+            return board;
         }
-        Scoreboard board = Bukkit.getScoreboardManager().getNewScoreboard();
-        player.setScoreboard(board);
-        return board;
+        if (Bukkit.getScoreboardManager() == null) {
+            return board;
+        }
+        Scoreboard fresh = Bukkit.getScoreboardManager().getNewScoreboard();
+        player.setScoreboard(fresh);
+        return fresh;
+    }
+
+    /** Efface les anciennes lignes avant de reecrire la sidebar sur le meme scoreboard. */
+    private static void clearEntries(Scoreboard board) {
+        for (String entry : new java.util.ArrayList<>(board.getEntries())) {
+            board.resetScores(entry);
+        }
     }
 
     private static Objective objective(Scoreboard board) {

@@ -303,12 +303,12 @@ public final class StaffContainerGui extends Gui {
         ItemStack cursor = player.getItemOnCursor();
         if (cursor != null && !cursor.getType().isAir()) {
             player.setItemOnCursor(null);
-            if (target.isOnline()) {
+            if (editing && canEdit() && target.isOnline()) {
                 Items.give(target, cursor);
+                changes++;
             } else {
                 Items.give(player, cursor);
             }
-            changes++;
         }
         if (changes > 0) {
             log("fermeture apres " + changes + " modification(s)");

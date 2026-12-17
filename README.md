@@ -394,6 +394,7 @@ Puis `/bw join`, `/bw leave`, `/bw start` et `/bw stop`. La boutique et les amé
 - **Spectateurs** : boussole de téléportation vers les joueurs vivants et `/bw spectate <joueur>`.
 - **Statistiques** : victoires, défaites, kills, morts, lits cassés et parties dans la table SQL `bw_stats`, avec `/bw stats` et `/bw top`.
 - **Reset** : chaque bloc posé, cassé ou détruit par explosion dans l'arène est mémorisé puis restauré à la fin ; constructions et casses hors zone refusées.
+- **Commandes bloquées** : pendant une partie, seuls `/bw`, `/msg`, `/reply`, `/ignore` et `/report` restent autorisés (`block-commands` dans `bedwars.yml`). Un joueur déconnecté plus de `disconnect-grace-seconds` (60 s par défaut) est éliminé pour ne pas bloquer la fin de partie.
 
 Limites assumées : les maps générées sont des modèles fonctionnels simples, pas des reproductions de maps Hypixel ; une seule partie tourne à la fois et les votes portent sur la partie suivante. Les améliorations et pièges sont volontairement limités à ceux listés ci-dessus ; les statistiques ne comptent que les parties terminées par le module. Tu peux personnaliser ou remplacer une arène par une construction manuelle.
 

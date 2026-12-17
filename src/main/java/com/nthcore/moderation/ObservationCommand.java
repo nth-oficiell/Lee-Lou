@@ -11,6 +11,7 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
 import java.util.ArrayList;
@@ -29,6 +30,7 @@ public final class ObservationCommand implements CommandExecutor, TabCompleter, 
     private final NTHCore plugin;
     private final Map<UUID, Prev> saved = new HashMap<>();
     private final Map<UUID, UUID> targets = new HashMap<>();
+    private final Map<UUID, Prev> pendingRestore = new HashMap<>();
 
     public ObservationCommand(NTHCore plugin) {
         this.plugin = plugin;
@@ -40,7 +42,10 @@ public final class ObservationCommand implements CommandExecutor, TabCompleter, 
             Player observer = Bukkit.getPlayer(entry.getKey());
             if (observer == null || !observer.isOnline()) {
                 targets.remove(entry.getKey());
-                saved.remove(entry.getKey());
+                Prev prev = saved.remove(entry.getKey());
+                if (prev != null) {
+                    pendingRestore.put(entry.getKey(), prev);
+                }
                 continue;
             }
             Player target = Bukkit.getPlayer(entry.getValue());
@@ -123,9 +128,42 @@ public final class ObservationCommand implements CommandExecutor, TabCompleter, 
         targets.remove(player.getUniqueId());
         Prev prev = saved.remove(player.getUniqueId());
         if (prev != null) {
-            player.setGameMode(prev.mode());
-            player.setAllowFlight(prev.allowFlight());
-            player.setFlying(prev.allowFlight() && prev.flying());
+            restoreState(player, prev);
+            pendingRestore.put(player.getUniqueId(), prev);
+        }
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        Prev prev = pendingRestore.remove(player.getUniqueId());
+        if (prev == null) {
+            return;
+        }
+        restoreState(player, prev);
+        if (prev.location() != null && prev.location().getWorld() != null) {
+            plugin.later(() -> {
+                if (player.isOnline()) {
+                    player.teleport(prev.location());
+                    plugin.msg().send(player, "moderation.observe.stop");
+                }
+            }, 1L);
+        }
+    }
+
+    private void restoreState(Player player, Prev prev) {
+        player.setGameMode(prev.mode());
+        player.setAllowFlight(prev.allowFlight());
+        player.setFlying(prev.allowFlight() && prev.flying());
+    }
+
+    /** Restaure toutes les observations en cours (arret du module ou du serveur). */
+    public void restoreAll() {
+        for (UUID uuid : new ArrayList<>(new java.util.HashSet<>(targets.keySet()))) {
+            Player observer = Bukkit.getPlayer(uuid);
+            if (observer != null && observer.isOnline()) {
+                exit(observer);
+            }
         }
     }
 

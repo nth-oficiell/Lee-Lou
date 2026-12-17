@@ -88,7 +88,7 @@ public final class PayCommand implements CommandExecutor, TabCompleter {
         }
         long tax = plugin.economy().payTax(sender.getUniqueId(), cents);
         long received = Math.max(0L, cents - tax);
-        if (!plugin.economy().transfer(sender.getUniqueId(), target, cents)) {
+        if (!plugin.economy().transferWithTax(sender.getUniqueId(), target, cents, tax)) {
             plugin.msg().send(sender, "economy.not-enough", "amount", Text.money(cents),
                     "balance", Text.money(plugin.economy().balance(sender.getUniqueId())));
             Fx.error(sender);
@@ -96,7 +96,6 @@ public final class PayCommand implements CommandExecutor, TabCompleter {
         }
         // La taxe est prelevee sur le montant recu : l'argent quitte bien l'economie.
         if (tax > 0) {
-            plugin.economy().withdraw(target, Math.min(tax, received));
             plugin.economy().log(sender.getUniqueId(), "TAXE", -tax, "Taxe sur /pay");
         }
         plugin.economy().log(sender.getUniqueId(), "PAY", -cents, "Paiement a " + Players.name(plugin, target));

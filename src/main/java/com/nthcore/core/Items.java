@@ -170,7 +170,10 @@ public final class Items {
 
     public static int count(Player player, Material material) {
         int total = 0;
-        for (ItemStack item : player.getInventory().getContents()) {
+        Inventory inv = player.getInventory();
+        int limit = Math.min(36, inv.getSize());
+        for (int slot = 0; slot < limit; slot++) {
+            ItemStack item = inv.getItem(slot);
             if (item != null && item.getType() == material) {
                 total += item.getAmount();
             }
@@ -185,7 +188,8 @@ public final class Items {
         }
         int left = amount;
         Inventory inv = player.getInventory();
-        for (int slot = 0; slot < inv.getSize() && left > 0; slot++) {
+        int limit = Math.min(36, inv.getSize());
+        for (int slot = 0; slot < limit && left > 0; slot++) {
             ItemStack item = inv.getItem(slot);
             if (item == null || item.getType() != material) {
                 continue;

@@ -124,11 +124,11 @@ public final class CalendarService {
     }
 
     public Set<Integer> claimed(UUID uuid) {
-        return new HashSet<>(plugin.progress().calendarClaims(uuid));
+        return new HashSet<>(plugin.progress().calendarClaims(uuid, configuredYear()));
     }
 
     public int claimedCount(UUID uuid) {
-        return plugin.progress().calendarClaims(uuid).size();
+        return plugin.progress().calendarClaims(uuid, configuredYear()).size();
     }
 
     /** Tente de recuperer une case. Messages et effets sont envoyes ici. */
@@ -147,7 +147,7 @@ public final class CalendarService {
                 return false;
             }
             try {
-                if (!plugin.progress().claimCalendar(player.getUniqueId(), day)) {
+                if (!plugin.progress().claimCalendar(player.getUniqueId(), configuredYear(), day)) {
                     plugin.msg().send(player, "calendar.already");
                     return false;
                 }

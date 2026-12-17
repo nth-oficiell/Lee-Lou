@@ -187,9 +187,14 @@ public final class RolesCommand implements CommandExecutor, TabCompleter {
             plugin.msg().send(sender, "general.usage", "usage", "/role create <role> <prefixe>");
             return;
         }
+        String clean = args[1].toLowerCase(Locale.ROOT);
+        if (!clean.matches("[a-z0-9_-]{1,32}")) {
+            plugin.msg().send(sender, "roles.invalid-id");
+            return;
+        }
         String prefix = join(args, 2);
-        if (module.createRole(args[1], prefix)) {
-            plugin.msg().send(sender, "roles.created", "role", args[1].toLowerCase(Locale.ROOT));
+        if (module.createRole(clean, prefix)) {
+            plugin.msg().send(sender, "roles.created", "role", clean);
         } else {
             plugin.msg().send(sender, "roles.already", "role", args[1]);
         }

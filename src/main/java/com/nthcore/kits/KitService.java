@@ -4,6 +4,7 @@ import com.nthcore.NTHCore;
 import com.nthcore.core.Conf;
 import com.nthcore.core.Items;
 import com.nthcore.core.Text;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
@@ -241,8 +242,15 @@ public final class KitService {
 
     /** Vérifie que tous les objets tiennent avant de distribuer quoi que ce soit. */
     public boolean hasRoom(Player player, KitDef kit) {
+        org.bukkit.inventory.Inventory copy = Bukkit.createInventory(null, 36);
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack current = player.getInventory().getItem(slot);
+            if (current != null) {
+                copy.setItem(slot, current.clone());
+            }
+        }
         for (ItemStack item : kit.items()) {
-            if (!Items.hasSpace(player, item, item.getAmount())) {
+            if (!copy.addItem(item.clone()).isEmpty()) {
                 return false;
             }
         }
@@ -257,7 +265,7 @@ public final class KitService {
         com.nthcore.roles.RolesModule roles = plugin.modules() == null ? null
                 : plugin.modules().get("roles", com.nthcore.roles.RolesModule.class);
         if (roles == null) {
-            return -1;
+            return Math.max(-1, plugin.cfg().kits().integer("daily-limit", -1));
         }
         int best = -1;
         boolean any = false;
@@ -291,9 +299,7 @@ public final class KitService {
         }
         int dailyLimit = dailyLimit(player);
         java.time.LocalDate today = java.time.LocalDate.now();
-        String storedDay = plugin.prefs().get(player.getUniqueId(), "kitlimit.day", "");
-        int usedToday = storedDay.equals(today.toString())
-                ? parseIntSafe(plugin.prefs().get(player.getUniqueId(), "kitlimit.count", "0")) : 0;
+        int usedToday = usedDaily(player);
         if (dailyLimit >= 0 && usedToday >= dailyLimit) {
             plugin.msg().send(player, "kits.daily-limit", "limit", dailyLimit);
             return false;
@@ -323,8 +329,26 @@ public final class KitService {
         }
     }
 
+    /** Nombre de kits deja recuperes aujourd'hui. */
+    public int usedDaily(Player player) {
+        String storedDay = plugin.prefs().get(player.getUniqueId(), "kitlimit.day", "");
+        if (!storedDay.equals(java.time.LocalDate.now().toString())) {
+            return 0;
+        }
+        return parseIntSafe(plugin.prefs().get(player.getUniqueId(), "kitlimit.count", "0"));
+    }
+
+    /** Kits restants aujourd'hui, ou -1 si illimite. */
+    public int remainingDaily(Player player) {
+        int limit = dailyLimit(player);
+        if (limit < 0) {
+            return -1;
+        }
+        return Math.max(0, limit - usedDaily(player));
+    }
+
     /** Affiche le kit porte sur un mannequin (ArmorStand) devant le joueur. */
-    public void showMannequin(Player player, KitDef kit) {
+    public boolean showMannequin(Player player, KitDef kit) {
         org.bukkit.Location loc = player.getLocation().clone();
         org.bukkit.util.Vector direction = loc.getDirection().setY(0);
         if (direction.lengthSquared() < 0.01D) {
@@ -334,18 +358,26 @@ public final class KitService {
         loc.setYaw(player.getLocation().getYaw() + 180F);
         loc.setPitch(0F);
         if (loc.getWorld() == null) {
-            return;
+            return false;
         }
-        org.bukkit.entity.ArmorStand stand = loc.getWorld().spawn(loc,
-                org.bukkit.entity.ArmorStand.class, entity -> {
-                    entity.setArms(true);
-                    entity.setBasePlate(false);
-                    entity.setInvulnerable(true);
-                    entity.setGravity(false);
-                    entity.setPersistent(false);
-                    entity.setCustomName(Text.color(kit.name()));
-                    entity.setCustomNameVisible(true);
-                });
+        if (!loc.getBlock().isPassable() || !loc.clone().add(0, 1, 0).getBlock().isPassable()) {
+            return false;
+        }
+        org.bukkit.entity.ArmorStand stand;
+        try {
+            stand = loc.getWorld().spawn(loc,
+                    org.bukkit.entity.ArmorStand.class, entity -> {
+                        entity.setArms(true);
+                        entity.setBasePlate(false);
+                        entity.setInvulnerable(true);
+                        entity.setGravity(false);
+                        entity.setPersistent(false);
+                        entity.setCustomName(Text.color(kit.name()));
+                        entity.setCustomNameVisible(true);
+                    });
+        } catch (RuntimeException e) {
+            return false;
+        }
         ItemStack mainHand = null;
         ItemStack offHand = null;
         var equipment = stand.getEquipment();
@@ -397,6 +429,7 @@ public final class KitService {
             }
         }, seconds * 20L);
         com.nthcore.core.Fx.success(player);
+        return true;
     }
 
     private static boolean isHandItem(String name) {

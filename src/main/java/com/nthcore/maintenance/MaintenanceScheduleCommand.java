@@ -55,7 +55,12 @@ public final class MaintenanceScheduleCommand implements CommandExecutor, TabCom
                     plugin.msg().send(sender, "general.usage", "usage", "/maintenance-planifiee <duree|annuler|status>");
                     return true;
                 }
-                module.schedule(System.currentTimeMillis() + millis);
+                long now = System.currentTimeMillis();
+                if (millis <= 0L || millis > Long.MAX_VALUE - now) {
+                    plugin.msg().send(sender, "general.usage", "usage", "/maintenance-planifiee <duree|annuler|status>");
+                    return true;
+                }
+                module.schedule(now + millis);
                 plugin.msg().send(sender, "maintenance.schedule-set", "time", Text.duration(millis));
             }
         }

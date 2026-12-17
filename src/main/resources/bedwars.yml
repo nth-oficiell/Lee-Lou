@@ -30,6 +30,10 @@ max-players: 8
 countdown: 30
 # Delai de reapparition apres une mort, lit encore intact (secondes).
 respawn-seconds: 5
+# Delai (secondes) avant qu'un joueur deconnecte en partie soit elimine.
+disconnect-grace-seconds: 60
+# Bloque les commandes (sauf /bw, /msg, /reply...) pendant une partie.
+block-commands: true
 
 arena:
   # /bw setlobby

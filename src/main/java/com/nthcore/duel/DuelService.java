@@ -116,7 +116,6 @@ final class DuelService {
                     "player", expectedName == null ? "inconnu" : expectedName);
             return;
         }
-        requests.remove(target.getUniqueId());
         Player challenger = Bukkit.getPlayer(request.challenger());
         if (challenger == null || !challenger.isOnline()) {
             plugin.msg().send(target, "general.target-offline");
@@ -157,6 +156,8 @@ final class DuelService {
             plugin.economy().log(challenger.getUniqueId(), "DUEL", -wager, "Mise de duel");
             plugin.economy().log(target.getUniqueId(), "DUEL", -wager, "Mise de duel");
         }
+        // La demande n'est consommee qu'une fois tous les controles passes.
+        requests.remove(target.getUniqueId());
         start(challenger, target, arena, wager);
     }
 

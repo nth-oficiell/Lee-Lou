@@ -9,24 +9,24 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
-import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** Filtre anti-spam : repetition, messages trop rapides et majuscules excessives. */
 public final class AntispamGuard implements Listener {
 
     private final NTHCore plugin;
-    private final Map<UUID, Long> lastAt = new HashMap<>();
-    private final Map<UUID, Long> lastContentAt = new HashMap<>();
-    private final Map<UUID, String> lastContent = new HashMap<>();
+    private final Map<UUID, Long> lastAt = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> lastContentAt = new ConcurrentHashMap<>();
+    private final Map<UUID, String> lastContent = new ConcurrentHashMap<>();
 
     public AntispamGuard(NTHCore plugin) {
         this.plugin = plugin;
     }
 
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onChat(AsyncPlayerChatEvent event) {
         if (!plugin.cfg().main().bool("antispam.enabled", true)) {
             return;

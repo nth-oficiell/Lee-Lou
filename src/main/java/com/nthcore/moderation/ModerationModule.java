@@ -35,6 +35,8 @@ public final class ModerationModule implements Module, Listener {
     private final NTHCore plugin;
     private final Set<UUID> frozen = ConcurrentHashMap.newKeySet();
     private PopCheck popCheck;
+    private ObservationCommand observation;
+    private SandboxCommand sandbox;
     private BukkitTask cleanupTask;
     private BukkitTask freezeTask;
 
@@ -60,10 +62,10 @@ public final class ModerationModule implements Module, Listener {
                 () -> plugin.sanctionsDao().expireOutdated(), 200L, 1200L);
         freezeTask = Bukkit.getScheduler().runTaskTimer(plugin, this::freezeEffects, 10L, 10L);
         plugin.command("avertissements", new AvertissementsCommand(plugin));
-        ObservationCommand observation = new ObservationCommand(plugin);
+        observation = new ObservationCommand(plugin);
         plugin.command("observation", observation);
         Bukkit.getPluginManager().registerEvents(observation, plugin);
-        SandboxCommand sandbox = new SandboxCommand(plugin);
+        sandbox = new SandboxCommand(plugin);
         plugin.command("sandbox", sandbox);
         Bukkit.getPluginManager().registerEvents(sandbox, plugin);
         Bukkit.getPluginManager().registerEvents(new AntispamGuard(plugin), plugin);
@@ -98,6 +100,12 @@ public final class ModerationModule implements Module, Listener {
         }
         if (popCheck != null) {
             popCheck.clear();
+        }
+        if (observation != null) {
+            observation.restoreAll();
+        }
+        if (sandbox != null) {
+            sandbox.restoreAll();
         }
         frozen.clear();
     }

@@ -33,13 +33,26 @@ public final class ProgressDao {
         }
     }
 
-    public Set<Integer> calendarClaims(UUID uuid) {
-        return new HashSet<>(db.query("SELECT day FROM calendar WHERE uuid = ?", rs -> rs.getInt(1), uuid.toString()));
+    public Set<Integer> calendarClaims(UUID uuid, int year) {
+        int prefix = year * 100;
+        Set<Integer> days = new HashSet<>();
+        for (int value : db.query("SELECT day FROM calendar WHERE uuid = ? AND day >= ? AND day <= ?",
+                rs -> rs.getInt(1), uuid.toString(), prefix, prefix + 99)) {
+            days.add(value - prefix);
+        }
+        // Compatibilite avec les cases deja reclamees avant l'ajout de l'annee.
+        if (year == java.time.LocalDate.now().getYear()) {
+            for (int value : db.query("SELECT day FROM calendar WHERE uuid = ? AND day BETWEEN 1 AND 24",
+                    rs -> rs.getInt(1), uuid.toString())) {
+                days.add(value);
+            }
+        }
+        return days;
     }
 
-    public boolean claimCalendar(UUID uuid, int day) {
-        return db.update("INSERT INTO calendar (uuid, day, claimed) VALUES (?, ?, ?)", uuid.toString(), day,
-                System.currentTimeMillis()) > 0;
+    public boolean claimCalendar(UUID uuid, int year, int day) {
+        return db.update("INSERT INTO calendar (uuid, day, claimed) VALUES (?, ?, ?)",
+                uuid.toString(), year * 100 + day, System.currentTimeMillis()) > 0;
     }
 
     public int questProgress(UUID uuid, String quest, String period) {

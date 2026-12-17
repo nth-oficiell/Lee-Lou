@@ -224,11 +224,28 @@ public final class AuctionModule implements Module, Listener {
                 plugin.msg().send(buyer, "ah.no-money");
                 return false;
             }
-            plugin.marketDao().markSold(listing.id(), buyer.getUniqueId());
-            Listing after = plugin.marketDao().listing(listing.id());
-            if (after == null || !after.sold()) {
+            int marked = 0;
+            try {
+                marked = plugin.marketDao().markSold(listing.id(), buyer.getUniqueId());
+                Listing after = marked > 0 ? plugin.marketDao().listing(listing.id()) : null;
+                if (marked == 0 || after == null || !after.sold()) {
+                    plugin.economy().refund(buyer.getUniqueId(), listing.price());
+                    plugin.msg().send(buyer, "ah.expired");
+                    return false;
+                }
+                plugin.marketDao().logSale(listing.id(), listing.seller(), buyer.getUniqueId(),
+                        item.getType().name(), listing.price());
+            } catch (RuntimeException e) {
+                if (marked > 0) {
+                    try {
+                        plugin.marketDao().unmarkSold(listing.id());
+                    } catch (RuntimeException ignored) {
+                        // L'annonce reste vendue : on ne peut pas faire mieux ici.
+                    }
+                }
                 plugin.economy().refund(buyer.getUniqueId(), listing.price());
-                plugin.msg().send(buyer, "ah.expired");
+                plugin.msg().send(buyer, "general.database-error");
+                Fx.error(buyer);
                 return false;
             }
             double taxPercent = plugin.cfg().main().dec("ah.tax-percent", 5D);
@@ -239,8 +256,6 @@ public final class AuctionModule implements Module, Listener {
             if (tax > 0) {
                 plugin.economy().log(listing.seller(), "TAXE", -tax, "Taxe hotel des ventes #" + listing.id());
             }
-            plugin.marketDao().logSale(listing.id(), listing.seller(), buyer.getUniqueId(),
-                    item.getType().name(), listing.price());
 
             Items.give(buyer, item);
             plugin.msg().send(buyer, "ah.bought",
@@ -277,8 +292,24 @@ public final class AuctionModule implements Module, Listener {
                 plugin.msg().sendRaw(player, plugin.msg().prefix() + "&cAnnonce illisible : signale-la au staff.");
                 return false;
             }
+            if (!Items.hasSpace(player, item, item.getAmount())) {
+                plugin.msg().send(player, "general.inventory-full");
+                Fx.error(player);
+                return false;
+            }
+            int deleted;
+            try {
+                deleted = plugin.marketDao().deleteListing(listing.id());
+            } catch (RuntimeException e) {
+                plugin.msg().send(player, "general.database-error");
+                Fx.error(player);
+                return false;
+            }
+            if (deleted == 0) {
+                plugin.msg().send(player, "ah.expired");
+                return false;
+            }
             Items.give(player, item);
-            plugin.marketDao().deleteListing(listing.id());
             plugin.msg().send(player, "ah.cancelled");
             Fx.success(player);
             return true;
@@ -302,8 +333,24 @@ public final class AuctionModule implements Module, Listener {
                 plugin.msg().sendRaw(player, plugin.msg().prefix() + "&cAnnonce illisible : signale-la au staff.");
                 return false;
             }
+            if (!Items.hasSpace(player, item, item.getAmount())) {
+                plugin.msg().send(player, "general.inventory-full");
+                Fx.error(player);
+                return false;
+            }
+            int deleted;
+            try {
+                deleted = plugin.marketDao().deleteListing(listing.id());
+            } catch (RuntimeException e) {
+                plugin.msg().send(player, "general.database-error");
+                Fx.error(player);
+                return false;
+            }
+            if (deleted == 0) {
+                plugin.msg().send(player, "ah.expired");
+                return false;
+            }
             Items.give(player, item);
-            plugin.marketDao().deleteListing(listing.id());
             plugin.msg().send(player, "ah.expired-return",
                     "item", Text.niceMaterial(item.getType().name()) + " x" + item.getAmount());
             Fx.money(player);
@@ -322,8 +369,19 @@ public final class AuctionModule implements Module, Listener {
                 if (item == null) {
                     continue;
                 }
+                if (!Items.hasSpace(player, item, item.getAmount())) {
+                    continue;
+                }
+                int deleted;
+                try {
+                    deleted = plugin.marketDao().deleteListing(listing.id());
+                } catch (RuntimeException e) {
+                    continue;
+                }
+                if (deleted == 0) {
+                    continue;
+                }
                 Items.give(player, item);
-                plugin.marketDao().deleteListing(listing.id());
                 count++;
             }
         }

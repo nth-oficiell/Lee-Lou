@@ -14,7 +14,7 @@ public final class Generator {
     public Generator(Location location, Material resource, int intervalTicks) {
         this.location = location;
         this.resource = resource;
-        this.intervalTicks = Math.max(20, intervalTicks);
+        this.intervalTicks = Math.max(5, intervalTicks);
     }
 
     public Location location() {
@@ -25,9 +25,9 @@ public final class Generator {
         return resource;
     }
 
-    /** Retourne true quand un item doit etre lache (toutes les 20 ticks). */
+    /** Retourne true quand un item doit etre lache (appele toutes les 5 ticks). */
     public boolean tick() {
-        counter += 20;
+        counter += 5;
         if (counter < intervalTicks) {
             return false;
         }

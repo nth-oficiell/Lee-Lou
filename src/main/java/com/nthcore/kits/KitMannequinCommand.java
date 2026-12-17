@@ -41,7 +41,10 @@ public final class KitMannequinCommand implements CommandExecutor, TabCompleter 
             plugin.msg().send(player, "kits.not-found");
             return true;
         }
-        service.showMannequin(player, kit);
+        if (!service.showMannequin(player, kit)) {
+            plugin.msg().send(player, "kits.mannequin-failed");
+            return true;
+        }
         plugin.msg().send(player, "kits.mannequin-shown", "kit", com.nthcore.core.Text.plain(kit.name()));
         return true;
     }

@@ -126,6 +126,11 @@ public final class Sidebar implements Listener {
 
     private void clear(Player player) {
         Scoreboard board = player.getScoreboard();
+        // Ne jamais effacer la sidebar BedWars quand on coupe celle de NTHCore.
+        if (board != null && board.getObjective("bw") != null) {
+            teams.remove(player.getUniqueId());
+            return;
+        }
         if (board != null && board.getObjective(OBJECTIVE) != null
                 && board != Bukkit.getScoreboardManager().getMainScoreboard()) {
             player.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());

@@ -127,12 +127,19 @@ public final class EventModule implements Module, Listener {
                     if (by < minY || by > maxY) {
                         continue;
                     }
+                    org.bukkit.block.Block block = world.getBlockAt(x + dx, by, z + dz);
+                    Material current = block.getType();
+                    if (current == Material.BEDROCK || current == Material.BARRIER
+                            || current == Material.END_PORTAL_FRAME || current == Material.END_PORTAL
+                            || current == Material.NETHER_PORTAL) {
+                        continue;
+                    }
                     if (dy >= 0) {
-                        world.getBlockAt(x + dx, by, z + dz).setType(Material.AIR, false);
+                        block.setType(Material.AIR, false);
                     } else {
                         Material material = rnd.nextDouble() < 0.45D
                                 ? ores.get(rnd.nextInt(ores.size())) : Material.STONE;
-                        world.getBlockAt(x + dx, by, z + dz).setType(material, false);
+                        block.setType(material, false);
                     }
                 }
             }
@@ -157,6 +164,7 @@ public final class EventModule implements Module, Listener {
             return false;
         }
         if (Bukkit.getWorlds().isEmpty()) {
+            plugin.msg().send(sender, "events.invasion.failed");
             return false;
         }
         World world = Bukkit.getWorlds().get(0);
@@ -189,16 +197,21 @@ public final class EventModule implements Module, Listener {
             if (!world.getWorldBorder().isInside(place)) {
                 continue;
             }
-            Entity entity = world.spawnEntity(place, types.get(rnd.nextInt(types.size())));
-            if (entity instanceof LivingEntity living) {
-                living.addScoreboardTag(INVASION_TAG);
-                invasionMobs.add(living.getUniqueId());
-                spawned++;
-            } else {
-                entity.remove();
+            try {
+                Entity entity = world.spawnEntity(place, types.get(rnd.nextInt(types.size())));
+                if (entity instanceof LivingEntity living) {
+                    living.addScoreboardTag(INVASION_TAG);
+                    invasionMobs.add(living.getUniqueId());
+                    spawned++;
+                } else {
+                    entity.remove();
+                }
+            } catch (RuntimeException e) {
+                plugin.getLogger().warning("Monstre d'invasion non apparu : " + e.getMessage());
             }
         }
         if (spawned == 0) {
+            plugin.msg().send(sender, "events.invasion.failed");
             return false;
         }
         int seconds = Math.max(10, plugin.cfg().main().integer("events.invasion.duration-seconds", 300));
@@ -207,7 +220,19 @@ public final class EventModule implements Module, Listener {
             invasionTask.cancel();
         }
         invasionTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
-            if (!invasionMobs.isEmpty() && System.currentTimeMillis() >= invasionEndsAt) {
+            if (invasionMobs.isEmpty()) {
+                return;
+            }
+            // Retire les monstres disparus sans mourir (despawn, /kill, explosion...).
+            invasionMobs.removeIf(uuid -> {
+                Entity entity = Bukkit.getEntity(uuid);
+                return entity == null || !entity.isValid() || entity.isDead();
+            });
+            if (invasionMobs.isEmpty()) {
+                finishInvasion(true);
+                return;
+            }
+            if (System.currentTimeMillis() >= invasionEndsAt) {
                 finishInvasion(false);
             }
         }, 20L, 20L);

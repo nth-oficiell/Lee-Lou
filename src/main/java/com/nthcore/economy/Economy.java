@@ -133,6 +133,40 @@ public final class Economy {
         }
     }
 
+    /** Transfert atomique avec une taxe prelevee sur le montant recu. */
+    public boolean transferWithTax(UUID from, UUID to, long amount, long tax) {
+        if (amount <= 0 || from.equals(to)) {
+            return false;
+        }
+        long cut = Math.max(0L, Math.min(tax, amount));
+        synchronized (lock) {
+            Account source = accounts.get(from);
+            Account target = accounts.get(to);
+            if (source.balance < amount) {
+                return false;
+            }
+            source.balance -= amount;
+            long received = amount - cut;
+            target.balance += received;
+            target.earned += received;
+            accounts.markDirty(source);
+            accounts.markDirty(target);
+            return true;
+        }
+    }
+
+    /** Ajoute un montant a la banque d'un joueur sous verrou. Retourne le nouveau solde bancaire. */
+    public long addBank(UUID uuid, long cents) {
+        synchronized (lock) {
+            Account account = accounts.get(uuid);
+            if (cents > 0) {
+                account.bank = account.bank > Long.MAX_VALUE - cents ? Long.MAX_VALUE : account.bank + cents;
+                accounts.markDirty(account);
+            }
+            return account.bank;
+        }
+    }
+
     public boolean bankDeposit(UUID uuid, long cents) {
         if (cents <= 0) {
             return false;

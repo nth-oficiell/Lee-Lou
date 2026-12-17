@@ -23,6 +23,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Gestion integree des roles facon LuckPerms : roles configurables dans
@@ -39,9 +40,9 @@ public final class RolesModule implements Module, Listener {
     public static final int UNSET = -2;
 
     private final NTHCore plugin;
-    private final Map<String, RoleDef> definitions = new LinkedHashMap<>();
-    private final Map<UUID, Set<String>> assigned = new HashMap<>();
-    private final Map<UUID, PermissionAttachment> attachments = new HashMap<>();
+    private volatile Map<String, RoleDef> definitions = Map.of();
+    private final Map<UUID, Set<String>> assigned = new ConcurrentHashMap<>();
+    private final Map<UUID, PermissionAttachment> attachments = new ConcurrentHashMap<>();
     private BukkitTask expiryTask;
 
     public RolesModule(NTHCore plugin) {
@@ -96,20 +97,21 @@ public final class RolesModule implements Module, Listener {
     }
 
     public void load() {
-        definitions.clear();
+        Map<String, RoleDef> loaded = new LinkedHashMap<>();
         ConfigurationSection root = conf().section("roles");
-        if (root == null) {
-            return;
+        if (root != null) {
+            for (String key : root.getKeys(false)) {
+                String id = key.toLowerCase(Locale.ROOT);
+                String prefix = root.getString(key + ".prefix", "&7" + key);
+                int weight = root.getInt(key + ".weight", 0);
+                boolean def = root.getBoolean(key + ".default", false);
+                List<String> inherit = lower(root.getStringList(key + ".inherit"));
+                List<String> permissions = new ArrayList<>(root.getStringList(key + ".permissions"));
+                loaded.put(id, new RoleDef(id, prefix, weight, def, List.copyOf(inherit), List.copyOf(permissions)));
+            }
         }
-        for (String key : root.getKeys(false)) {
-            String id = key.toLowerCase(Locale.ROOT);
-            String prefix = root.getString(key + ".prefix", "&7" + key);
-            int weight = root.getInt(key + ".weight", 0);
-            boolean def = root.getBoolean(key + ".default", false);
-            List<String> inherit = lower(root.getStringList(key + ".inherit"));
-            List<String> permissions = new ArrayList<>(root.getStringList(key + ".permissions"));
-            definitions.put(id, new RoleDef(id, prefix, weight, def, List.copyOf(inherit), List.copyOf(permissions)));
-        }
+        // Copie figee : les lectures depuis le thread du chat ne risquent plus de concurrence.
+        definitions = loaded;
     }
 
     private static List<String> lower(List<String> input) {
@@ -125,9 +127,13 @@ public final class RolesModule implements Module, Listener {
     // ------------------------------------------------------------ attributions
 
     public Set<String> assigned(UUID uuid) {
-        return assigned.computeIfAbsent(uuid, id -> new HashSet<>(plugin.db().query(
-                "SELECT role FROM player_roles WHERE uuid = ? AND (expires = 0 OR expires > ?)",
-                rs -> rs.getString(1), id.toString(), System.currentTimeMillis())));
+        return assigned.computeIfAbsent(uuid, id -> {
+            Set<String> set = ConcurrentHashMap.newKeySet();
+            set.addAll(plugin.db().query(
+                    "SELECT role FROM player_roles WHERE uuid = ? AND (expires = 0 OR expires > ?)",
+                    rs -> rs.getString(1), id.toString(), System.currentTimeMillis()));
+            return set;
+        });
     }
 
     /** Supprime les roles temporaires expires et reapplique les permissions. */
@@ -192,7 +198,7 @@ public final class RolesModule implements Module, Listener {
 
     public void setRoles(UUID uuid, java.util.Collection<String> roles) {
         plugin.db().update("DELETE FROM player_roles WHERE uuid = ?", uuid.toString());
-        Set<String> clean = new HashSet<>();
+        Set<String> clean = ConcurrentHashMap.newKeySet();
         for (String role : roles) {
             String id = role.toLowerCase(Locale.ROOT);
             if (definitions.containsKey(id)) {
@@ -238,9 +244,16 @@ public final class RolesModule implements Module, Listener {
     }
 
     public void removeRole(UUID uuid, String role) {
-        Set<String> current = new HashSet<>(assigned(uuid));
-        current.remove(role.toLowerCase(Locale.ROOT));
-        setRoles(uuid, current);
+        String id = role == null ? "" : role.toLowerCase(Locale.ROOT);
+        plugin.db().update("DELETE FROM player_roles WHERE uuid = ? AND role = ?", uuid.toString(), id);
+        Set<String> current = assigned.get(uuid);
+        if (current != null) {
+            current.remove(id);
+        }
+        Player online = Bukkit.getPlayer(uuid);
+        if (online != null) {
+            apply(online);
+        }
     }
 
     public Map<String, RoleDef> definitions() {
@@ -306,8 +319,11 @@ public final class RolesModule implements Module, Listener {
     // ------------------------------------------------------- edition des roles
 
     public boolean createRole(String id, String prefix) {
+        if (id == null) {
+            return false;
+        }
         String clean = id.toLowerCase(Locale.ROOT);
-        if (definitions.containsKey(clean)) {
+        if (!clean.matches("[a-z0-9_-]{1,32}") || definitions.containsKey(clean)) {
             return false;
         }
         conf().raw().set("roles." + clean + ".prefix", prefix);

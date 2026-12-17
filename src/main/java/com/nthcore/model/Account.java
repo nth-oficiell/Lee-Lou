@@ -22,20 +22,30 @@ public final class Account {
     /** true si le compte vient d'etre cree (premiere connexion). */
     public boolean fresh;
 
-    private boolean dirty;
+    private volatile boolean dirty;
+    private volatile long version;
 
     public Account(UUID uuid, String name) {
         this.uuid = uuid;
         this.name = name;
     }
 
-    public void markDirty() {
+    public synchronized void markDirty() {
         this.dirty = true;
+        this.version++;
     }
 
-    public boolean consumeDirty() {
+    public synchronized boolean consumeDirty() {
         boolean value = dirty;
         dirty = false;
         return value;
+    }
+
+    public synchronized boolean isDirty() {
+        return dirty;
+    }
+
+    public synchronized long version() {
+        return version;
     }
 }

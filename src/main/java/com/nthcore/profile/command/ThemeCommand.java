@@ -38,7 +38,7 @@ public final class ThemeCommand implements CommandExecutor {
             return true;
         }
         plugin.prefs().set(player.getUniqueId(), "theme", id);
-        plugin.msg().send(player, "profile.theme.set", "theme", id);
+        plugin.msg().send(player, "profile.theme.set", "theme", ThemeGui.labelFor(id));
         return true;
     }
 }

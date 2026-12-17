@@ -39,6 +39,19 @@ public final class ThemeGui extends Gui {
         return false;
     }
 
+    public static String labelFor(String id) {
+        if (id == null) {
+            return LABELS[0];
+        }
+        String clean = id.toLowerCase(Locale.ROOT);
+        for (int i = 0; i < IDS.length; i++) {
+            if (IDS[i].equals(clean)) {
+                return LABELS[i];
+            }
+        }
+        return LABELS[0];
+    }
+
     public static Material materialFor(String id) {
         String clean = id == null ? "bleu" : id.toLowerCase(Locale.ROOT);
         for (int i = 0; i < IDS.length; i++) {

@@ -130,7 +130,7 @@ public final class OrdersModule implements Module, OrderBridge, Listener {
                 plugin.msg().send(seller, "orders.filled",
                         "amount", done,
                         "item", Text.niceMaterial(order.material().name()),
-                        "total", Text.money(order.unitPrice() * done));
+                        "total", Text.money(netAfterTax(order.unitPrice() * done)));
                 Fx.money(seller);
             }
             return done;
@@ -188,14 +188,25 @@ public final class OrdersModule implements Module, OrderBridge, Listener {
         long tax = plugin.economy().taxPercent(gross, taxPercent);
         long net = Math.max(0L, gross - tax);
 
+        // Mettre a jour la commande en base avant de payer le vendeur.
+        try {
+            plugin.marketDao().setRemaining(current.id(), current.remaining() - done);
+            plugin.marketDao().logFill(current.id(), seller.getUniqueId(), seller.getName(), done, gross);
+        } catch (RuntimeException e) {
+            try {
+                plugin.marketDao().setRemaining(current.id(), current.remaining());
+            } catch (RuntimeException ignored) {
+                // La commande garde son etat precedent.
+            }
+            plugin.msg().send(seller, "general.database-error");
+            return 0;
+        }
+
         plugin.economy().deposit(seller.getUniqueId(), net);
         plugin.economy().log(seller.getUniqueId(), "COMMANDE", net, "Commande #" + current.id());
         if (tax > 0) {
             plugin.economy().log(seller.getUniqueId(), "TAXE", -tax, "Taxe commande #" + current.id());
         }
-
-        plugin.marketDao().setRemaining(current.id(), current.remaining() - done);
-        plugin.marketDao().logFill(current.id(), seller.getUniqueId(), seller.getName(), done, gross);
 
         // Les objets achetes appartiennent a l'acheteur : livraison immediate
         // s'il est en ligne, sinon boite de livraison persistante.
@@ -273,6 +284,12 @@ public final class OrdersModule implements Module, OrderBridge, Listener {
         }
     }
 
+    private long netAfterTax(long gross) {
+        double taxPercent = plugin.cfg().main().dec("orders.tax-percent", 2D);
+        long tax = plugin.economy().taxPercent(gross, taxPercent);
+        return Math.max(0L, gross - tax);
+    }
+
     // -------------------------------------------------------------- annulation
 
     public boolean cancel(Player player, long orderId) {
@@ -288,13 +305,13 @@ public final class OrdersModule implements Module, OrderBridge, Listener {
                 return false;
             }
             long refund = order.unitPrice() * order.remaining();
+            // La commande reste en base avec remaining = 0 pour conserver
+            // l'historique des remplissages deja effectues.
+            plugin.marketDao().setRemaining(order.id(), 0);
             if (refund > 0) {
                 plugin.economy().refund(order.owner(), refund);
                 plugin.economy().log(order.owner(), "REMBOURSEMENT", refund, "Annulation commande #" + order.id());
             }
-            // La commande reste en base avec remaining = 0 pour conserver
-            // l'historique des remplissages deja effectues.
-            plugin.marketDao().setRemaining(order.id(), 0);
             plugin.msg().send(player, "orders.cancelled", "refund", Text.money(refund));
             return true;
         }

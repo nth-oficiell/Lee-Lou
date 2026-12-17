@@ -203,6 +203,9 @@ public final class ModerationCommand implements CommandExecutor, TabCompleter {
         if (target == null) {
             return notFound(sender, args[0]);
         }
+        if (protectedTarget(sender, target)) {
+            return true;
+        }
         if (plugin.sanctionsDao().active(target, SanctionType.MUTE) != null) {
             plugin.msg().send(sender, "moderation.mute.already");
             return true;

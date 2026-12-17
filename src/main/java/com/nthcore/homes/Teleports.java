@@ -185,7 +185,7 @@ public final class Teleports implements Listener {
             return false;
         }
         teleportNow(player, safe, "homes.rtp.teleported", "x", safe.getBlockX(), "z", safe.getBlockZ());
-        rtpCooldowns.put(player.getUniqueId(), System.currentTimeMillis());
+        rtpCooldowns.put(player.getUniqueId(), System.currentTimeMillis() + cooldownMs);
         return true;
     }
 

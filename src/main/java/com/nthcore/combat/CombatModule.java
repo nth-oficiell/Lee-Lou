@@ -126,7 +126,7 @@ public final class CombatModule implements Module, Listener {
         tagged.remove(uuid);
         Location location = player.getLocation().clone();
         if (location.getWorld() != null) {
-            for (ItemStack stack : player.getInventory().getContents()) {
+            for (ItemStack stack : player.getInventory().getStorageContents()) {
                 if (stack != null && !stack.getType().isAir()) {
                     location.getWorld().dropItemNaturally(location, stack);
                 }

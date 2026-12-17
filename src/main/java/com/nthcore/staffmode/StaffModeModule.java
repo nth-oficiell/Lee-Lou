@@ -175,8 +175,12 @@ public final class StaffModeModule implements Module, Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        // Le joueur hors ligne ne peut pas etre restaure : on oublie son etat.
-        states.remove(event.getPlayer().getUniqueId());
+        // Restaure le mode de jeu et le vol avant que le joueur ne quitte.
+        if (isInStaffMode(event.getPlayer())) {
+            exit(event.getPlayer(), false);
+        } else {
+            states.remove(event.getPlayer().getUniqueId());
+        }
     }
 
     private record Previous(GameMode gameMode, boolean allowFlight, boolean flying,

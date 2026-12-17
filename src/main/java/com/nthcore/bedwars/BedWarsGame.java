@@ -29,6 +29,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -49,6 +50,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -77,10 +79,14 @@ public final class BedWarsGame implements Listener {
     private final Map<Location, BlockData> changedBlocks = new HashMap<>();
     private final List<Generator> generators = new ArrayList<>();
     private final Map<UUID, Saved> offline = new HashMap<>();
+    private final Map<UUID, Long> offlineSince = new HashMap<>();
+    private final Map<UUID, BedWarsPlayer> pendingRespawnRestore = new HashMap<>();
     private final List<UUID> merchants = new ArrayList<>();
     private static final String MERCHANT_TAG = "nthcore_shard_merchant";
     private static final String SHOP_TAG = "nthcore_bw_shop";
     private static final String UPGRADE_TAG = "nthcore_bw_upgrade";
+    private static final Set<String> ALLOWED_COMMANDS = Set.of(
+            "bw", "bedwars", "msg", "mp", "tell", "w", "reply", "r", "ignore", "report");
 
     /** Etat d'un joueur deconnecte en pleine partie, conserve pour son retour. */
     private record Saved(ItemStack[] contents, ItemStack[] armor, ItemStack offhand, int level, float exp,
@@ -214,6 +220,8 @@ public final class BedWarsGame implements Listener {
         }
         saved.apply(player);
         respawning.remove(player.getUniqueId());
+        offlineSince.remove(player.getUniqueId());
+        pendingRespawnRestore.remove(player.getUniqueId());
         if (bp.eliminated() || bp.team() == null) {
             player.setGameMode(GameMode.SPECTATOR);
             if (arena.spectator() != null) {
@@ -221,6 +229,8 @@ public final class BedWarsGame implements Listener {
             }
             giveSpectatorCompass(player);
         } else {
+            // Un joueur deconnecte pendant son respawn ne doit pas rester spectateur.
+            player.setGameMode(GameMode.SURVIVAL);
             Location spawn = arena.spawn(bp.team());
             if (spawn != null) {
                 player.teleport(spawn);
@@ -249,10 +259,12 @@ public final class BedWarsGame implements Listener {
             return;
         }
         respawning.remove(player.getUniqueId());
+        offlineSince.remove(player.getUniqueId());
+        arenaVotes.remove(player.getUniqueId());
         if (state == State.RUNNING && bp.alive()) {
             broadcastRaw("&c" + player.getName() + " &7a quitte la partie.");
         }
-        restore(player, bp);
+        restoreOrDefer(player, bp);
         plugin.msg().send(player, "bw.left");
         if (state == State.COUNTDOWN && players.size() < minPlayers()) {
             cancelCountdown();
@@ -393,15 +405,19 @@ public final class BedWarsGame implements Listener {
                 counts[index]++;
             }
         }
-        int best = 0;
-        for (int i = 1; i < counts.length; i++) {
-            if (counts[i] > counts[best]) {
+        // Meilleure arene votee parmi celles qui sont completes.
+        int best = -1;
+        for (int i = 0; i < counts.length; i++) {
+            Arena candidate = arenaChoices.get(i);
+            if (candidate == null || !candidate.complete()) {
+                continue;
+            }
+            if (best < 0 || counts[i] > counts[best]) {
                 best = i;
             }
         }
-        Arena selected = arenaChoices.get(best);
-        if (selected != null && selected.complete()) {
-            arena = selected;
+        if (best >= 0) {
+            arena = arenaChoices.get(best);
             broadcastRaw("&aArène sélectionnée : &f" + (best + 1) + "&a.");
         }
     }
@@ -435,7 +451,7 @@ public final class BedWarsGame implements Listener {
         startGenerators();
         spawnMerchants();
         startHealing();
-        scoreboardTask = Bukkit.getScheduler().runTaskTimer(plugin, this::updateGameBoards, 20L, 20L);
+        scoreboardTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickGame, 20L, 20L);
         broadcast("bw.started");
         for (BedWarsPlayer bp : players.values()) {
             Player player = Bukkit.getPlayer(bp.uuid());
@@ -758,10 +774,10 @@ public final class BedWarsGame implements Listener {
                 gold = arena.spawn(team);
             }
             if (iron != null) {
-                generators.add(new Generator(iron, Material.IRON_INGOT, Math.max(10, 30 - forge * 5)));
+                generators.add(new Generator(iron, Material.IRON_INGOT, Math.max(5, 30 - forge * 5)));
             }
             if (gold != null) {
-                generators.add(new Generator(gold, Material.GOLD_INGOT, Math.max(40, 120 - forge * 15)));
+                generators.add(new Generator(gold, Material.GOLD_INGOT, Math.max(10, 120 - forge * 15)));
             }
         }
         Location diamond = arena.midGenerator(Material.DIAMOND);
@@ -775,7 +791,7 @@ public final class BedWarsGame implements Listener {
         if (generatorTask != null) {
             generatorTask.cancel();
         }
-        generatorTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickGenerators, 20L, 20L);
+        generatorTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickGenerators, 5L, 5L);
     }
 
     private void tickGenerators() {
@@ -858,6 +874,11 @@ public final class BedWarsGame implements Listener {
         if (isBed(block.getType())) {
             TeamColor owner = bedOwner(block.getLocation());
             if (owner != null) {
+                // Le lit d'une equipe absente ne doit pas etre cassable ni rapporter de statistique.
+                if (teamPlayers(owner).isEmpty()) {
+                    event.setCancelled(true);
+                    return;
+                }
                 if (owner == bp.team()) {
                     event.setCancelled(true);
                     plugin.msg().send(player, "bw.bed-protected");
@@ -940,6 +961,22 @@ public final class BedWarsGame implements Listener {
     @EventHandler
     public void onRespawn(PlayerRespawnEvent event) {
         Player player = event.getPlayer();
+        BedWarsPlayer pending = pendingRespawnRestore.remove(player.getUniqueId());
+        if (pending != null) {
+            // Fin de partie ou sortie pendant que le joueur etait mort : le respawn
+            // vanilla doit d'abord avoir lieu, puis on restaure son etat.
+            Location target = pending.previousLocation() != null && pending.previousLocation().getWorld() != null
+                    ? pending.previousLocation() : arena.lobby();
+            if (target != null) {
+                event.setRespawnLocation(target);
+            }
+            plugin.later(() -> {
+                if (player.isOnline()) {
+                    restore(player, pending);
+                }
+            }, 1L);
+            return;
+        }
         BedWarsPlayer bp = players.get(player.getUniqueId());
         if (bp == null || state != State.RUNNING) {
             return;
@@ -1001,6 +1038,7 @@ public final class BedWarsGame implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
         UUID uuid = player.getUniqueId();
+        arenaVotes.remove(uuid);
         BedWarsPlayer bp = players.get(uuid);
         if (bp == null) {
             return;
@@ -1008,6 +1046,7 @@ public final class BedWarsGame implements Listener {
         if (state == State.RUNNING && bp.team() != null) {
             // Partie en cours : on garde son stuff et son etat pour son retour.
             offline.put(uuid, Saved.of(player));
+            offlineSince.put(uuid, System.currentTimeMillis());
             // Anti-dupe : l'inventaire enregistre sur disque est vide pendant l'absence.
             clearInventory(player);
             respawning.remove(uuid);
@@ -1017,14 +1056,42 @@ public final class BedWarsGame implements Listener {
         }
         players.remove(uuid);
         respawning.remove(uuid);
+        offlineSince.remove(uuid);
         restore(player, bp);
         if (state == State.COUNTDOWN && players.size() < minPlayers()) {
             cancelCountdown();
             state = State.WAITING;
+            broadcastRaw("&cPas assez de joueurs, compte a rebours annule.");
+            updateWaitingBoards();
         }
         if (state == State.RUNNING) {
             checkWin();
         }
+    }
+
+    @EventHandler
+    public void onCommand(PlayerCommandPreprocessEvent event) {
+        if (state != State.RUNNING || !plugin.cfg().get("bedwars").bool("block-commands", true)) {
+            return;
+        }
+        Player player = event.getPlayer();
+        if (!players.containsKey(player.getUniqueId())) {
+            return;
+        }
+        String message = event.getMessage().trim();
+        if (!message.startsWith("/")) {
+            return;
+        }
+        String label = message.substring(1).split("\\s+", 2)[0].toLowerCase(Locale.ROOT);
+        int namespace = label.indexOf(':');
+        if (namespace >= 0) {
+            label = label.substring(namespace + 1);
+        }
+        if (ALLOWED_COMMANDS.contains(label)) {
+            return;
+        }
+        event.setCancelled(true);
+        plugin.msg().send(player, "bw.no-commands");
     }
 
     // ------------------------------------------------------- marchand de shards
@@ -1068,7 +1135,7 @@ public final class BedWarsGame implements Listener {
             villager.setAI(false);
             villager.setInvulnerable(true);
             villager.setSilent(true);
-            villager.setPersistent(false);
+            villager.setPersistent(true);
             villager.setCustomName(Text.color(name));
             villager.setCustomNameVisible(true);
             villager.addScoreboardTag(tag);
@@ -1086,6 +1153,28 @@ public final class BedWarsGame implements Listener {
             }
         }
         merchants.clear();
+        // Nettoie aussi d'eventuels villageois restants apres un arret brutal.
+        if (arena.lobby() != null) {
+            purgeMerchantTags(arena.lobby());
+        }
+        for (TeamColor team : TeamColor.values()) {
+            Location spawn = arena.spawn(team);
+            if (spawn != null) {
+                purgeMerchantTags(spawn);
+            }
+        }
+    }
+
+    private void purgeMerchantTags(Location center) {
+        if (center.getWorld() == null) {
+            return;
+        }
+        for (Entity entity : center.getWorld().getNearbyEntities(center, 12D, 12D, 12D)) {
+            Set<String> tags = entity.getScoreboardTags();
+            if (tags.contains(MERCHANT_TAG) || tags.contains(SHOP_TAG) || tags.contains(UPGRADE_TAG)) {
+                entity.remove();
+            }
+        }
     }
 
     @EventHandler
@@ -1341,13 +1430,14 @@ public final class BedWarsGame implements Listener {
         for (BedWarsPlayer bp : new ArrayList<>(players.values())) {
             Player player = Bukkit.getPlayer(bp.uuid());
             if (player != null) {
-                restore(player, bp);
+                restoreOrDefer(player, bp);
             } else {
                 offline.remove(bp.uuid());
             }
         }
         players.clear();
         offline.clear();
+        offlineSince.clear();
         removeMerchants();
         respawning.clear();
         arenaVotes.clear();
@@ -1389,6 +1479,15 @@ public final class BedWarsGame implements Listener {
         player.getInventory().setItemInOffHand(null);
     }
 
+    /** Restaure immediatement, ou apres le respawn vanilla si le joueur est mort. */
+    private void restoreOrDefer(Player player, BedWarsPlayer bp) {
+        if (player.isDead()) {
+            pendingRespawnRestore.put(player.getUniqueId(), bp);
+            return;
+        }
+        restore(player, bp);
+    }
+
     /** Sortie de BedWars : inventaire vide, retour a la position et au mode de jeu d'avant. */
     private void restore(Player player, BedWarsPlayer bp) {
         clearInventory(player);
@@ -1404,6 +1503,41 @@ public final class BedWarsGame implements Listener {
             player.teleport(bp.previousLocation());
         } else if (arena.lobby() != null) {
             player.teleport(arena.lobby());
+        }
+    }
+
+    private void tickGame() {
+        if (state != State.RUNNING) {
+            return;
+        }
+        updateGameBoards();
+        tickOffline();
+    }
+
+    /** Elimine les joueurs deconnectes depuis trop longtemps pour debloquer la partie. */
+    private void tickOffline() {
+        if (offlineSince.isEmpty()) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        long grace = Math.max(5, plugin.cfg().get("bedwars").integer("disconnect-grace-seconds", 60)) * 1000L;
+        for (Map.Entry<UUID, Long> entry : new ArrayList<>(offlineSince.entrySet())) {
+            if (now - entry.getValue() < grace) {
+                continue;
+            }
+            offlineSince.remove(entry.getKey());
+            BedWarsPlayer bp = players.get(entry.getKey());
+            if (bp == null || bp.eliminated()) {
+                continue;
+            }
+            offline.remove(entry.getKey());
+            respawning.remove(entry.getKey());
+            bp.eliminate();
+            broadcastRaw("&c" + bp.name() + " &7est elimine (deconnexion trop longue).");
+            checkWin();
+            if (state != State.RUNNING) {
+                return;
+            }
         }
     }
 

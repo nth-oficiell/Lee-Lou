@@ -67,7 +67,7 @@ public final class XpBottleCommand implements CommandExecutor, TabCompleter, Lis
                 return true;
             }
         }
-        int needed = bottles * perBottle;
+        long needed = bottles <= 0 ? perBottle : (long) bottles * perBottle;
         if (bottles <= 0 || player.getLevel() < needed) {
             plugin.msg().send(player, "economy.xp-bottle.not-enough",
                     "levels", needed, "have", player.getLevel());
@@ -80,7 +80,7 @@ public final class XpBottleCommand implements CommandExecutor, TabCompleter, Lis
             Fx.error(player);
             return true;
         }
-        player.setLevel(player.getLevel() - needed);
+        player.setLevel((int) Math.max(0L, player.getLevel() - needed));
         for (int i = 0; i < bottles; i++) {
             Items.give(player, bottle(perBottle));
         }

@@ -86,21 +86,19 @@ public final class EconomyModule implements Module, Listener {
             } catch (NumberFormatException e) {
                 last = 0L;
             }
-            long periods;
-            long nextLast;
-            if (last > 0) {
-                long elapsed = now - last;
-                if (elapsed < intervalMs) {
-                    continue;
-                }
-                long elapsedPeriods = elapsed / intervalMs;
-                // Rattrapage des periodes hors ligne, plafonne a 30 periodes.
-                periods = Math.min(elapsedPeriods, 30L);
-                nextLast = elapsedPeriods > 30L ? now : last + elapsedPeriods * intervalMs;
-            } else {
-                periods = 1L;
-                nextLast = now;
+            if (last <= 0L) {
+                // Premier passage : on fixe le point de depart sans verser d'interets immediatement.
+                plugin.prefs().set(player.getUniqueId(), "bank.interest.last", String.valueOf(now));
+                continue;
             }
+            long elapsed = now - last;
+            if (elapsed < intervalMs) {
+                continue;
+            }
+            long elapsedPeriods = elapsed / intervalMs;
+            // Rattrapage des periodes hors ligne, plafonne a 30 periodes.
+            long periods = Math.min(elapsedPeriods, 30L);
+            long nextLast = elapsedPeriods > 30L ? now : last + elapsedPeriods * intervalMs;
             long perPeriod = Math.min(max, Math.round(account.bank * (percent / 100D)));
             long payout = perPeriod <= 0 ? 0L
                     : (perPeriod > Long.MAX_VALUE / periods ? Long.MAX_VALUE : perPeriod * periods);
@@ -108,11 +106,10 @@ public final class EconomyModule implements Module, Listener {
             if (payout <= 0) {
                 continue;
             }
-            account.bank = account.bank > Long.MAX_VALUE - payout ? Long.MAX_VALUE : account.bank + payout;
-            plugin.accounts().markDirty(account);
+            long newBank = plugin.economy().addBank(player.getUniqueId(), payout);
             plugin.economy().log(player.getUniqueId(), "INTERETS", payout, "Interets bancaires");
             plugin.msg().send(player, "economy.bank.interest-paid",
-                    "amount", Text.money(payout), "balance", Text.money(account.bank));
+                    "amount", Text.money(payout), "balance", Text.money(newBank));
             com.nthcore.core.Fx.money(player);
         }
     }
@@ -128,7 +125,9 @@ public final class EconomyModule implements Module, Listener {
             account.fresh = false;
             long starting = Math.max(Text.parseMoney("10000000"),
                     Text.parseMoney(plugin.cfg().economy().str("starting-balance", "10000000")));
-            account.balance = Math.max(0L, starting);
+            // Ne jamais ecraser un argent deja credite avant la premiere connexion.
+            account.balance = Math.max(account.balance, Math.max(0L, starting));
+            plugin.accounts().markDirty(account);
             plugin.accounts().save(account);
             plugin.msg().send(event.getPlayer(), "economy.welcome-bonus", "amount", Text.money(starting));
         }

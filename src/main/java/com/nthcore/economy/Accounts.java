@@ -74,11 +74,15 @@ public final class Accounts {
 
     /** Ecrit un compte immediatement (thread appelant, generalement asynchrone). */
     public void save(Account account) {
+        long version = account.version();
         try {
             dao.save(account);
-            account.consumeDirty();
+            // Ne retire le drapeau que si aucune modification n'est survenue pendant l'ecriture.
+            if (account.version() == version) {
+                account.consumeDirty();
+            }
         } catch (RuntimeException e) {
-            account.markDirty();
+            markDirty(account);
             plugin.getLogger().warning("Sauvegarde du compte " + account.uuid + " impossible : " + e.getMessage());
         }
     }
@@ -89,7 +93,7 @@ public final class Accounts {
         UUID uuid;
         while ((uuid = dirty.poll()) != null) {
             Account account = cache.get(uuid);
-            if (account != null && account.consumeDirty()) {
+            if (account != null && account.isDirty()) {
                 save(account);
                 count++;
             }
@@ -99,7 +103,7 @@ public final class Accounts {
 
     public void flushAll() {
         for (Account account : cache.values()) {
-            if (account.consumeDirty()) {
+            if (account.isDirty()) {
                 save(account);
             }
         }

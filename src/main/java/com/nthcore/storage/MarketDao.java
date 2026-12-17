@@ -161,12 +161,6 @@ public final class MarketDao {
                 this::mapListing, System.currentTimeMillis(), limit, offset);
     }
 
-    public List<Listing> activeListingsByMaterial(String like, int limit, int offset) {
-        return db.query("SELECT * FROM ah WHERE sold = 0 AND expires > ? AND LOWER(seller_name) <> '' "
-                        + "ORDER BY price ASC LIMIT ? OFFSET ?",
-                this::mapListing, System.currentTimeMillis(), limit, offset);
-    }
-
     public List<Listing> allActiveListings() {
         return db.query("SELECT * FROM ah WHERE sold = 0 AND expires > ? ORDER BY created DESC",
                 this::mapListing, System.currentTimeMillis());
@@ -185,12 +179,16 @@ public final class MarketDao {
         return db.query("SELECT * FROM ah WHERE sold = 0 AND expires <= ?", this::mapListing, System.currentTimeMillis());
     }
 
-    public void markSold(long id, UUID buyer) {
-        db.update("UPDATE ah SET sold = 1, buyer = ? WHERE id = ? AND sold = 0", buyer.toString(), id);
+    public int markSold(long id, UUID buyer) {
+        return db.update("UPDATE ah SET sold = 1, buyer = ? WHERE id = ? AND sold = 0", buyer.toString(), id);
     }
 
-    public void deleteListing(long id) {
-        db.update("DELETE FROM ah WHERE id = ?", id);
+    public int unmarkSold(long id) {
+        return db.update("UPDATE ah SET sold = 0, buyer = NULL WHERE id = ? AND sold = 1", id);
+    }
+
+    public int deleteListing(long id) {
+        return db.update("DELETE FROM ah WHERE id = ?", id);
     }
 
     public void logSale(long listingId, UUID seller, UUID buyer, String material, long price) {
@@ -200,10 +198,12 @@ public final class MarketDao {
     }
 
     public List<MarketHistory> ahHistory(UUID player, int limit) {
-        return db.query("SELECT id, material, price, created, buyer FROM ah_history WHERE seller = ? OR buyer = ? "
+        return db.query("SELECT id, material, price, created, "
+                        + "CASE WHEN seller = ? THEN buyer ELSE seller END AS other "
+                        + "FROM ah_history WHERE seller = ? OR buyer = ? "
                         + "ORDER BY created DESC LIMIT ?",
                 rs -> new MarketHistory(rs.getLong("id"), rs.getString("material"), 1, rs.getLong("price"),
-                        rs.getLong("created"), rs.getString("buyer")),
-                player.toString(), player.toString(), limit);
+                        rs.getLong("created"), rs.getString("other")),
+                player.toString(), player.toString(), player.toString(), limit);
     }
 }

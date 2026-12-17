@@ -231,6 +231,7 @@ moderation:
     none: "&7Tu n'es pas dans la salle de test."
     world-error: "&cImpossible de creer le monde de test."
     returned: "&7Retour au spawn principal apres la salle de test."
+    freed: "&a{player} &aa ete sorti de la salle de test."
 
 auth:
   premium: "&aCompte premium reconnu : connexion automatique."
@@ -391,6 +392,7 @@ kits:
   preview: "&7Apercu du kit"
   no-space: "&cFais de la place dans ton inventaire avant de recuperer ce kit."
   mannequin-shown: "&eApercu du kit &f{kit} &esur un mannequin."
+  mannequin-failed: "&cImpossible de placer le mannequin ici."
   daily-limit: "&cLimite quotidienne de kits atteinte (&f{limit}&c/jour)."
   edit:
     added: "&aObjet ajoute au kit : &f{item}&a."
@@ -619,6 +621,7 @@ bw:
   vote-unavailable: "&7Une seule arène est disponible : le vote est inutile."
   vote-closed: "&cLe vote est fermé pendant une partie."
   vote-cast: "&aVote enregistré pour l'arène &f{arena}&a."
+  no-commands: "&cLes commandes sont bloquées pendant une partie BedWars."
 
 combat:
   tagged: "&cTu es en combat ! Impossible de te deconnecter pendant &f{time}&c."
@@ -696,3 +699,4 @@ events:
     kill-reward: "&c+{amount} shards &7pour avoir tue un monstre &8(&f{left} &7restants&8)."
     cleared: "&a&lINVASION REPOUSSEE &8» &7Les monstres ont ete elimines. Bien joue !"
     ended: "&e&lINVASION TERMINEE &8» &7Les monstres restants ont ete retires."
+    failed: "&cImpossible de lancer l'invasion (aucun monstre ou monde indisponible)."
