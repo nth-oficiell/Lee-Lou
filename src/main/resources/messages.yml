@@ -50,7 +50,7 @@ economy:
     header: "&8— &b&lSolde de &f{player} &8—"
   pay:
     self: "&cTu ne peux pas t'envoyer de l'argent a toi-meme."
-    sent: "&aTu as envoye &e{amount} &aa &f{player}&a. &8(Taxe : {tax})"
+    sent: "&aTu as envoye &e{amount} &aa &f{player}&a. &8(Taxe : {tax}, recu : {received})"
     received: "&aTu as recu &e{amount} &ade la part de &f{player}&a."
     confirm: "&eTu vas envoyer &f{amount} &ea &f{player}&e. Tape &fconfirmer&e."
   bank:

@@ -47,6 +47,7 @@ public final class Accounts {
             if (loaded == null) {
                 loaded = new Account(uuid, nameHint == null ? "" : nameHint);
                 loaded.fresh = true;
+                loaded.starterGranted = false;
                 try {
                     dao.insert(loaded);
                 } catch (RuntimeException e) {

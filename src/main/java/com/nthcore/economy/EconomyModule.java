@@ -121,15 +121,20 @@ public final class EconomyModule implements Module, Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Account account = plugin.accounts().getOrCreate(event.getPlayer().getUniqueId(), event.getPlayer().getName());
-        if (account.fresh) {
+        if (!account.starterGranted) {
             account.fresh = false;
+            account.starterGranted = true;
             long starting = Math.max(Text.parseMoney("10000000"),
                     Text.parseMoney(plugin.cfg().economy().str("starting-balance", "10000000")));
             // Ne jamais ecraser un argent deja credite avant la premiere connexion.
+            long before = account.balance;
             account.balance = Math.max(account.balance, Math.max(0L, starting));
             plugin.accounts().markDirty(account);
             plugin.accounts().save(account);
-            plugin.msg().send(event.getPlayer(), "economy.welcome-bonus", "amount", Text.money(starting));
+            if (account.balance > before) {
+                plugin.msg().send(event.getPlayer(), "economy.welcome-bonus",
+                        "amount", Text.money(account.balance - before));
+            }
         }
     }
 

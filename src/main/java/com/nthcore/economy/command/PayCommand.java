@@ -102,8 +102,8 @@ public final class PayCommand implements CommandExecutor, TabCompleter {
         plugin.economy().log(target, "PAY", received, "Paiement de " + sender.getName());
 
         String targetName = Players.name(plugin, target);
-        plugin.msg().send(sender, "economy.pay.sent", "amount", Text.money(received), "player", targetName,
-                "tax", Text.money(tax));
+        plugin.msg().send(sender, "economy.pay.sent", "amount", Text.money(cents), "player", targetName,
+                "tax", Text.money(tax), "received", Text.money(received));
         Fx.money(sender);
         Player online = Bukkit.getPlayer(target);
         if (online != null) {

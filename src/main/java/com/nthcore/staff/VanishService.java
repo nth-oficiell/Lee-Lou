@@ -52,10 +52,10 @@ public final class VanishService implements Listener {
         return true;
     }
 
-    /** Faux message de connexion/deconnexion visible par les joueurs non-staff. */
+    /** Faux message de connexion/deconnexion visible par tous les autres joueurs. */
     private void fakeBroadcast(Player player, String key) {
         for (Player other : Bukkit.getOnlinePlayers()) {
-            if (!other.equals(player) && !other.hasPermission(SEE_PERMISSION)) {
+            if (!other.equals(player)) {
                 plugin.msg().send(other, key, "player", player.getName());
             }
         }

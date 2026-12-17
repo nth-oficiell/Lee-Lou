@@ -15,7 +15,8 @@ import java.util.UUID;
 
 /**
  * Vente unifiee : les commandes /orders sont remplies en priorite si elles
- * rapportent plus que le prix boutique, le reste part a la boutique.
+ * rapportent net plus que le prix boutique, le reste part a la boutique.
+ * Les montants annonces sont nets de taxes, comme le paiement reel.
  * Les objets non vendables sont retournes a l'appelant.
  */
 public final class SellService {
@@ -36,29 +37,14 @@ public final class SellService {
         return module instanceof com.nthcore.shop.ShopModule shopModule ? shopModule : null;
     }
 
-    /** Valeur exacte payee par la boutique pour une quantite donnee. */
+    /** Valeur brute payee par la boutique pour une quantite donnee. */
     public long shopValue(Material material, int amount) {
         com.nthcore.shop.ShopModule shop = shopModule();
         if (shop != null) {
             return shop.sellValue(material, amount);
         }
         ShopBridge bridge = shop();
-        return bridge == null ? 0L : bridge.sellUnit(material) * Math.max(0, amount);
-    }
-
-    private long orderValue(Material material, int amount) {
-        if (!ordersPriority()) {
-            return 0L;
-        }
-        OrderBridge orders = orders();
-        if (orders == null) {
-            return 0L;
-        }
-        try {
-            return orders.bestUnitPrice(material) * Math.max(0, amount);
-        } catch (RuntimeException ignored) {
-            return 0L;
-        }
+        return bridge == null ? 0L : mul(bridge.sellUnit(material), Math.max(0, amount));
     }
 
     private OrderBridge orders() {
@@ -74,14 +60,57 @@ public final class SellService {
         return Math.max(0D, plugin.cfg().shop().dec("settings.sell-tax-percent", 2D));
     }
 
-    /** Meilleur prix unitaire disponible pour ce materiau (commandes incluses). */
+    public double orderTaxPercent() {
+        return Math.max(0D, plugin.cfg().main().dec("orders.tax-percent", 2D));
+    }
+
+    private long netAfterTax(long gross, double percent) {
+        long tax = plugin.economy().taxPercent(gross, percent);
+        return Math.max(0L, gross - tax);
+    }
+
+    private static long mul(long a, long b) {
+        if (a <= 0L || b <= 0L) {
+            return 0L;
+        }
+        try {
+            return Math.multiplyExact(a, b);
+        } catch (ArithmeticException e) {
+            return Long.MAX_VALUE;
+        }
+    }
+
+    /** Montant net reellement verse par la boutique pour une quantite. */
+    public long shopNet(Material material, int amount) {
+        if (material == null || amount <= 0) {
+            return 0L;
+        }
+        return netAfterTax(shopValue(material, amount), sellTaxPercent());
+    }
+
+    /** Montant net estime via la meilleure commande ouverte. */
+    public long orderNet(Material material, int amount) {
+        if (material == null || amount <= 0 || !ordersPriority()) {
+            return 0L;
+        }
+        OrderBridge bridge = orders();
+        if (bridge == null) {
+            return 0L;
+        }
+        try {
+            long unit = Math.max(0L, bridge.bestUnitPrice(material));
+            return netAfterTax(mul(unit, amount), orderTaxPercent());
+        } catch (RuntimeException ignored) {
+            return 0L;
+        }
+    }
+
+    /** Meilleur prix unitaire net disponible pour ce materiau (commandes incluses). */
     public long bestUnit(Material material) {
         if (material == null) {
             return 0L;
         }
-        long unit = Math.max(0L, shopValue(material, 1));
-        long bestOrder = Math.max(0L, orderValue(material, 1));
-        return Math.max(unit, bestOrder);
+        return Math.max(shopNet(material, 1), orderNet(material, 1));
     }
 
     public boolean canSell(ItemStack stack) {
@@ -89,16 +118,16 @@ public final class SellService {
             return false;
         }
         int amount = Math.max(1, stack.getAmount());
-        return Math.max(shopValue(stack.getType(), amount), orderValue(stack.getType(), amount)) > 0;
+        return shopNet(stack.getType(), amount) > 0 || orderNet(stack.getType(), amount) > 0;
     }
 
-    /** Estimation du montant rapporte par une pile, sans effet de bord. */
+    /** Estimation nette du montant rapporte par une pile, sans effet de bord. */
     public long estimate(ItemStack stack) {
         if (stack == null || stack.getType().isAir() || Items.isMenuItem(stack)) {
             return 0L;
         }
         int amount = Math.max(1, stack.getAmount());
-        return Math.max(shopValue(stack.getType(), amount), orderValue(stack.getType(), amount));
+        return Math.max(shopNet(stack.getType(), amount), orderNet(stack.getType(), amount));
     }
 
     /**
@@ -129,12 +158,13 @@ public final class SellService {
             int amount = stack.getAmount();
             int filled = 0;
 
-            boolean useOrders = orders != null && priority && amount > 0
-                    && orderValue(material, amount) > shopValue(material, amount);
-            if (useOrders) {
+            // Les commandes ne sont utilisees que si leur prix net depasse le
+            // prix net de la boutique, pour ne jamais faire perdre au joueur.
+            if (orders != null && priority && amount > 0) {
+                long minOrderUnit = shopNet(material, amount) / amount;
                 long before = plugin.economy().balance(uuid);
                 try {
-                    filled = orders.fillOrders(player, material, amount);
+                    filled = orders.fillOrdersAtLeastNet(player, material, amount, minOrderUnit);
                     filled = Math.max(0, Math.min(amount, filled));
                     long gain = Math.max(0L, plugin.economy().balance(uuid) - before);
                     earned += gain;
@@ -148,21 +178,22 @@ public final class SellService {
             }
 
             int remaining = amount - filled;
-            long shopGross = shopValue(material, remaining);
-            if (remaining > 0 && shopGross > 0) {
-                long gross = shopGross;
-                long tax = plugin.economy().taxPercent(gross, taxPercent);
-                long net = Math.max(0L, gross - tax);
-                if (net > 0) {
-                    plugin.economy().deposit(uuid, net);
+            if (remaining > 0) {
+                long gross = shopValue(material, remaining);
+                if (gross > 0) {
+                    long tax = plugin.economy().taxPercent(gross, taxPercent);
+                    long net = Math.max(0L, gross - tax);
+                    if (net > 0) {
+                        plugin.economy().deposit(uuid, net);
+                    }
+                    earned += net;
+                    taxTotal += tax;
+                    sold += remaining;
+                } else {
+                    ItemStack back = stack.clone();
+                    back.setAmount(remaining);
+                    returned.add(back);
                 }
-                earned += net;
-                taxTotal += tax;
-                sold += remaining;
-            } else if (remaining > 0) {
-                ItemStack back = stack.clone();
-                back.setAmount(remaining);
-                returned.add(back);
             }
             sold += filled;
         }

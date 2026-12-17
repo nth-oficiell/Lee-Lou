@@ -117,7 +117,7 @@ Blocs, Minéraux, Agriculture, Nourriture, Butin de mobs, Nether, End, **PvP**, 
 
 ### `/sell`, `/sell all`, `/sell hand`
 
-**Tout est vendable** : les objets du catalogue gardent leur prix, les autres reçoivent un prix de repli (`settings.sell-any-item`, `settings.fallback-sell-price`) calculé selon le matériau — diamant, émeraude, netherite, or, fer, redstone, etc. — et toujours inférieur à 60 % de leur prix d'achat boutique, donc aucun achat-revente rentable. Seuls les blocs techniques (bedrock, barrière, command block…) restent refusés.
+**Tout est vendable** : les objets du catalogue gardent leur prix, les autres reçoivent un prix de repli (`settings.sell-any-item`, `settings.fallback-sell-price`) calculé selon le matériau — diamant, émeraude, netherite, or, fer, redstone, etc. — et toujours inférieur à 60 % de leur prix d'achat boutique, donc aucun achat-revente rentable. Seuls les blocs techniques (bedrock, barrière, command block…) restent refusés. Les montants affichés dans `/sell` sont nets des taxes et les commandes `/orders` ne sont utilisées que si leur prix net dépasse réellement le prix de la boutique (le reste part à la boutique).
 
 Le joueur dépose ses objets dans les 45 slots du menu, soit un par un, soit **Maj + clic depuis son inventaire**, soit avec le bouton **« Tout déposer »** qui range d'un coup tout ce qui est vendable. **La fermeture de l'inventaire vend automatiquement tout le contenu**, confirmé ou non : aucun objet n'est perdu. Les objets non vendables sont rendus, les commandes `/orders` plus avantageuses sont remplies en priorité, puis le reste part à la boutique. Traitement idempotent (pas de double vente).
 
@@ -196,7 +196,7 @@ Temps de jeu suivi et sauvegardé, stats PvP et minage, ratio K/D, classements p
 
 ### Vanish
 
-`/vanish` (alias `/v`) bascule l'invisibilité du staff : le joueur disparaît des autres joueurs, les mobs l'ignorent et il ne peut plus être frappé par un joueur qui n'a pas `nthcore.vanish.see`. `/vanish <joueur>` (permission `nthcore.vanish.other`) cible un autre joueur. L'état est en mémoire et repart à zéro au redémarrage ; les permissions sont `nthcore.vanish` et `nthcore.vanish.see`.
+`/vanish` (alias `/v`) bascule l'invisibilité du staff : le joueur disparaît des autres joueurs, les mobs l'ignorent et il ne peut plus être frappé par un joueur qui n'a pas `nthcore.vanish.see`. Tous les autres joueurs voient un faux message de déconnexion (`vanish.fake-quit`) puis de reconnexion (`vanish.fake-join`) au retour, et une vraie déconnexion en vanish reste silencieuse. `/vanish <joueur>` (permission `nthcore.vanish.other`) cible un autre joueur. L'état est en mémoire et repart à zéro au redémarrage ; les permissions sont `nthcore.vanish` et `nthcore.vanish.see`.
 
 ### File d'attente RTP
 
@@ -435,7 +435,7 @@ Limites assumées : les maps générées sont des modèles fonctionnels simples,
 - **/boosty** (alias `/boost`) : `/boosty <joueur|all> <money|xp|shards|all> <multiplicateur> <durée>` applique un boost temporaire (ex. x2 argent). `/boosty info`, `/boosty clear`.
 - **Rôles intégrés façon LuckPerms** : `roles.yml` (joueur, vip, vip_plus, moderateur, administrateur, owner) avec préfixe, poids, héritage et permissions appliquées par `PermissionAttachment`. Commandes : `/role list|info|set|add|remove|create|delete|prefix|perm|inherit|check`. Le préfixe du rôle s'affiche dans le chat, la tab list et le scoreboard (surchargé par `/prefix`).
 - **Kits par rôle et enrichis** : 12 kits dans `kits.yml` (starter, mineur, fermier, archer, cuisinier, pvp → joueur ; vip, batisseur → vip ; vipplus, enchanteur, guerrier → vip_plus ; staff → moderateur). Chaque kit peut avoir un champ `role:` et des `enchantments` par objet. Un ancien `kits.yml` est sauvegardé en `kits.yml.old` puis remplacé automatiquement (`kits-version: 2`).
-- **Économie beaucoup plus haute** : solde de départ 10 000 000 $ minimum, récompense quotidienne 1 000 000 $ minimum et calendrier de l'Avent ×100 (même avec un ancien `economy.yml`/`rewards.yml`).
+- **Économie beaucoup plus haute** : solde de départ 10 000 000 $ minimum, récompense quotidienne 1 000 000 $ minimum et calendrier de l'Avent ×100 (même avec un ancien `economy.yml`/`rewards.yml`). Le versement du solde de départ est suivi en base (`accounts.starter_given`) : il n'est fait qu'une fois, y compris pour un compte créé hors ligne avant la première connexion.
 - **/argent** : `/argent <add|delete|set|reset|check> <joueur> [montant]` (permission `nthcore.economy.admin`).
 - **/annonce** : `/annonce <message>` diffuse une annonce colorée à tout le serveur (`nthcore.annonce`).
 - **/warn** : avertissement enregistré dans l'historique et diffusé dans le chat (`nthcore.mod.warn`). Toutes les sanctions sont diffusées (`moderation.broadcast-sanctions: true`).
@@ -452,7 +452,7 @@ Limites assumées : les maps générées sont des modèles fonctionnels simples,
 - **Taxe /pay progressive** : barème par tranches de richesse (`pay.progressive.brackets` dans `economy.yml`).
 - **Duels avec mise** : `/duel <joueur> [mise]`. Les deux mises sont prélevées à l'acceptation, le gagnant reçoit la totalité du pot (×2). Remboursement en cas d'égalité, d'abandon ou d'arrêt serveur.
 - **Boutique de shards enrichie** : Élytre, Netherite ×2, Plastron en Netherite, Pomme enchantée ×2, Shulker, Balise (`shards.yml`).
-- **Vanish furtif** : les joueurs sans `nthcore.vanish.see` voient un faux message de déconnexion/reconnexion (`vanish.fake-quit` / `vanish.fake-join`).
+- **Vanish furtif** : tous les autres joueurs voient un faux message de déconnexion/reconnexion (`vanish.fake-quit` / `vanish.fake-join`), et la déconnexion réelle d'un joueur en vanish ne diffuse rien.
 - **/alt <joueur>** (`nthcore.mod.alt`) : comptes liés par adresse IP (journal des connexions).
 - **Freeze visuel** : particules de neige et barre d'action pendant le freeze.
 - **Rôles** : édition en GUI (`/role gui`), rôles temporaires (`/role temp <joueur> <role> <durée>`, expiration nette en base), création de rôle depuis la GUI, commandes `/lp user|group|list` façon LuckPerms.

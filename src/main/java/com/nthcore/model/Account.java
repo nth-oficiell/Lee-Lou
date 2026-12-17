@@ -21,6 +21,8 @@ public final class Account {
     public String nick;
     /** true si le compte vient d'etre cree (premiere connexion). */
     public boolean fresh;
+    /** true si l'argent de depart a deja ete verse (persiste en base). */
+    public boolean starterGranted = true;
 
     private volatile boolean dirty;
     private volatile long version;

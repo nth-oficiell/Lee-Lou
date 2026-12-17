@@ -214,12 +214,13 @@ public final class SellGui extends Gui {
             total += service.estimate(stack);
             items += stack.getAmount();
         }
-        set(49, Items.of(Material.EMERALD, "&e&lTotal estime", List.of(
+        set(49, Items.of(Material.EMERALD, "&e&lTotal estime (net)", List.of(
                 "&7Objets : &f" + items,
                 "&7Montant : &e" + Text.money(total),
                 "",
-                "&7Les commandes /orders sont prises",
-                "&7en priorite si elles rapportent plus.")));
+                "&7Taxes de vente deduites.",
+                "&7Les commandes /orders prises en priorite",
+                "&7si elles rapportent plus que la boutique.")));
         set(51, Items.glowButton(Material.LIME_CONCRETE, "&a&lConfirmer la vente", List.of(
                         "&7Vendre &f" + items + " &7objet(s).",
                         "&7Montant : &e" + Text.money(total),

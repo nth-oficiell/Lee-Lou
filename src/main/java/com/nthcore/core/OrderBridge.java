@@ -12,6 +12,12 @@ public interface OrderBridge {
      */
     int fillOrders(Player seller, Material material, int amount);
 
+    /**
+     * Remplit uniquement les commandes dont le prix unitaire net (apres taxe
+     * commande) est strictement superieur a minNetUnitPrice.
+     */
+    int fillOrdersAtLeastNet(Player seller, Material material, int amount, long minNetUnitPrice);
+
     /** Meilleur prix unitaire en centimes propose par une commande, 0 si aucune. */
     long bestUnitPrice(Material material);
 }

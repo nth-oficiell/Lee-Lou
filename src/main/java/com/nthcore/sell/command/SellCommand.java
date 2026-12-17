@@ -105,6 +105,9 @@ public final class SellCommand implements CommandExecutor, TabCompleter {
         if (result.orderEarned() > 0) {
             plugin.msg().send(player, "sell.order-bonus", "amount", Text.money(result.orderEarned()));
         }
+        if (result.tax() > 0) {
+            plugin.msg().sendRaw(player, plugin.msg().prefix() + "&8Taxe de vente : &7" + Text.money(result.tax()));
+        }
         Fx.money(player);
     }
 
@@ -142,6 +145,9 @@ public final class SellCommand implements CommandExecutor, TabCompleter {
                 "amount", Text.money(result.earned()));
         if (result.orderEarned() > 0) {
             plugin.msg().send(player, "sell.order-bonus", "amount", Text.money(result.orderEarned()));
+        }
+        if (result.tax() > 0) {
+            plugin.msg().sendRaw(player, plugin.msg().prefix() + "&8Taxe de vente : &7" + Text.money(result.tax()));
         }
         Fx.money(player);
     }

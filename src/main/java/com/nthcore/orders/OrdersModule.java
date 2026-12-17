@@ -143,6 +143,11 @@ public final class OrdersModule implements Module, OrderBridge, Listener {
      */
     @Override
     public int fillOrders(Player seller, Material material, int amount) {
+        return fillOrdersAtLeastNet(seller, material, amount, -1L);
+    }
+
+    @Override
+    public int fillOrdersAtLeastNet(Player seller, Material material, int amount, long minNetUnitPrice) {
         if (seller == null || material == null || amount <= 0) {
             return 0;
         }
@@ -156,9 +161,19 @@ public final class OrdersModule implements Module, OrderBridge, Listener {
                 if (order.owner().equals(seller.getUniqueId())) {
                     continue;
                 }
-                int done = fill(order, seller, Math.min(left, order.remaining()));
-                filled += done;
-                left -= done;
+                // Ne remplir que les commandes plus interessantes que la boutique.
+                if (netAfterTax(order.unitPrice()) <= minNetUnitPrice) {
+                    continue;
+                }
+                try {
+                    int done = fill(order, seller, Math.min(left, order.remaining()));
+                    filled += done;
+                    left -= done;
+                } catch (RuntimeException e) {
+                    plugin.getLogger().warning("Remplissage de la commande #" + order.id()
+                            + " impossible : " + e.getMessage());
+                    break;
+                }
             }
             return filled;
         }

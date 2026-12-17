@@ -29,6 +29,7 @@ public final class AccountsDao {
                     account.shards = rs.getLong("shards");
                     account.tag = rs.getString("tag");
             account.nick = rs.getString("nick");
+            account.starterGranted = rs.getInt("starter_given") != 0;
             return account;
         }, uuid.toString());
     }
@@ -49,19 +50,19 @@ public final class AccountsDao {
     }
 
     public void insert(Account account) {
-        db.update("INSERT INTO accounts (uuid, name, balance, bank, level, xp, kills, deaths, blocks, playtime, earned, shards, tag, nick) "
-                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        db.update("INSERT INTO accounts (uuid, name, balance, bank, level, xp, kills, deaths, blocks, playtime, earned, shards, tag, nick, starter_given) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 account.uuid.toString(), account.name, account.balance, account.bank, account.level, account.xp,
                 account.kills, account.deaths, account.blocks, account.playtime, account.earned, account.shards,
-                account.tag, account.nick);
+                account.tag, account.nick, account.starterGranted ? 1 : 0);
     }
 
     public void save(Account account) {
         db.update("UPDATE accounts SET name = ?, balance = ?, bank = ?, level = ?, xp = ?, kills = ?, deaths = ?, "
-                        + "blocks = ?, playtime = ?, earned = ?, shards = ?, tag = ?, nick = ? WHERE uuid = ?",
+                        + "blocks = ?, playtime = ?, earned = ?, shards = ?, tag = ?, nick = ?, starter_given = ? WHERE uuid = ?",
                 account.name, account.balance, account.bank, account.level, account.xp, account.kills,
                 account.deaths, account.blocks, account.playtime, account.earned, account.shards, account.tag,
-                account.nick, account.uuid.toString());
+                account.nick, account.starterGranted ? 1 : 0, account.uuid.toString());
     }
 
     public void updateName(UUID uuid, String name) {

@@ -33,7 +33,8 @@ public final class Schema {
                         + "earned BIGINT NOT NULL DEFAULT 0,"
                         + "shards BIGINT NOT NULL DEFAULT 0,"
                         + "tag " + txt + ","
-                        + "nick " + txt + ")",
+                        + "nick " + txt + ","
+                        + "starter_given INTEGER NOT NULL DEFAULT 1)",
                 "CREATE TABLE IF NOT EXISTS homes ("
                         + "id " + id + ","
                         + "uuid " + uid + " NOT NULL,"
@@ -184,6 +185,14 @@ public final class Schema {
         if (!hasShards) {
             try {
                 db.ddl("ALTER TABLE accounts ADD COLUMN shards BIGINT NOT NULL DEFAULT 0");
+            } catch (StorageException ignored) {
+                // Colonne deja presente.
+            }
+        }
+        // Migration douce : argent de depart deja verse (1 pour les anciens comptes).
+        if (!hasColumn("accounts", "starter_given")) {
+            try {
+                db.ddl("ALTER TABLE accounts ADD COLUMN starter_given INTEGER NOT NULL DEFAULT 1");
             } catch (StorageException ignored) {
                 // Colonne deja presente.
             }
