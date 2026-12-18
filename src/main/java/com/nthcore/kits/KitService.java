@@ -69,6 +69,11 @@ public final class KitService {
             List<String> description = new ArrayList<>(kit.getStringList("description"));
             List<ItemStack> items = new ArrayList<>();
             for (Map<?, ?> map : kit.getMapList("items")) {
+                ItemStack decoded = decodeItem(map.get("data"));
+                if (decoded != null) {
+                    items.add(decoded);
+                    continue;
+                }
                 Object raw = map.get("material");
                 Material material = raw == null ? null : Material.matchMaterial(String.valueOf(raw));
                 if (material == null) {
@@ -222,10 +227,33 @@ public final class KitService {
                     map.put("enchantments", enchants);
                 }
             }
+            try {
+                // Conserve l'objet complet (durabilite, potions, composants...).
+                map.put("data", java.util.Base64.getEncoder().encodeToString(item.serializeAsBytes()));
+            } catch (RuntimeException ignored) {
+                // Champs classiques seulement.
+            }
             items.add(map);
         }
         conf.raw().set(base + ".items", items);
         conf.save();
+    }
+
+    /** Relit un objet serialise en Base64 (kits recents), sinon null. */
+    private static ItemStack decodeItem(Object raw) {
+        if (raw == null) {
+            return null;
+        }
+        try {
+            byte[] bytes = java.util.Base64.getDecoder().decode(String.valueOf(raw));
+            if (bytes.length == 0) {
+                return null;
+            }
+            ItemStack item = ItemStack.deserializeBytes(bytes);
+            return item == null || item.getType().isAir() ? null : item;
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     private static String durationString(long millis) {

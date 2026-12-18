@@ -34,6 +34,22 @@ public final class Configs {
             load(name);
         }
         migrateMain();
+        migrateMessages();
+    }
+
+    /** Met a jour le texte par defaut de kits.edit.given des anciens messages.yml. */
+    private void migrateMessages() {
+        Conf conf = confs.get("messages");
+        if (conf == null) {
+            return;
+        }
+        String old = "&aKit donne (&f{count} &aobjet(s)). Equipe-le, modifie-le puis applique ton inventaire.";
+        if (old.equals(conf.raw().getString("kits.edit.given"))) {
+            conf.raw().set("kits.edit.given",
+                    "&aKit donne (&f{count} &aobjet(s)). Equipe-le, modifie-le puis rouvre &f/kit edit {kit} &aet applique ton inventaire.");
+            conf.save();
+            plugin.getLogger().info("Messages : texte kits.edit.given mis a jour.");
+        }
     }
 
     /** Reequilibre config.yml (une seule fois) et ajoute les sections manquantes. */

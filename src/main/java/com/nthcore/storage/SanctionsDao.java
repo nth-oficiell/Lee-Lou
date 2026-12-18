@@ -139,16 +139,30 @@ public final class SanctionsDao {
         });
     }
 
-    /** Nombre de comptes distincts deja lies a cette IP (hors UUID exclu). */
-    public int countAccountsOnIp(String ip, UUID exclude) {
+    /** UUID des comptes deja lies a cette IP (hors UUID exclu). */
+    public List<UUID> uuidsOnIp(String ip, UUID exclude) {
         if (ip == null) {
-            return 0;
+            return List.of();
         }
-        if (exclude == null) {
-            return (int) db.count("SELECT COUNT(DISTINCT uuid) FROM ip_history WHERE ip = ?", ip);
+        List<UUID> rows = exclude == null
+                ? db.query("SELECT DISTINCT uuid FROM ip_history WHERE ip = ?", rs -> parseUuid(rs.getString(1)), ip)
+                : db.query("SELECT DISTINCT uuid FROM ip_history WHERE ip = ? AND uuid <> ?",
+                        rs -> parseUuid(rs.getString(1)), ip, exclude.toString());
+        List<UUID> out = new java.util.ArrayList<>();
+        for (UUID id : rows) {
+            if (id != null) {
+                out.add(id);
+            }
         }
-        return (int) db.count("SELECT COUNT(DISTINCT uuid) FROM ip_history WHERE ip = ? AND uuid <> ?",
-                ip, exclude.toString());
+        return out;
+    }
+
+    private static UUID parseUuid(String raw) {
+        try {
+            return UUID.fromString(raw);
+        } catch (IllegalArgumentException | NullPointerException e) {
+            return null;
+        }
     }
 
     /** Vrai si ce compte a deja ete vu avec cette IP. */

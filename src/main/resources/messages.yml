@@ -426,7 +426,7 @@ kits:
     applied: "&aKit mis a jour avec ton inventaire : &f{count} &aobjet(s)."
     apply-empty: "&cTon inventaire et ton equipement sont vides."
     apply-too-many: "&cTrop d'objets (&f{count}&c) : maximum &f{max} &cobjets par kit."
-    given: "&aKit donne (&f{count} &aobjet(s)). Equipe-le, modifie-le puis applique ton inventaire."
+    given: "&aKit donne (&f{count} &aobjet(s)). Equipe-le, modifie-le puis rouvre &f/kit edit {kit} &aet applique ton inventaire."
     no-space: "&cFais de la place dans ton inventaire avant de prendre le kit."
 
 staff:

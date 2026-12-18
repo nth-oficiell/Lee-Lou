@@ -88,6 +88,7 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
 
         Conf conf = plugin.cfg().shop();
         migrateLegacyPrices(conf);
+        ensureDynamicSettings(conf);
         dynamics.reloadSettings();
         buyTaxPercent = Math.max(0D, conf.dec("settings.buy-tax-percent", 0D));
         sellTaxPercent = Math.max(0D, conf.dec("settings.sell-tax-percent", 2D));
@@ -168,6 +169,22 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
         if (changed) {
             plugin.getLogger().info("Boutique : prix reequilibres (economie /20).");
         }
+    }
+
+    /** Ajoute la section settings.dynamic aux shop.yml existants. */
+    private void ensureDynamicSettings(Conf conf) {
+        if (conf.has("settings.dynamic")) {
+            return;
+        }
+        conf.raw().set("settings.dynamic.enabled", true);
+        conf.raw().set("settings.dynamic.min-multiplier", 0.5);
+        conf.raw().set("settings.dynamic.max-multiplier", 2.0);
+        conf.raw().set("settings.dynamic.liquidity", 64);
+        conf.raw().set("settings.dynamic.sensitivity", 1.0);
+        conf.raw().set("settings.dynamic.half-life-hours", 6.0);
+        conf.raw().set("settings.dynamic.save-interval-seconds", 60);
+        conf.save();
+        plugin.getLogger().info("Boutique : section settings.dynamic ajoutee.");
     }
 
     private boolean scaleSetting(Conf conf, String path, double factor) {
@@ -422,12 +439,14 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
                 break;
             }
         }
-        // Jamais plus de 60 % du prix d'achat boutique actuel : aucun achat-revente rentable.
+        // Jamais plus de 60 % du prix d'achat unitaire boutique actuel :
+        // aucun achat-revente rentable, meme si le prix de vente est a 0.
         ShopItem listed = byMaterial.get(material);
         if (listed != null && listed.buy() > 0) {
             long listedBuy = buyPrice(listed);
             if (listedBuy > 0) {
-                unit = Math.min(unit, Math.max(1L, listedBuy * 3L / 5L));
+                long unitCap = Math.max(1L, listedBuy * 3L / (5L * Math.max(1, listed.amount())));
+                unit = Math.min(unit, unitCap);
             }
         }
         return Math.max(0L, unit);

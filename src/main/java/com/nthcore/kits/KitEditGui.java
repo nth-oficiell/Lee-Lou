@@ -52,8 +52,8 @@ public final class KitEditGui extends Gui {
         info.add("&7Objets : &f" + kit.items().size() + "&7/&f" + KitService.MAX_ITEMS);
         info.add("");
         info.add("&eClic sur un objet pour le retirer");
-        info.add("&ePrends le kit sur toi, modifie-le,");
-        info.add("&epuis clique sur &fAppliquer mon inventaire&e.");
+        info.add("&ePrends le kit, modifie-le sur toi,");
+        info.add("&epuis rouvre /kit edit et applique ton inventaire.");
         set(4, Items.of(kit.icon(), kit.name(), info));
 
         int index = 0;
@@ -284,8 +284,10 @@ public final class KitEditGui extends Gui {
                     for (ItemStack item : kit.items()) {
                         Items.give(player, item.clone());
                     }
-                    plugin.msg().send(player, "kits.edit.given", "count", kit.items().size());
+                    plugin.msg().send(player, "kits.edit.given", "count", kit.items().size(), "kit", kit.id());
                     Fx.success(player);
+                    // Ferme le menu pour que l'admin puisse editer son inventaire.
+                    player.closeInventory();
                 });
         backButton(45, () -> new KitGui(plugin, service, player));
         closeButton(49);

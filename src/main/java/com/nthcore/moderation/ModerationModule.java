@@ -17,12 +17,10 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
-import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -167,37 +165,38 @@ public final class ModerationModule implements Module, Listener {
             return;
         }
         if (ip != null) {
-            String altReason = altLimitReason(uuid, ip);
+            String altReason = checkAltLimit(uuid, ip);
             if (altReason != null) {
                 event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, altReason);
-                return;
             }
-            // Enregistre l'IP des la connexion autorisee : deux comptes qui
-            // arrivent en meme temps ne peuvent pas depasser la limite.
-            plugin.sanctionsDao().saveIp(uuid, ip);
         }
     }
 
-    /** Raison de refus si la limite de comptes par IP est atteinte, sinon null. */
-    private String altLimitReason(UUID uuid, String ip) {
+    /**
+     * Verifie la limite de comptes par IP puis enregistre l'IP dans le meme
+     * verrou : deux connexions simultanees ne peuvent pas depasser la limite.
+     * Retourne la raison de refus, ou null si la connexion est autorisee.
+     */
+    private String checkAltLimit(UUID uuid, String ip) {
         Conf conf = plugin.cfg().main();
-        if (!conf.bool("alt-limit.enabled", true)) {
-            return null;
-        }
-        int max = Math.max(1, conf.integer("alt-limit.max-accounts", 3));
         synchronized (altLock) {
-            if (plugin.sanctionsDao().hasIp(uuid, ip)) {
-                return null;
+            if (conf.bool("alt-limit.enabled", true)
+                    && !plugin.sanctionsDao().hasIp(uuid, ip)
+                    && !isAltExempt(uuid)) {
+                int max = Math.max(1, conf.integer("alt-limit.max-accounts", 3));
+                int accounts = 0;
+                for (UUID other : plugin.sanctionsDao().uuidsOnIp(ip, uuid)) {
+                    if (!isAltExempt(other)) {
+                        accounts++;
+                    }
+                }
+                if (accounts >= max) {
+                    plugin.getLogger().info("Limite de comptes par IP atteinte : " + uuid
+                            + " refuse depuis " + ip + " (" + accounts + "/" + max + ").");
+                    return plugin.msg().text("moderation.alt-limit.kick", "max", max);
+                }
             }
-            if (isAltExempt(uuid)) {
-                return null;
-            }
-            int accounts = plugin.sanctionsDao().countAccountsOnIp(ip, uuid);
-            if (accounts >= max) {
-                plugin.getLogger().info("Limite de comptes par IP atteinte : " + uuid
-                        + " refuse depuis " + ip + " (" + accounts + "/" + max + ").");
-                return plugin.msg().text("moderation.alt-limit.kick", "max", max);
-            }
+            plugin.sanctionsDao().saveIp(uuid, ip);
         }
         return null;
     }
@@ -220,64 +219,26 @@ public final class ModerationModule implements Module, Listener {
         }
         RolesModule roles = plugin.modules() == null ? null
                 : plugin.modules().get("roles", RolesModule.class);
-        Set<String> effective = new HashSet<>();
-        if (roles != null) {
-            for (RolesModule.RoleDef def : roles.definitions().values()) {
-                if (def.defaultRole()) {
-                    effective.add(def.id());
-                }
-            }
-        }
-        List<String> assigned = plugin.db().query(
-                "SELECT role FROM player_roles WHERE uuid = ? AND (expires = 0 OR expires > ?)",
-                rs -> rs.getString(1), uuid.toString(), System.currentTimeMillis());
-        for (String role : assigned) {
-            if (role != null && !role.isBlank()) {
-                effective.add(role.toLowerCase(Locale.ROOT));
-            }
-        }
-        if (roles != null) {
-            boolean changed = true;
-            while (changed) {
-                changed = false;
-                for (String role : new ArrayList<>(effective)) {
-                    RolesModule.RoleDef def = roles.definition(role);
-                    if (def == null) {
-                        continue;
-                    }
-                    for (String parent : def.inherit()) {
-                        if (roles.definition(parent) != null && effective.add(parent)) {
-                            changed = true;
-                        }
-                    }
-                }
-            }
-            for (String role : effective) {
-                if (wanted.contains(role)) {
-                    return true;
-                }
-                RolesModule.RoleDef def = roles.definition(role);
-                if (def != null && def.permissions().contains("nthcore.alt.bypass")) {
+        if (roles == null) {
+            for (String role : plugin.db().query(
+                    "SELECT role FROM player_roles WHERE uuid = ? AND (expires = 0 OR expires > ?)",
+                    rs -> rs.getString(1), uuid.toString(), System.currentTimeMillis())) {
+                if (role != null && wanted.contains(role.toLowerCase(Locale.ROOT))) {
                     return true;
                 }
             }
             return false;
         }
-        for (String role : effective) {
+        for (String role : roles.effectiveRoles(uuid)) {
             if (wanted.contains(role)) {
+                return true;
+            }
+            RolesModule.RoleDef def = roles.definition(role);
+            if (def != null && def.permissions().contains("nthcore.alt.bypass")) {
                 return true;
             }
         }
         return false;
-    }
-
-    @EventHandler
-    public void onJoin(PlayerJoinEvent event) {
-        Player player = event.getPlayer();
-        if (player.getAddress() != null && player.getAddress().getAddress() != null) {
-            plugin.sanctionsDao().saveIp(player.getUniqueId(),
-                    player.getAddress().getAddress().getHostAddress());
-        }
     }
 
     @EventHandler
