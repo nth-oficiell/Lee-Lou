@@ -5,9 +5,11 @@ import com.nthcore.core.Module;
 import com.nthcore.core.ShopBridge;
 import com.nthcore.shop.command.ShopCommand;
 import com.nthcore.shop.gui.ShopMainGui;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
+import org.bukkit.scheduler.BukkitTask;
 
 /** Module boutique : catalogue, prix et interface d'achat. */
 public final class ShopModule implements Module, Listener, ShopBridge {
@@ -15,6 +17,7 @@ public final class ShopModule implements Module, Listener, ShopBridge {
     private final NTHCore plugin;
     private PriceService prices;
     private ShopService service;
+    private BukkitTask saveTask;
 
     public ShopModule(NTHCore plugin) {
         this.plugin = plugin;
@@ -30,10 +33,18 @@ public final class ShopModule implements Module, Listener, ShopBridge {
         this.prices = new PriceService(plugin);
         this.service = new ShopService(plugin, prices);
         plugin.command("shop", new ShopCommand(plugin, this));
+        scheduleSave();
     }
 
     @Override
     public void disable() {
+        if (saveTask != null) {
+            saveTask.cancel();
+            saveTask = null;
+        }
+        if (prices != null) {
+            prices.saveDynamics();
+        }
     }
 
     @Override
@@ -41,6 +52,22 @@ public final class ShopModule implements Module, Listener, ShopBridge {
         if (prices != null) {
             prices.reload();
         }
+        scheduleSave();
+    }
+
+    /** Sauvegarde periodique de l'economie dynamique (market.yml). */
+    private void scheduleSave() {
+        if (saveTask != null) {
+            saveTask.cancel();
+            saveTask = null;
+        }
+        long seconds = Math.max(10, plugin.cfg().shop().integer("settings.dynamic.save-interval-seconds", 60));
+        saveTask = Bukkit.getScheduler().runTaskTimerAsynchronously(plugin,
+                () -> {
+                    if (prices != null) {
+                        prices.saveDynamics();
+                    }
+                }, seconds * 20L, seconds * 20L);
     }
 
     @Override
@@ -59,6 +86,11 @@ public final class ShopModule implements Module, Listener, ShopBridge {
     /** Valeur exacte de vente pour une quantite (lots complets). */
     public long sellValue(Material material, int amount) {
         return prices.sellValue(material, amount);
+    }
+
+    /** Enregistre une vente a la boutique pour faire baisser le prix. */
+    public void recordSell(Material material, int amount) {
+        prices.recordSell(material, amount);
     }
 
     public void openMain(Player player) {

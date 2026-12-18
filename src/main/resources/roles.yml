@@ -92,6 +92,7 @@ roles:
       - nthcore.mod.freeze
       - nthcore.mod.pop
       - nthcore.mod.alt
+      - nthcore.alt.bypass
       - nthcore.mod.warn
       - nthcore.mod.observe
       - nthcore.mod.sandbox

@@ -108,6 +108,7 @@ Toutes les opérations sensibles (soldes, banque, achats, ventes, commandes, ven
 - Niveau/XP : courbe configurable (`levels.base-xp`, `levels.growth`).
 - Aucun moyen de créer de l'argent en boucle : la taxe est prélevée, les ventes utilisent des prix par lot inférieurs à l'achat.
 - Échelle actuelle : **économie /20** (base 500 000 $). Solde de départ 500 000 $ (versé une seule fois, `accounts.starter_given`), récompense quotidienne 50 000 $, calendrier 1 250 → 25 000 $, confirmation `/pay` 50 000 $, barème progressif 1/2/3/5 % à 0/50 000/500 000/5 000 000 $, intérêts banque plafonnés à 50 000 $.
+- **Économie dynamique** : les prix de la boutique varient avec l'offre et la demande (`shop.yml`, section `settings.dynamic`). Chaque achat fait monter le prix de l'objet, chaque vente à la boutique le fait baisser ; la variation revient vers le prix de base selon une demi-vie configurable (6 h par défaut). Multiplicateur borné (0,5× à 2× par défaut), état sauvegardé dans `market.yml`, tendance affichée dans `/shop` (« Marché : +12 % »). Les prix d'achat et de vente varient ensemble : aucun achat-revente rentable.
 
 ---
 
@@ -115,7 +116,7 @@ Toutes les opérations sensibles (soldes, banque, achats, ventes, commandes, ven
 
 ### `/shop` — 9 catégories
 
-Blocs, Minéraux, Agriculture, Nourriture, Butin de mobs, Nether, End, **PvP**, Divers. Le menu est volontairement simple : une carte par catégorie, puis les articles sur une seule grille. **Un clic achete un lot immédiatement** et le menu reste ouvert, ce qui permet d'enchainer les achats sans confirmation ni changement d'écran ; **Maj + clic** achete le plus gros lot abordable, **clic droit** ouvre le choix 1×/2×/4×/8×. Le solde et la place sont vérifiés avant chaque débit. La catégorie PvP applique les prix demandés à l'échelle de l'économie /20 (totem 25 000 $, cristaux 16× 25 000 $, obsidienne 16× 10 000 $, pommes dorées 16× 15 000 $, pomme enchantée 50 000 $, perles 16× 7 500 $, ancre 15 000 $, glowstone 16× 5 000 $, fioles d'XP 16× 7 500 $, TNT 16× 15 000 $, bouclier 25 000 $), tous modifiables dans `shop.yml`. Tous les prix d'achat et de vente du catalogue, le prix de repli (2,50 $) et le seuil de confirmation (100 000 $) suivent l'économie /20 ; un ancien `shop.yml` est rééquilibré automatiquement une seule fois (v1 : ×50, v2 : ÷20 ; `settings.prices-version: 3`).
+Blocs, Minéraux, Agriculture, Nourriture, Butin de mobs, Nether, End, **PvP**, Divers. Le menu est volontairement simple : une carte par catégorie, puis les articles sur une seule grille. **Un clic achete un lot immédiatement** et le menu reste ouvert, ce qui permet d'enchainer les achats sans confirmation ni changement d'écran ; **Maj + clic** achete le plus gros lot abordable, **clic droit** ouvre le choix 1×/2×/4×/8×. Le solde et la place sont vérifiés avant chaque débit. La catégorie PvP applique les prix demandés à l'échelle de l'économie /20 (totem 25 000 $, cristaux 16× 25 000 $, obsidienne 16× 10 000 $, pommes dorées 16× 15 000 $, pomme enchantée 50 000 $, perles 16× 7 500 $, ancre 15 000 $, glowstone 16× 5 000 $, fioles d'XP 16× 7 500 $, TNT 16× 15 000 $, bouclier 25 000 $), tous modifiables dans `shop.yml`. Tous les prix d'achat et de vente du catalogue, le prix de repli (2,50 $) et le seuil de confirmation (100 000 $) suivent l'économie /20 ; un ancien `shop.yml` est rééquilibré automatiquement une seule fois (v1 : ×50, v2 : ÷20 ; `settings.prices-version: 3`). Les prix affichés tiennent compte de l'économie dynamique (voir section 3) ; la tendance en cours est indiquée dans la lore (« Marché : +12 % »).
 
 ### `/sell`, `/sell all`, `/sell hand`
 
@@ -136,6 +137,8 @@ Hôtel des ventes : mise en vente de l'objet en main (`/ah vendre <prix> [jours]
 ## 5. Modération
 
 `/ban`, `/tempban`, `/unban`, `/banip`, `/unbanip`, `/mute`, `/tempmute`, `/unmute`, `/kick`, `/freeze`, `/history`, `/staffchat`.
+
+- **Limite de comptes par IP** : `alt-limit` dans `config.yml` (activé par défaut, `max-accounts: 3`). Un compte déjà lié à l'IP peut toujours se reconnecter ; un nouveau compte est refusé au-delà de 3 comptes sur la même IP. Sont exemptés les rôles listés dans `alt-limit.bypass-roles` (par défaut `moderateur`, `administrateur`, `owner`), les porteurs de `nthcore.alt.bypass` et les opérateurs. L'historique complet des IP est conservé dans la table `ip_history` (utilisée aussi par `/alt`).
 
 - Chaque sanction est enregistrée : cible, type, raison, **modérateur**, date, durée, IP, état actif.
 - Bans appliqués dès la pré-connexion (UUID **et** IP), mutes appliqués au chat, freeze bloque déplacements et dégâts.
@@ -190,7 +193,7 @@ Temps de jeu suivi et sauvegardé, stats PvP et minage, ratio K/D, classements p
 ## 8. Kits, staff et menu
 
 - `/kit [nom]` : 12 kits configurables (starter, mineur, fermier, archer, cuisinier, pvp → joueur ; vip, batisseur → vip ; vipplus, enchanteur, guerrier → vip_plus ; staff → moderateur), cooldown, rôle, permission, aperçu obligatoire avant récupération, refus si l'inventaire est plein (aucun objet perdu), limite quotidienne (`kits.daily-limit`, `role-limits`).
-- `/kit edit <kit>` (`nthcore.kit.admin`, aussi bouton « Editer le kit » dans l'aperçu) : éditeur en jeu — ajouter l'objet en main, retirer un objet (clic), modifier le nom, l'icône (objet en main), la description (lignes séparées par `|`), la position dans le menu (0 à 44), le cooldown, le rôle et la permission. 21 objets maximum par kit, sauvegarde immédiate dans `kits.yml`.
+- `/kit edit <kit>` (`nthcore.kit.admin`, aussi bouton « Editer le kit » dans l'aperçu) : éditeur en jeu — **« Prendre le kit »** donne les objets actuels du kit, tu les équipes/modifies sur toi, puis **« Appliquer mon inventaire »** remplace le contenu du kit par tes objets portés et ton inventaire (armure et main secondaire incluses, 21 objets maximum). Tu peux aussi ajouter l'objet en main, retirer un objet (clic), modifier le nom, l'icône (objet en main), la description (lignes séparées par `|`), la position dans le menu (0 à 44), le cooldown, le rôle et la permission. Sauvegarde immédiate dans `kits.yml`.
 - `/invsee <joueur>`, `/ecsee <joueur>` : consultation en lecture seule rafraîchie en direct. Avec `nthcore.invsee.edit` / `nthcore.ecsee.edit`, un mode édition permet de modifier l'inventaire réel du joueur immédiatement (même thread serveur, donc sans duplication) ; la cible doit être en ligne et l'action est journalisée dans `plugins/NTHCore/staff-actions.log`. Si la cible est hors ligne, les objets en cours de déplacement sont rendus au staff.
 - `/menu` : menu central configurable (`config.yml`, section `menu`) avec cadre animé, accès à la boutique, homes, hôtel des ventes, commandes, profil, quêtes, récompenses, calendrier, paramètres, kits, classements et titres.
 
@@ -247,13 +250,14 @@ Exemples : `nthcore.admin`, `nthcore.reload`, `nthcore.shop.use`, `nthcore.sell.
 
 | Fichier | Contenu |
 |---|---|
-| `config.yml` | Base de données, performance, `orders`, `ah`, `duel`, `schematics`, `tab`, `scoreboard`, `auth`, `aliases` (dont `blocked`), `moderation`, `profile`, `menu` |
+| `config.yml` | Base de données, performance, `orders`, `ah`, `duel`, `schematics`, `tab`, `scoreboard`, `auth`, `alt-limit`, `aliases` (dont `blocked`), `moderation`, `profile`, `menu` |
 | `auxcore.yml` | AuxCore intégré : labels propriétaire, paste serveur, copie |
 | `crates.yml` | Caisses, clés, icônes, poids et récompenses |
 | `bedwars.yml` | Deux arènes BedWars, lobby, spectateurs, équipes, lits, générateurs et vote |
 | `messages.yml` | Tous les textes français (400+ clés), préfixe et placeholders |
 | `economy.yml` | Solde initial, taxes `/pay`, banque, courbe d'XP, bonus de série |
-| `shop.yml` | Catégories, objets, prix d'achat/vente (échelle /20, base 500 000 $), seuils et taxes |
+| `shop.yml` | Catégories, objets, prix d'achat/vente (échelle /20, base 500 000 $), seuils, taxes et économie dynamique (`settings.dynamic`) |
+| `market.yml` | État généré de l'économie dynamique (pressions par objet, sauvegarde automatique) |
 | `rewards.yml` | Récompense quotidienne et menu des récompenses |
 | `calendar.yml` | Calendrier de l'Avent (24 jours) et mode test |
 | `quests.yml` | Quêtes quotidiennes et hebdomadaires |
@@ -263,7 +267,7 @@ Exemples : `nthcore.admin`, `nthcore.reload`, `nthcore.shop.use`, `nthcore.sell.
 
 Tout est rechargeable avec `/nthcore reload` (les interfaces ouvertes sont fermées proprement).
 
-**Migrations automatiques** : `config.yml` (`config-version: 2` : `orders.min-price` 5 $, `ah.min-price` 50 $, `ah.max-price` 5 000 000 $), `economy.yml` (`economy-version: 2` : solde 500 000 $, seuils et plafonds /20, barème 1/2/3/5 %), `rewards.yml` (`rewards-version: 2` : 50 000 $), `calendar.yml` (`calendar-version: 2` : montants /20) et `shop.yml` (`prices-version: 3`). Les anciens fichiers sont réécrits une seule fois par `YamlConfiguration` (les commentaires d'origine peuvent être perdus).
+**Migrations automatiques** : `config.yml` (`config-version: 3` : `orders.min-price` 5 $, `ah.min-price` 50 $, `ah.max-price` 5 000 000 $, ajout de la section `alt-limit`), `economy.yml` (`economy-version: 2` : solde 500 000 $, seuils et plafonds /20, barème 1/2/3/5 %), `rewards.yml` (`rewards-version: 2` : 50 000 $), `calendar.yml` (`calendar-version: 2` : montants /20) et `shop.yml` (`prices-version: 3`). Les anciens fichiers sont réécrits une seule fois par `YamlConfiguration` (les commentaires d'origine peuvent être perdus). La table `ip_history` est créée et initialisée automatiquement à partir de `ips`.
 
 ---
 
@@ -289,6 +293,9 @@ Tout est rechargeable avec `/nthcore reload` (les interfaces ouvertes sont ferm�
 - Commandes testées en console : `/nthcore modules` (28 modules, sans anti-triche), `/nthcore reload`, `/ac` et `/sus` inconnues, `/end status`, `/bw info`, plus les commandes joueur qui répondent correctement « réservée aux joueurs ».
 - Génération BedWars testée sur une installation vierge : deux mondes plats créés, lobby/4 îles/lits/générateurs construits dans les deux arènes, arène `configuree` dans `/bw info`, configuration sauvegardée, puis mondes rechargés au redémarrage suivant sans régénération. `/bw info` affiche bien 2 arènes et `/bw vote` est proposé.
 - Table `bw_stats` vérifiée en SQLite, avec lecture réelle par `/bw top` et `/bw stats` après insertion d'une ligne de test ; `SnapshotStore` testé en jeu sur un `ItemStack` (écriture YAML, encodage Base64, relecture et suppression).
+- Limite de comptes par IP (bot protocolaire, 127.0.0.1) : 3 comptes autorisés, 4e compte refusé (« Limite de comptes atteinte : 3 comptes maximum par adresse IP. »), compte déjà lié autorisé, 4e compte autorisé après ajout du rôle `moderateur` ; `/alt NTHAdmin2` liste les comptes liés via `ip_history`.
+- Kit edit (bot protocolaire) : « Prendre le kit » donne les 8 objets du kit starter, retrait d'un objet, « Appliquer mon inventaire » enregistre 8 objets ; après prise du kit VIP, l'application enregistre 18 piles (pommes dorées fusionnées) dans `kits.yml` ; au-delà de 21 piles, refus « Trop d'objets (24) : maximum 21 objets par kit. » sans modification de `kits.yml`.
+- Économie dynamique (bot protocolaire) : 8 achats de pierre font passer le lot de 64 de 1 200 $ à 1 350 $ (Marché +13 %), la vente de 512 pierres ramène le prix à 1 200 $ ; 4 achats de diamants font passer le lot de 8 de 24 000 $ à 25 500 $ (Marché +6 %) ; l'état est sauvegardé dans `market.yml` (sauvegarde périodique et à l'arrêt), conservé après redémarrage et `/nthcore reload` (diamant 25 492,80 $, Marché +6 % après redémarrage).
 
 **Non testé en conditions réelles** : les parcours GUI complets (clics, dépôts, achats), le collage/sauvegarde `/schem` en jeu, les duels, le vanish, le staff mode, une partie BedWars avec un vrai client, les canaux AuxCore avec un vrai client Matrix (détection, stats, paste serveur, commandes propriétaire) ainsi que MySQL n'ont pas été exercés faute de client Minecraft et de serveur MySQL dans l'environnement de build. Un test en jeu reste recommandé avant ouverture au public, en particulier pour `/sell`, `/invsee`, `/duel`, `/schem paste`, `/crate` et `/bw`.
 
@@ -495,3 +502,11 @@ Limites assumées : les maps générées sont des modèles fonctionnels simples,
 - **Premium sans /login ni /register** : vérification asynchrone du pseudo auprès de l'API Mojang en `offline-mode` (cache 6 h / 5 min, délais 3 s / 4 s), en plus des cas `online-mode` et UUID Mojang ; connexion automatique et message « Tu es deja connecte. » si un joueur déjà connecté tape `/login` ou `/register`.
 - **Kits modifiables en jeu** : `/kit edit <kit>` complété (nom, icône, description, position 0-44, cooldown, rôle, permission, ajout de l'objet en main, retrait par clic), 21 objets maximum, bouton « Editer le kit » dans l'aperçu, sauvegarde immédiate dans `kits.yml`.
 - **Propreté** : sections de messages mortes `ac:` et `sus:` retirées de `messages.yml` ; README actualisé.
+
+---
+
+## 22. Mise à jour : limite de comptes par IP, kits sur soi et économie dynamique
+
+- **Limite de 3 comptes par IP** : `alt-limit` dans `config.yml` (`enabled`, `max-accounts: 3`, `bypass-roles`), exemption par rôle, permission `nthcore.alt.bypass` ou opérateur ; un compte déjà lié à l'IP peut toujours se reconnecter ; historique des IP dans `ip_history` (migration automatique depuis `ips`) ; `/alt` utilise cet historique.
+- **Kits modifiables depuis son inventaire** : boutons « Prendre le kit » (slot 48) et « Appliquer mon inventaire » (slot 47) dans `/kit edit <kit>` ; l'application reprend l'inventaire, l'armure et la main secondaire (21 objets maximum), avec messages dédiés (`kits.edit.*`).
+- **Économie dynamique** : `settings.dynamic` dans `shop.yml` (`enabled`, `min-multiplier`, `max-multiplier`, `liquidity`, `sensitivity`, `half-life-hours`, `save-interval-seconds`), état dans `market.yml`, tendance affichée dans `/shop`, `/shop admin` et le choix de quantité ; les achats font monter les prix, les ventes les font baisser, retour progressif au prix de base.

@@ -207,6 +207,8 @@ moderation:
     entry: "&8• &f{type} &8| &7{reason} &8| &7par &f{staff} &8| &7{duration}"
   alt:
     none: "&cAucun compte lie trouve pour &f{player}&c."
+  alt-limit:
+    kick: "&cLimite de comptes atteinte : &f{max} &ccomptes maximum par adresse IP.\n&7Connecte-toi depuis une autre connexion ou contacte le staff."
   annonce:
     cooldown: "&cAttends encore &f{time} &cavant d'envoyer une autre annonce."
   staffchat:
@@ -421,6 +423,11 @@ kits:
     description: "&aDescription du kit mise a jour (&f{lines} &aligne(s))."
     slot: "&aPosition du kit dans le menu definie sur &f{slot}&a."
     slot-usage: "&cPosition invalide : choisis un nombre entre &f0 &cet &f44&c."
+    applied: "&aKit mis a jour avec ton inventaire : &f{count} &aobjet(s)."
+    apply-empty: "&cTon inventaire et ton equipement sont vides."
+    apply-too-many: "&cTrop d'objets (&f{count}&c) : maximum &f{max} &cobjets par kit."
+    given: "&aKit donne (&f{count} &aobjet(s)). Equipe-le, modifie-le puis applique ton inventaire."
+    no-space: "&cFais de la place dans ton inventaire avant de prendre le kit."
 
 staff:
   invsee:

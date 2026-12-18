@@ -84,6 +84,11 @@ public final class ShopEditGui extends Gui {
             List<String> lore = new ArrayList<>();
             lore.add("&7Achat : &a" + Text.money(item.buy()) + " &8(&7lot de " + item.amount() + "&8)");
             lore.add("&7Vente : &6" + Text.money(item.sell()));
+            int trend = shop.prices().trendPercent(item.material());
+            if (trend != 0) {
+                lore.add("&7Marche : " + (trend > 0 ? "&c+" : "&a") + trend + "% &8(achat actuel : &a"
+                        + Text.money(shop.prices().buyPrice(item)) + "&8)");
+            }
             lore.add("");
             lore.add("&eClic gauche : &7modifier le prix d'achat");
             lore.add("&eClic droit : &7modifier le prix de vente");

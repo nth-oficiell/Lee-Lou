@@ -49,8 +49,13 @@ public final class QuantityGui extends Gui {
         List<String> header = new ArrayList<>();
         header.add("&7Lot de base : &f" + item.amount() + " objet(s)");
         header.add("&7Prix : &a" + Text.money(shop.service().total(item, 1)) + " &8/ lot");
-        if (item.sell() > 0) {
-            header.add("&7Revente : &6" + Text.money(item.sell()));
+        long sell = shop.prices().sellPrice(item);
+        if (sell > 0) {
+            header.add("&7Revente : &6" + Text.money(sell));
+        }
+        int trend = shop.prices().trendPercent(item.material());
+        if (trend != 0) {
+            header.add((trend > 0 ? "&cMarche : +" : "&aMarche : ") + trend + "%");
         }
         header.add("");
         header.add("&7Solde : &a" + Text.money(plugin.economy().balance(player.getUniqueId())));

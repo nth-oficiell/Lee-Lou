@@ -1,10 +1,12 @@
 package com.nthcore.moderation;
 
 import com.nthcore.NTHCore;
+import com.nthcore.core.Conf;
 import com.nthcore.core.Fx;
 import com.nthcore.core.Module;
 import com.nthcore.core.Text;
 import com.nthcore.model.Sanction;
+import com.nthcore.roles.RolesModule;
 import org.bukkit.Bukkit;
 import org.bukkit.Particle;
 import org.bukkit.entity.Player;
@@ -20,7 +22,10 @@ import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -33,6 +38,7 @@ public final class ModerationModule implements Module, Listener {
             "unmute", "kick", "freeze", "pop", "warn", "history", "staffchat", "annonce", "alt");
 
     private final NTHCore plugin;
+    private final Object altLock = new Object();
     private final Set<UUID> frozen = ConcurrentHashMap.newKeySet();
     private PopCheck popCheck;
     private ObservationCommand observation;
@@ -158,7 +164,111 @@ public final class ModerationModule implements Module, Listener {
         if (reason != null) {
             event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_BANNED,
                     Text.color("&cTu es banni de ce serveur.\n&7Raison : &f" + reason));
+            return;
         }
+        if (ip != null) {
+            String altReason = altLimitReason(uuid, ip);
+            if (altReason != null) {
+                event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, altReason);
+                return;
+            }
+            // Enregistre l'IP des la connexion autorisee : deux comptes qui
+            // arrivent en meme temps ne peuvent pas depasser la limite.
+            plugin.sanctionsDao().saveIp(uuid, ip);
+        }
+    }
+
+    /** Raison de refus si la limite de comptes par IP est atteinte, sinon null. */
+    private String altLimitReason(UUID uuid, String ip) {
+        Conf conf = plugin.cfg().main();
+        if (!conf.bool("alt-limit.enabled", true)) {
+            return null;
+        }
+        int max = Math.max(1, conf.integer("alt-limit.max-accounts", 3));
+        synchronized (altLock) {
+            if (plugin.sanctionsDao().hasIp(uuid, ip)) {
+                return null;
+            }
+            if (isAltExempt(uuid)) {
+                return null;
+            }
+            int accounts = plugin.sanctionsDao().countAccountsOnIp(ip, uuid);
+            if (accounts >= max) {
+                plugin.getLogger().info("Limite de comptes par IP atteinte : " + uuid
+                        + " refuse depuis " + ip + " (" + accounts + "/" + max + ").");
+                return plugin.msg().text("moderation.alt-limit.kick", "max", max);
+            }
+        }
+        return null;
+    }
+
+    /** Vrai si le joueur est exempte (role configure, permission ou operateur). */
+    private boolean isAltExempt(UUID uuid) {
+        try {
+            if (Bukkit.getOfflinePlayer(uuid).isOp()) {
+                return true;
+            }
+        } catch (RuntimeException ignored) {
+            // Liste des operateurs indisponible : on continue avec les roles.
+        }
+        Set<String> wanted = new HashSet<>();
+        for (String role : plugin.cfg().main().strings("alt-limit.bypass-roles",
+                List.of("moderateur", "administrateur", "owner"))) {
+            if (role != null && !role.isBlank()) {
+                wanted.add(role.trim().toLowerCase(Locale.ROOT));
+            }
+        }
+        RolesModule roles = plugin.modules() == null ? null
+                : plugin.modules().get("roles", RolesModule.class);
+        Set<String> effective = new HashSet<>();
+        if (roles != null) {
+            for (RolesModule.RoleDef def : roles.definitions().values()) {
+                if (def.defaultRole()) {
+                    effective.add(def.id());
+                }
+            }
+        }
+        List<String> assigned = plugin.db().query(
+                "SELECT role FROM player_roles WHERE uuid = ? AND (expires = 0 OR expires > ?)",
+                rs -> rs.getString(1), uuid.toString(), System.currentTimeMillis());
+        for (String role : assigned) {
+            if (role != null && !role.isBlank()) {
+                effective.add(role.toLowerCase(Locale.ROOT));
+            }
+        }
+        if (roles != null) {
+            boolean changed = true;
+            while (changed) {
+                changed = false;
+                for (String role : new ArrayList<>(effective)) {
+                    RolesModule.RoleDef def = roles.definition(role);
+                    if (def == null) {
+                        continue;
+                    }
+                    for (String parent : def.inherit()) {
+                        if (roles.definition(parent) != null && effective.add(parent)) {
+                            changed = true;
+                        }
+                    }
+                }
+            }
+            for (String role : effective) {
+                if (wanted.contains(role)) {
+                    return true;
+                }
+                RolesModule.RoleDef def = roles.definition(role);
+                if (def != null && def.permissions().contains("nthcore.alt.bypass")) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        for (String role : effective) {
+            if (wanted.contains(role)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @EventHandler

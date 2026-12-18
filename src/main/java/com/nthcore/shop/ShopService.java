@@ -22,7 +22,7 @@ public final class ShopService {
     }
 
     public long basePrice(ShopItem item, int multiplier) {
-        return item.buy() * Math.max(1, multiplier);
+        return prices.buyPrice(item) * Math.max(1, multiplier);
     }
 
     public long tax(ShopItem item, int multiplier) {
@@ -109,6 +109,7 @@ public final class ShopService {
         }
 
         give(player, item.material(), totalItems);
+        prices.recordBuy(item, totalItems);
         plugin.economy().log(player.getUniqueId(), "ACHAT", -total,
                 totalItems + "x " + item.material().name() + (tax > 0 ? " (taxe " + Text.money(tax) + ")" : ""));
         if (announce) {

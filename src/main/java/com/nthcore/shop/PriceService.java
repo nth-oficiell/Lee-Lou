@@ -20,6 +20,7 @@ import java.util.Set;
 public final class PriceService implements com.nthcore.core.ShopBridge {
 
     private final NTHCore plugin;
+    private final MarketDynamics dynamics;
     /** Version courante des prix (3 = economie /20, base 500 000 $). */
     private static final int PRICES_VERSION = 3;
     /** Passage direct des prix d'origine (v1) a la version 3 : x1000 puis /20. */
@@ -75,6 +76,7 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
 
     public PriceService(NTHCore plugin) {
         this.plugin = plugin;
+        this.dynamics = new MarketDynamics(plugin);
         reload();
     }
 
@@ -86,6 +88,7 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
 
         Conf conf = plugin.cfg().shop();
         migrateLegacyPrices(conf);
+        dynamics.reloadSettings();
         buyTaxPercent = Math.max(0D, conf.dec("settings.buy-tax-percent", 0D));
         sellTaxPercent = Math.max(0D, conf.dec("settings.sell-tax-percent", 2D));
         confirmThreshold = conf.money("settings.confirm-threshold", "100000");
@@ -126,6 +129,7 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
         plugin.getLogger().info("Revente : " + (sellAnyItem
                 ? "tous les objets acceptes (minimum " + Text.money(fallbackBase) + " par objet)"
                 : "seulement les objets du catalogue"));
+        plugin.getLogger().info("Economie dynamique : " + (dynamics.enabled() ? "active" : "desactivee") + ".");
     }
 
     /**
@@ -330,7 +334,7 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
 
     public long buyBundle(Material material) {
         ShopItem item = item(material);
-        return item == null ? 0L : item.buy();
+        return item == null ? 0L : buyPrice(item);
     }
 
     public int bundleAmount(Material material) {
@@ -354,7 +358,10 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
     @Override
     public long buyUnit(Material material) {
         ShopItem item = item(material);
-        return item == null ? 0L : item.buyUnit();
+        if (item == null) {
+            return 0L;
+        }
+        return Math.round((double) buyPrice(item) / Math.max(1, item.amount()));
     }
 
     @Override
@@ -363,7 +370,7 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
         if (item == null) {
             return 0L;
         }
-        return Math.max(0L, item.sell() / Math.max(1, item.amount()));
+        return Math.max(0L, sellPrice(item) / Math.max(1, item.amount()));
     }
 
     /**
@@ -379,14 +386,15 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
         if (item == null) {
             return fallbackPrice(material) * amount;
         }
-        if (item.sell() <= 0) {
+        long bundleSell = sellPrice(item);
+        if (bundleSell <= 0) {
             return 0L;
         }
         int bundle = Math.max(1, item.amount());
-        long value = (long) (amount / bundle) * item.sell();
+        long value = (long) (amount / bundle) * bundleSell;
         int rest = amount % bundle;
         if (rest > 0) {
-            value += (long) item.sell() * rest / bundle;
+            value += bundleSell * rest / bundle;
         }
         return value;
     }
@@ -397,7 +405,12 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
                 || FALLBACK_BLOCKED.contains(material)) {
             return 0L;
         }
-        return fallbackCache.computeIfAbsent(material, this::computeFallback);
+        ShopItem listed = byMaterial.get(material);
+        if (listed == null) {
+            return fallbackCache.computeIfAbsent(material, this::computeFallback);
+        }
+        // Article du catalogue : le plafond suit le prix d'achat dynamique.
+        return computeFallback(material);
     }
 
     private long computeFallback(Material material) {
@@ -409,12 +422,83 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
                 break;
             }
         }
-        // Jamais plus de 60 % du prix d'achat boutique : aucun achat-revente rentable.
+        // Jamais plus de 60 % du prix d'achat boutique actuel : aucun achat-revente rentable.
         ShopItem listed = byMaterial.get(material);
-        if (listed != null && listed.buyUnit() > 0) {
-            unit = Math.min(unit, Math.max(1L, listed.buyUnit() * 3L / 5L));
+        if (listed != null && listed.buy() > 0) {
+            long listedBuy = buyPrice(listed);
+            if (listedBuy > 0) {
+                unit = Math.min(unit, Math.max(1L, listedBuy * 3L / 5L));
+            }
         }
         return Math.max(0L, unit);
+    }
+
+    // ------------------------------------------------------------- dynamique
+
+    /** Multiplicateur dynamique actuel pour ce materiau (1.0 = prix de base). */
+    public double multiplier(Material material) {
+        return dynamics.multiplier(material);
+    }
+
+    /** Variation en pourcentage du prix par rapport au prix de base. */
+    public int trendPercent(Material material) {
+        return dynamics.trendPercent(material);
+    }
+
+    /** Prix d'achat effectif d'un lot (dynamique inclus). */
+    public long buyPrice(ShopItem item) {
+        if (item == null || item.buy() <= 0) {
+            return 0L;
+        }
+        return applyMultiplier(item.buy(), dynamics.multiplier(item.material()));
+    }
+
+    /** Prix de vente effectif d'un lot (dynamique inclus), toujours sous l'achat. */
+    public long sellPrice(ShopItem item) {
+        if (item == null || item.sell() <= 0) {
+            return 0L;
+        }
+        double multiplier = dynamics.multiplier(item.material());
+        long sell = Math.max(1L, applyMultiplier(item.sell(), multiplier));
+        if (item.buy() > 0) {
+            long buy = applyMultiplier(item.buy(), multiplier);
+            if (sell >= buy) {
+                sell = Math.max(1L, buy - 1L);
+            }
+        }
+        return sell;
+    }
+
+    private static long applyMultiplier(long cents, double multiplier) {
+        if (cents <= 0L) {
+            return 0L;
+        }
+        return Math.max(0L, Math.round(cents * multiplier));
+    }
+
+    /** Enregistre un achat : le prix de l'objet monte. */
+    public void recordBuy(ShopItem item, int totalItems) {
+        if (item == null || totalItems <= 0 || item.amount() <= 0) {
+            return;
+        }
+        dynamics.record(item.material(), (double) totalItems / item.amount());
+    }
+
+    /** Enregistre une vente a la boutique : le prix de l'objet baisse. */
+    public void recordSell(Material material, int amount) {
+        if (material == null || amount <= 0) {
+            return;
+        }
+        ShopItem item = bestSell.get(material);
+        if (item == null || item.sell() <= 0 || item.amount() <= 0) {
+            return;
+        }
+        dynamics.record(material, -((double) amount / item.amount()));
+    }
+
+    /** Sauvegarde l'etat de l'economie dynamique dans market.yml. */
+    public void saveDynamics() {
+        dynamics.save();
     }
 
     private record Tier(String keyword, double dollars) {

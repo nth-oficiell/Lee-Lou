@@ -46,7 +46,8 @@ public final class ShopMainGui extends Gui {
         set(4, Items.of(Material.EMERALD, "&a&lBoutique", List.of(
                 "&7Solde : &a" + Text.money(plugin.economy().balance(player.getUniqueId())),
                 "&7Clic : acheter un lot",
-                "&7Maj-clic : lot maximum")));
+                "&7Maj-clic : lot maximum",
+                "&8Les prix varient selon les achats et ventes.")));
 
         List<ShopCategory> categories = shop.prices().categoryList();
         for (int i = 0; i < categories.size() && i < CATEGORY_SLOTS.length; i++) {

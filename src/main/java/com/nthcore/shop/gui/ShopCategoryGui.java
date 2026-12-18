@@ -46,8 +46,13 @@ public final class ShopCategoryGui extends PaginatedGui<ShopItem> {
             lore.add("");
         }
         lore.add("&7Lot : &f" + item.amount() + " &8• &7Prix : &a" + Text.money(shop.service().total(item, 1)));
-        if (item.sell() > 0) {
-            lore.add("&7Revente : &6" + Text.money(item.sell()));
+        long sell = shop.prices().sellPrice(item);
+        if (sell > 0) {
+            lore.add("&7Revente : &6" + Text.money(sell));
+        }
+        int trend = shop.prices().trendPercent(item.material());
+        if (trend != 0) {
+            lore.add((trend > 0 ? "&cMarche : +" : "&aMarche : ") + trend + "%");
         }
         lore.add("");
         lore.add("&eClic : acheter");

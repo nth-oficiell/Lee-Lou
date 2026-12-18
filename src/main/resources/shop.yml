@@ -24,6 +24,21 @@ settings:
   fallback-sell-price: 2.5
   # Autorise /sell a proposer les commandes /orders plus avantageuses.
   orders-priority: true
+  # Economie dynamique : les prix montent quand les objets sont achetes
+  # et baissent quand ils sont vendus, puis reviennent vers le prix de base.
+  # L'etat est sauvegarde dans market.yml (genere automatiquement).
+  dynamic:
+    enabled: true
+    # Multiplicateur minimal et maximal applique aux prix du catalogue.
+    min-multiplier: 0.5
+    max-multiplier: 2.0
+    # Nombre de lots (achats/ventes) pour une variation de 100 % x sensitivity.
+    liquidity: 64
+    sensitivity: 1.0
+    # Duree (heures) pour que la moitie de la variation disparaisse.
+    half-life-hours: 6.0
+    # Intervalle de sauvegarde de market.yml (secondes).
+    save-interval-seconds: 60
 
 categories:
   blocs:

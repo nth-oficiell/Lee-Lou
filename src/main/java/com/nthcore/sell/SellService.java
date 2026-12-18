@@ -10,7 +10,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -141,6 +143,7 @@ public final class SellService {
         long taxTotal = 0L;
         int sold = 0;
         List<ItemStack> returned = new ArrayList<>();
+        Map<Material, Integer> shopSold = new LinkedHashMap<>();
 
         OrderBridge orders = orders();
         boolean priority = ordersPriority();
@@ -189,6 +192,7 @@ public final class SellService {
                     earned += net;
                     taxTotal += tax;
                     sold += remaining;
+                    shopSold.merge(material, remaining, Integer::sum);
                 } else {
                     ItemStack back = stack.clone();
                     back.setAmount(remaining);
@@ -196,6 +200,15 @@ public final class SellService {
                 }
             }
             sold += filled;
+        }
+
+        // La pression est appliquee une seule fois, apres la transaction :
+        // tous les objets vendus ensemble profitent du meme prix.
+        com.nthcore.shop.ShopModule shopModule = shopModule();
+        if (shopModule != null) {
+            for (Map.Entry<Material, Integer> entry : shopSold.entrySet()) {
+                shopModule.recordSell(entry.getKey(), entry.getValue());
+            }
         }
 
         if (earned > 0) {

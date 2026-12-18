@@ -86,7 +86,9 @@ public final class KitPreviewGui extends Gui {
         if (player.hasPermission("nthcore.kit.admin")) {
             set(42, Items.button(Material.WRITABLE_BOOK, "&b&lEditer le kit",
                             List.of("&7Modifier le nom, l'icone, les objets,",
-                                    "&7le cooldown, le role et la permission.", "", "&eClic pour editer")),
+                                    "&7le cooldown, le role et la permission.",
+                                    "&7Prends le kit sur toi puis applique",
+                                    "&7ton inventaire pour changer son contenu.", "", "&eClic pour editer")),
                     event -> {
                         Fx.click(player);
                         new KitEditGui(plugin, service, player, kit).open();

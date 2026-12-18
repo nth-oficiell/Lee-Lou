@@ -4,8 +4,8 @@
 #  Toutes les valeurs sont rechargeables avec /nthcore reload
 # ============================================================
 
-# Version de la configuration : 2 = economie /20.
-config-version: 2
+# Version de la configuration : 3 = economie /20 + limite de comptes par IP.
+config-version: 3
 
 database:
   # SQLITE (par defaut) ou MYSQL
@@ -150,6 +150,18 @@ auth:
   # Les comptes premium ne passent pas par /register ni /login :
   # serveur online-mode, UUID Mojang, ou pseudo verifie aupres de Mojang.
   premium-auto-login: true
+
+# Limite de comptes par adresse IP (anti-alts).
+# Les operateurs et les porteurs de nthcore.alt.bypass sont toujours exemptes.
+alt-limit:
+  enabled: true
+  # Nombre maximum de comptes differents par adresse IP.
+  max-accounts: 3
+  # Roles NTHCore (roles.yml) exemptes de la limite.
+  bypass-roles:
+    - moderateur
+    - administrateur
+    - owner
 
 menu:
   title: "&8» &b&lMatrix SMP"

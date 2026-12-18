@@ -103,12 +103,60 @@ public final class SanctionsDao {
     }
 
     public void saveIp(UUID uuid, String ip) {
-        int updated = db.update("UPDATE ips SET ip = ?, updated = ? WHERE uuid = ?", ip, System.currentTimeMillis(),
-                uuid.toString());
-        if (updated == 0) {
-            db.update("INSERT INTO ips (uuid, ip, updated) VALUES (?, ?, ?)", uuid.toString(), ip,
-                    System.currentTimeMillis());
+        long now = System.currentTimeMillis();
+        db.inTransaction(connection -> {
+            try (java.sql.PreparedStatement ps = connection.prepareStatement(
+                    "UPDATE ips SET ip = ?, updated = ? WHERE uuid = ?")) {
+                ps.setString(1, ip);
+                ps.setLong(2, now);
+                ps.setString(3, uuid.toString());
+                if (ps.executeUpdate() == 0) {
+                    try (java.sql.PreparedStatement insert = connection.prepareStatement(
+                            "INSERT INTO ips (uuid, ip, updated) VALUES (?, ?, ?)")) {
+                        insert.setString(1, uuid.toString());
+                        insert.setString(2, ip);
+                        insert.setLong(3, now);
+                        insert.executeUpdate();
+                    }
+                }
+            }
+            try (java.sql.PreparedStatement ps = connection.prepareStatement(
+                    "UPDATE ip_history SET updated = ? WHERE uuid = ? AND ip = ?")) {
+                ps.setLong(1, now);
+                ps.setString(2, uuid.toString());
+                ps.setString(3, ip);
+                if (ps.executeUpdate() == 0) {
+                    try (java.sql.PreparedStatement insert = connection.prepareStatement(
+                            "INSERT INTO ip_history (uuid, ip, updated) VALUES (?, ?, ?)")) {
+                        insert.setString(1, uuid.toString());
+                        insert.setString(2, ip);
+                        insert.setLong(3, now);
+                        insert.executeUpdate();
+                    }
+                }
+            }
+            return null;
+        });
+    }
+
+    /** Nombre de comptes distincts deja lies a cette IP (hors UUID exclu). */
+    public int countAccountsOnIp(String ip, UUID exclude) {
+        if (ip == null) {
+            return 0;
         }
+        if (exclude == null) {
+            return (int) db.count("SELECT COUNT(DISTINCT uuid) FROM ip_history WHERE ip = ?", ip);
+        }
+        return (int) db.count("SELECT COUNT(DISTINCT uuid) FROM ip_history WHERE ip = ? AND uuid <> ?",
+                ip, exclude.toString());
+    }
+
+    /** Vrai si ce compte a deja ete vu avec cette IP. */
+    public boolean hasIp(UUID uuid, String ip) {
+        if (uuid == null || ip == null) {
+            return false;
+        }
+        return db.count("SELECT COUNT(*) FROM ip_history WHERE uuid = ? AND ip = ?", uuid.toString(), ip) > 0;
     }
 
     public String ipOf(UUID uuid) {
@@ -126,6 +174,11 @@ public final class SanctionsDao {
     }
 
     public List<String> knownIps(UUID uuid) {
+        List<String> history = db.query("SELECT ip FROM ip_history WHERE uuid = ? ORDER BY updated DESC",
+                rs -> rs.getString(1), uuid.toString());
+        if (!history.isEmpty()) {
+            return history;
+        }
         return db.query("SELECT ip FROM ips WHERE uuid = ?", rs -> rs.getString(1), uuid.toString());
     }
 
@@ -134,10 +187,11 @@ public final class SanctionsDao {
 
     /** Comptes ayant partage au moins une IP avec ce joueur. */
     public List<LinkedAccount> linkedAccounts(UUID uuid) {
-        return db.query("SELECT i2.uuid, a.name, i2.updated FROM ips i1 "
-                        + "JOIN ips i2 ON i1.ip = i2.ip "
+        return db.query("SELECT i2.uuid, a.name, MAX(i2.updated) AS updated FROM ip_history i1 "
+                        + "JOIN ip_history i2 ON i1.ip = i2.ip "
                         + "LEFT JOIN accounts a ON a.uuid = i2.uuid "
-                        + "WHERE i1.uuid = ? AND i2.uuid <> ? ORDER BY i2.updated DESC",
+                        + "WHERE i1.uuid = ? AND i2.uuid <> ? "
+                        + "GROUP BY i2.uuid, a.name ORDER BY updated DESC",
                 rs -> {
                     UUID id;
                     try {

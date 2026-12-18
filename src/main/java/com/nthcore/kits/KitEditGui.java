@@ -52,6 +52,8 @@ public final class KitEditGui extends Gui {
         info.add("&7Objets : &f" + kit.items().size() + "&7/&f" + KitService.MAX_ITEMS);
         info.add("");
         info.add("&eClic sur un objet pour le retirer");
+        info.add("&ePrends le kit sur toi, modifie-le,");
+        info.add("&epuis clique sur &fAppliquer mon inventaire&e.");
         set(4, Items.of(kit.icon(), kit.name(), info));
 
         int index = 0;
@@ -240,6 +242,50 @@ public final class KitEditGui extends Gui {
                     service.update(kit);
                     plugin.msg().send(player, "kits.edit.added", "item", Items.displayName(hand));
                     refresh();
+                });
+        set(47, Items.button(Material.CHEST, "&a&lAppliquer mon inventaire",
+                        List.of("&7Definit le contenu du kit avec",
+                                "&7les objets que tu portes et ton inventaire.",
+                                "&7Maximum : &f" + KitService.MAX_ITEMS + " &7objets.",
+                                "",
+                                "&eClic pour appliquer")),
+                event -> {
+                    Fx.click(player);
+                    List<ItemStack> snapshot = service.snapshot(player);
+                    if (snapshot.isEmpty()) {
+                        plugin.msg().send(player, "kits.edit.apply-empty");
+                        Fx.error(player);
+                        return;
+                    }
+                    if (snapshot.size() > KitService.MAX_ITEMS) {
+                        plugin.msg().send(player, "kits.edit.apply-too-many",
+                                "count", snapshot.size(), "max", KitService.MAX_ITEMS);
+                        Fx.error(player);
+                        return;
+                    }
+                    kit = service.withItems(kit, snapshot);
+                    service.update(kit);
+                    plugin.msg().send(player, "kits.edit.applied", "count", snapshot.size());
+                    Fx.success(player);
+                    refresh();
+                });
+        set(48, Items.button(Material.ENDER_CHEST, "&e&lPrendre le kit",
+                        List.of("&7Te donne les objets actuels du kit",
+                                "&7pour que tu puisses les modifier.",
+                                "",
+                                "&eClic pour prendre")),
+                event -> {
+                    Fx.click(player);
+                    if (!service.hasRoom(player, kit)) {
+                        plugin.msg().send(player, "kits.edit.no-space");
+                        Fx.error(player);
+                        return;
+                    }
+                    for (ItemStack item : kit.items()) {
+                        Items.give(player, item.clone());
+                    }
+                    plugin.msg().send(player, "kits.edit.given", "count", kit.items().size());
+                    Fx.success(player);
                 });
         backButton(45, () -> new KitGui(plugin, service, player));
         closeButton(49);

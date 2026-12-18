@@ -59,6 +59,11 @@ public final class Schema {
                         + "uuid " + uid + " PRIMARY KEY,"
                         + "ip " + txt + " NOT NULL,"
                         + "updated BIGINT NOT NULL)",
+                "CREATE TABLE IF NOT EXISTS ip_history ("
+                        + "uuid " + uid + " NOT NULL,"
+                        + "ip " + txt + " NOT NULL,"
+                        + "updated BIGINT NOT NULL,"
+                        + "PRIMARY KEY (uuid, ip))",
                 "CREATE TABLE IF NOT EXISTS auth ("
                         + "uuid " + uid + " PRIMARY KEY,"
                         + "name " + txt + ","
@@ -206,6 +211,15 @@ public final class Schema {
             }
         }
 
+        // Migration douce : historique des IP (limite de comptes par IP).
+        try {
+            db.ddl(db.mysql()
+                    ? "INSERT IGNORE INTO ip_history (uuid, ip, updated) SELECT uuid, ip, updated FROM ips"
+                    : "INSERT OR IGNORE INTO ip_history (uuid, ip, updated) SELECT uuid, ip, updated FROM ips");
+        } catch (StorageException ignored) {
+            // Historique deja initialise.
+        }
+
         index("idx_orders_material", "CREATE INDEX {IF} idx_orders_material ON orders (material)");
         index("idx_orders_owner", "CREATE INDEX {IF} idx_orders_owner ON orders (owner)");
         index("idx_ah_sold", "CREATE INDEX {IF} idx_ah_sold ON ah (sold, expires)");
@@ -217,6 +231,7 @@ public final class Schema {
         index("idx_reports_status", "CREATE INDEX {IF} idx_reports_status ON reports (status, created)");
         index("idx_ignores_uuid", "CREATE INDEX {IF} idx_ignores_uuid ON ignores (uuid)");
         index("idx_bw_stats_wins", "CREATE INDEX {IF} idx_bw_stats_wins ON bw_stats (wins, kills)");
+        index("idx_ip_history_ip", "CREATE INDEX {IF} idx_ip_history_ip ON ip_history (ip)");
     }
 
     private boolean hasColumn(String table, String column) {

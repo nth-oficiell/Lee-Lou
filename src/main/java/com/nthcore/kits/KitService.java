@@ -277,6 +277,24 @@ public final class KitService {
         return Math.max(0L, until - System.currentTimeMillis());
     }
 
+    /**
+     * Copie les objets que le joueur a sur lui : inventaire, armure et main
+     * secondaire (les objets de menu sont ignores).
+     */
+    public List<ItemStack> snapshot(Player player) {
+        List<ItemStack> items = new ArrayList<>();
+        if (player == null) {
+            return items;
+        }
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (item == null || item.getType().isAir() || Items.isMenuItem(item)) {
+                continue;
+            }
+            items.add(item.clone());
+        }
+        return items;
+    }
+
     /** Vérifie que tous les objets tiennent avant de distribuer quoi que ce soit. */
     public boolean hasRoom(Player player, KitDef kit) {
         org.bukkit.inventory.Inventory copy = Bukkit.createInventory(null, 36);

@@ -347,6 +347,7 @@ permissions:
       nthcore.mod.freeze: true
       nthcore.mod.pop: true
       nthcore.mod.alt: true
+      nthcore.alt.bypass: true
       nthcore.mod.warn: true
       nthcore.mod.history: true
       nthcore.annonce: true
@@ -473,6 +474,9 @@ permissions:
     default: op
   nthcore.mod.alt:
     description: Verifier les comptes lies par IP avec /alt.
+    default: op
+  nthcore.alt.bypass:
+    description: Ignorer la limite de comptes par adresse IP.
     default: op
   nthcore.mod.warn:
     description: Avertir un joueur avec /warn.

@@ -13,7 +13,7 @@ import java.util.logging.Level;
 /** Charge et recharge tous les fichiers YAML du plugin. */
 public final class Configs {
 
-    private static final int CONFIG_VERSION = 2;
+    private static final int CONFIG_VERSION = 3;
 
     public static final List<String> FILES = List.of(
             "config", "messages", "economy", "shop", "rewards", "quests",
@@ -36,40 +36,63 @@ public final class Configs {
         migrateMain();
     }
 
-    /** Reequilibre une seule fois config.yml : minima orders/AH et plafond AH /20. */
+    /** Reequilibre config.yml (une seule fois) et ajoute les sections manquantes. */
     private void migrateMain() {
         Conf conf = confs.get("config");
-        if (conf == null || conf.integer("config-version", 1) >= CONFIG_VERSION) {
+        if (conf == null) {
             return;
         }
+        int version = conf.integer("config-version", 1);
         boolean changed = false;
-        if (conf.has("orders.min-price")) {
-            double value = conf.dec("orders.min-price", 0D);
-            if (value > 0D) {
-                double target = value <= 1D ? value * 50D : value / 20D;
-                conf.raw().set("orders.min-price", round2(target));
-                changed = true;
+        boolean scaled = false;
+        if (version < 2) {
+            if (conf.has("orders.min-price")) {
+                double value = conf.dec("orders.min-price", 0D);
+                if (value > 0D) {
+                    double target = value <= 1D ? value * 50D : value / 20D;
+                    conf.raw().set("orders.min-price", round2(target));
+                    changed = true;
+                    scaled = true;
+                }
+            }
+            if (conf.has("ah.min-price")) {
+                double value = conf.dec("ah.min-price", 0D);
+                if (value > 0D) {
+                    double target = value <= 10D ? value * 50D : value / 20D;
+                    conf.raw().set("ah.min-price", round2(target));
+                    changed = true;
+                    scaled = true;
+                }
+            }
+            if (conf.has("ah.max-price")) {
+                double value = conf.dec("ah.max-price", 0D);
+                if (value > 10_000_000D) {
+                    conf.raw().set("ah.max-price", round2(value / 20D));
+                    changed = true;
+                    scaled = true;
+                }
             }
         }
-        if (conf.has("ah.min-price")) {
-            double value = conf.dec("ah.min-price", 0D);
-            if (value > 0D) {
-                double target = value <= 10D ? value * 50D : value / 20D;
-                conf.raw().set("ah.min-price", round2(target));
-                changed = true;
-            }
+        boolean altAdded = false;
+        if (!conf.has("alt-limit")) {
+            conf.raw().set("alt-limit.enabled", true);
+            conf.raw().set("alt-limit.max-accounts", 3);
+            conf.raw().set("alt-limit.bypass-roles", List.of("moderateur", "administrateur", "owner"));
+            changed = true;
+            altAdded = true;
         }
-        if (conf.has("ah.max-price")) {
-            double value = conf.dec("ah.max-price", 0D);
-            if (value > 10_000_000D) {
-                conf.raw().set("ah.max-price", round2(value / 20D));
-                changed = true;
-            }
+        if (version < CONFIG_VERSION) {
+            conf.raw().set("config-version", CONFIG_VERSION);
+            changed = true;
         }
-        conf.raw().set("config-version", CONFIG_VERSION);
-        conf.save();
         if (changed) {
+            conf.save();
+        }
+        if (scaled) {
             plugin.getLogger().info("Configuration : limites orders/AH reechelonnees (economie /20).");
+        }
+        if (altAdded) {
+            plugin.getLogger().info("Configuration : section alt-limit ajoutee (3 comptes max par IP).");
         }
     }
 
