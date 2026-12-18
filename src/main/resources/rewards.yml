@@ -2,9 +2,12 @@
 #  NTHCore - recompense quotidienne
 # ============================================================
 
+# Version des recompenses : 2 = economie /20.
+rewards-version: 2
+
 daily:
   # Montant de base donne chaque jour.
-  base-amount: 1000000
+  base-amount: 50000
   # XP donnee chaque jour.
   xp: 100
   # Bonus en pourcentage par jour de serie.

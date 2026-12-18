@@ -1,6 +1,7 @@
 package com.nthcore.economy;
 
 import com.nthcore.NTHCore;
+import com.nthcore.core.Conf;
 import com.nthcore.core.Module;
 import com.nthcore.core.Text;
 import com.nthcore.economy.command.ArgentCommand;
@@ -18,8 +19,12 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.util.List;
+
 /** Module economie : soldes, banque, paie, classement. */
 public final class EconomyModule implements Module, Listener {
+
+    private static final int ECONOMY_VERSION = 2;
 
     private final NTHCore plugin;
     private BukkitTask saveTask;
@@ -36,6 +41,7 @@ public final class EconomyModule implements Module, Listener {
 
     @Override
     public void enable() {
+        migrateConfig();
         Bukkit.getPluginManager().registerEvents(this, plugin);
         plugin.command("balance", new BalanceCommand(plugin));
         plugin.command("pay", new PayCommand(plugin));
@@ -65,6 +71,37 @@ public final class EconomyModule implements Module, Listener {
         plugin.accounts().flushAll();
     }
 
+    /** Reequilibre une seule fois economy.yml : echelle /20 (10M -> 500k). */
+    private void migrateConfig() {
+        Conf conf = plugin.cfg().economy();
+        if (conf.integer("economy-version", 1) >= ECONOMY_VERSION) {
+            return;
+        }
+        double starting = conf.dec("starting-balance", 1000D);
+        conf.raw().set("starting-balance", starting >= 500_000D ? round2(starting / 20D) : 500_000D);
+        double confirm = conf.dec("pay.confirm-threshold", 10000D);
+        conf.raw().set("pay.confirm-threshold", confirm >= 50_000D ? round2(confirm / 20D) : 50_000D);
+        double interestMax = conf.dec("bank.interest.max", 10000D);
+        conf.raw().set("bank.interest.max", interestMax >= 50_000D ? round2(interestMax / 20D) : 50_000D);
+        List<java.util.Map<String, Object>> brackets = List.of(
+                bracket(0L, 1), bracket(50_000L, 2), bracket(500_000L, 3), bracket(5_000_000L, 5));
+        conf.raw().set("pay.progressive.brackets", brackets);
+        conf.raw().set("economy-version", ECONOMY_VERSION);
+        conf.save();
+        plugin.getLogger().info("Economie : solde de depart, seuils et plafond reechelonnes (economie /20).");
+    }
+
+    private static java.util.Map<String, Object> bracket(long threshold, int percent) {
+        java.util.Map<String, Object> map = new java.util.LinkedHashMap<>();
+        map.put("threshold", threshold);
+        map.put("percent", percent);
+        return map;
+    }
+
+    private static double round2(double value) {
+        return Math.round(value * 100D) / 100D;
+    }
+
     /** Interets bancaires automatiques : un pourcentage de la banque, plafonne. */
     private void payInterest() {
         var conf = plugin.cfg().economy();
@@ -72,7 +109,7 @@ public final class EconomyModule implements Module, Listener {
             return;
         }
         double percent = Math.max(0D, conf.dec("bank.interest.percent", 2D));
-        long max = Math.max(0L, conf.money("bank.interest.max", "1000000"));
+        long max = Math.max(0L, conf.money("bank.interest.max", "50000"));
         long intervalMs = Math.max(1, conf.integer("bank.interest.interval-hours", 24)) * 3_600_000L;
         long now = System.currentTimeMillis();
         for (org.bukkit.entity.Player player : Bukkit.getOnlinePlayers()) {
@@ -124,8 +161,8 @@ public final class EconomyModule implements Module, Listener {
         if (!account.starterGranted) {
             account.fresh = false;
             account.starterGranted = true;
-            long starting = Math.max(Text.parseMoney("10000000"),
-                    Text.parseMoney(plugin.cfg().economy().str("starting-balance", "10000000")));
+            long starting = Math.max(0L,
+                    Text.parseMoney(plugin.cfg().economy().str("starting-balance", "500000")));
             // Ne jamais ecraser un argent deja credite avant la premiere connexion.
             long before = account.balance;
             account.balance = Math.max(account.balance, Math.max(0L, starting));

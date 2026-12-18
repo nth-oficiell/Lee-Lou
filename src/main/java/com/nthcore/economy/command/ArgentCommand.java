@@ -119,7 +119,7 @@ public final class ArgentCommand implements CommandExecutor, TabCompleter {
             return filter(plugin.getServer().getOnlinePlayers().stream().map(Player::getName).toList(), args[1]);
         }
         if (args.length == 3) {
-            return filter(List.of("1000000", "10000000", "100000000"), args[2]);
+            return filter(List.of("50000", "500000", "5000000"), args[2]);
         }
         return List.of();
     }

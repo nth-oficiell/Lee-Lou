@@ -83,6 +83,15 @@ public final class KitPreviewGui extends Gui {
                         Fx.error(player);
                     }
                 });
+        if (player.hasPermission("nthcore.kit.admin")) {
+            set(42, Items.button(Material.WRITABLE_BOOK, "&b&lEditer le kit",
+                            List.of("&7Modifier le nom, l'icone, les objets,",
+                                    "&7le cooldown, le role et la permission.", "", "&eClic pour editer")),
+                    event -> {
+                        Fx.click(player);
+                        new KitEditGui(plugin, service, player, kit).open();
+                    });
+        }
         backButton(45, () -> new KitGui(plugin, service, player));
         closeButton(49);
     }

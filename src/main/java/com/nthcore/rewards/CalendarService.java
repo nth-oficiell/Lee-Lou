@@ -1,6 +1,7 @@
 package com.nthcore.rewards;
 
 import com.nthcore.NTHCore;
+import com.nthcore.core.Conf;
 import com.nthcore.core.Items;
 import com.nthcore.core.Text;
 import com.nthcore.storage.StorageException;
@@ -32,7 +33,36 @@ public final class CalendarService {
 
     public CalendarService(NTHCore plugin) {
         this.plugin = plugin;
+        migrateConfig();
         reload();
+    }
+
+    /** Reequilibre une seule fois calendar.yml : montants /20. */
+    private void migrateConfig() {
+        Conf conf = plugin.cfg().calendar();
+        if (conf.integer("calendar-version", 1) >= 2) {
+            return;
+        }
+        boolean changed = false;
+        for (int day = 1; day <= 24; day++) {
+            String path = "days." + day + ".money";
+            if (!conf.has(path)) {
+                continue;
+            }
+            double value = conf.dec(path, 0D);
+            if (value <= 0D) {
+                continue;
+            }
+            // Ancien fichier d'origine (250..5000) : x5 = echelle /20 du calendrier x100.
+            double target = value < 10_000D ? value * 5D : value / 20D;
+            conf.raw().set(path, Math.round(target * 100D) / 100D);
+            changed = true;
+        }
+        conf.raw().set("calendar-version", 2);
+        conf.save();
+        if (changed) {
+            plugin.getLogger().info("Calendrier : montants reechelonnes (economie /20).");
+        }
     }
 
     public void reload() {

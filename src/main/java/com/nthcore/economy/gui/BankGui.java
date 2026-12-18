@@ -63,7 +63,7 @@ public final class BankGui extends Gui {
                         "&eClic pour saisir un montant")),
                 event -> askAmount(false));
 
-        long max = plugin.cfg().economy().money("bank.interest.max", "1000000");
+        long max = plugin.cfg().economy().money("bank.interest.max", "50000");
         long last;
         try {
             last = Long.parseLong(plugin.prefs().get(player.getUniqueId(), "bank.interest.last", "0"));

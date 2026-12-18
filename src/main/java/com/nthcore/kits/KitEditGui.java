@@ -11,8 +11,9 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
-/** Editeur de kit en jeu : ajout/retrait d'objets, cooldown, role et permission. */
+/** Editeur de kit en jeu : objets, nom, icone, description, position, cooldown, role et permission. */
 public final class KitEditGui extends Gui {
 
     private static final int[] SLOTS = {
@@ -43,33 +44,181 @@ public final class KitEditGui extends Gui {
     @Override
     public void render() {
         frame();
-        set(4, Items.of(kit.icon(), kit.name(), List.of(
-                "&7Cooldown : &f" + Text.duration(kit.cooldownMillis()),
-                "&7Role : &f" + (kit.role() == null ? "aucun" : kit.role()),
-                "&7Permission : &f" + kit.permission(),
-                "&7Objets : &f" + kit.items().size(),
-                "",
-                "&eClic sur un objet pour le retirer")));
+        List<String> info = new ArrayList<>();
+        info.add("&7Nom : &f" + Text.plain(kit.name()));
+        info.add("&7Cooldown : &f" + Text.duration(kit.cooldownMillis()));
+        info.add("&7Role : &f" + (kit.role() == null || kit.role().isBlank() ? "aucun" : kit.role()));
+        info.add("&7Permission : &f" + (kit.permission() == null || kit.permission().isBlank() ? "aucune" : kit.permission()));
+        info.add("&7Objets : &f" + kit.items().size() + "&7/&f" + KitService.MAX_ITEMS);
+        info.add("");
+        info.add("&eClic sur un objet pour le retirer");
+        set(4, Items.of(kit.icon(), kit.name(), info));
+
         int index = 0;
         for (ItemStack item : kit.items()) {
             if (index >= SLOTS.length) {
                 break;
             }
-            ItemStack display = item.clone();
+            final ItemStack display = item.clone();
             set(SLOTS[index], display, event -> {
                 Fx.click(player);
                 List<ItemStack> items = new ArrayList<>(kit.items());
                 int removeIndex = indexOf(items, display);
                 if (removeIndex >= 0) {
-                    items.remove(removeIndex);
+                    ItemStack removed = items.remove(removeIndex);
                     kit = service.withItems(kit, items);
                     service.update(kit);
-                    plugin.msg().send(player, "kits.edit.removed", "item", Items.displayName(display));
+                    plugin.msg().send(player, "kits.edit.removed", "item", Items.displayName(removed));
                 }
                 refresh();
             });
             index++;
         }
+
+        // Reglages du kit (rangee 4).
+        set(37, Items.button(Material.NAME_TAG, "&b&lNom",
+                        List.of("&7Actuel : &f" + Text.plain(kit.name()), "", "&eClic pour modifier")),
+                event -> {
+                    Fx.click(player);
+                    plugin.input().ask(player, "Nouveau nom du kit ? (codes couleur & acceptes)", input -> {
+                        String name = input.trim();
+                        if (name.isEmpty()) {
+                            new KitEditGui(plugin, service, player, kit).open();
+                            return;
+                        }
+                        kit = service.withName(kit, Text.color(name));
+                        service.update(kit);
+                        plugin.msg().send(player, "kits.edit.name", "name", Text.plain(kit.name()));
+                        new KitEditGui(plugin, service, player, kit).open();
+                    });
+                });
+        set(38, Items.of(kit.icon(), "&e&lIcone",
+                        List.of("&7Actuelle : &f" + Text.niceMaterial(kit.icon().name()), "",
+                                "&eTiens un objet en main", "&epuis clique pour le definir")),
+                event -> {
+                    Fx.click(player);
+                    ItemStack hand = player.getInventory().getItemInMainHand();
+                    if (hand == null || hand.getType().isAir() || !hand.getType().isItem()) {
+                        plugin.msg().send(player, "kits.edit.icon-empty");
+                        Fx.error(player);
+                        return;
+                    }
+                    kit = service.withIcon(kit, hand.getType());
+                    service.update(kit);
+                    plugin.msg().send(player, "kits.edit.icon", "icon", Text.niceMaterial(hand.getType().name()));
+                    new KitEditGui(plugin, service, player, kit).open();
+                });
+        set(39, Items.button(Material.BOOK, "&6&lDescription",
+                        List.of("&7Lignes : &f" + kit.description().size(), "",
+                                "&eClic pour modifier", "&8Separe les lignes par |", "&8Tape - pour tout effacer")),
+                event -> {
+                    Fx.click(player);
+                    plugin.input().ask(player, "Description du kit (lignes separees par |, ou - pour effacer) ?", input -> {
+                        List<String> lines = new ArrayList<>();
+                        if (!input.trim().equals("-")) {
+                            for (String part : input.split("\\|")) {
+                                String line = part.trim();
+                                if (!line.isEmpty()) {
+                                    lines.add(line);
+                                }
+                            }
+                        }
+                        kit = service.withDescription(kit, List.copyOf(lines));
+                        service.update(kit);
+                        plugin.msg().send(player, "kits.edit.description", "lines", lines.size());
+                        new KitEditGui(plugin, service, player, kit).open();
+                    });
+                });
+        set(40, Items.button(Material.OAK_SIGN, "&d&lPosition",
+                        List.of("&7Slot : &f" + kit.slot(), "", "&eClic pour modifier", "&8Entre 0 et 44")),
+                event -> {
+                    Fx.click(player);
+                    plugin.input().ask(player, "Position du kit dans le menu (0 a 44) ?", input -> {
+                        try {
+                            int slot = Integer.parseInt(input.trim());
+                            if (slot < 0 || slot > 44) {
+                                throw new NumberFormatException("hors limites");
+                            }
+                            kit = service.withSlot(kit, slot);
+                            service.update(kit);
+                            plugin.msg().send(player, "kits.edit.slot", "slot", slot);
+                            new KitEditGui(plugin, service, player, kit).open();
+                        } catch (NumberFormatException e) {
+                            plugin.msg().send(player, "kits.edit.slot-usage");
+                            new KitEditGui(plugin, service, player, kit).open();
+                        }
+                    });
+                });
+        set(41, Items.button(Material.CLOCK, "&e&lCooldown",
+                        List.of("&7Actuel : &f" + Text.duration(kit.cooldownMillis()), "", "&eClic pour modifier")),
+                event -> {
+                    Fx.click(player);
+                    plugin.input().ask(player, "Nouveau cooldown ? (ex: 12h, 30m, 1j)", input -> {
+                        try {
+                            long millis = Text.parseDuration(input);
+                            kit = service.withCooldown(kit, millis);
+                            service.update(kit);
+                            plugin.msg().send(player, "kits.edit.cooldown", "time", Text.duration(kit.cooldownMillis()));
+                            new KitEditGui(plugin, service, player, kit).open();
+                        } catch (IllegalArgumentException e) {
+                            plugin.msg().send(player, "general.usage", "usage", "/kit edit (duree : 12h, 30m, 1j)");
+                            new KitEditGui(plugin, service, player, kit).open();
+                        }
+                    });
+                });
+        set(42, Items.button(Material.DIAMOND, "&d&lRole",
+                        List.of("&7Actuel : &f" + (kit.role() == null || kit.role().isBlank() ? "aucun" : kit.role()),
+                                "&7Tape &faucun&7 pour retirer le role.", "", "&eClic pour modifier")),
+                event -> {
+                    Fx.click(player);
+                    plugin.input().ask(player, "Role qui debloque ce kit ? (ex: vip, ou aucun)", input -> {
+                        String role = input.trim().toLowerCase(Locale.ROOT);
+                        if (role.equals("aucun") || role.equals("none") || role.equals("-")) {
+                            kit = service.withRole(kit, null);
+                            service.update(kit);
+                            plugin.msg().send(player, "kits.edit.role-removed");
+                            new KitEditGui(plugin, service, player, kit).open();
+                            return;
+                        }
+                        if (!service.roleExists(role)) {
+                            plugin.msg().send(player, "kits.edit.role-not-found", "role", role);
+                            Fx.error(player);
+                            new KitEditGui(plugin, service, player, kit).open();
+                            return;
+                        }
+                        kit = service.withRole(kit, role);
+                        service.update(kit);
+                        plugin.msg().send(player, "kits.edit.role", "role", role);
+                        new KitEditGui(plugin, service, player, kit).open();
+                    });
+                });
+        set(43, Items.button(Material.PAPER, "&b&lPermission",
+                        List.of("&7Actuelle : &f" + (kit.permission() == null || kit.permission().isBlank() ? "aucune" : kit.permission()),
+                                "&7Tape &faucun&7 pour retirer la permission.", "", "&eClic pour modifier")),
+                event -> {
+                    Fx.click(player);
+                    plugin.input().ask(player, "Permission requise pour ce kit ? (ou aucun)", input -> {
+                        String permission = input.trim();
+                        if (permission.equalsIgnoreCase("aucun") || permission.equalsIgnoreCase("none") || permission.equals("-")) {
+                            kit = service.withPermission(kit, "");
+                            service.update(kit);
+                            plugin.msg().send(player, "kits.edit.permission-removed");
+                            new KitEditGui(plugin, service, player, kit).open();
+                            return;
+                        }
+                        if (!permission.matches("[A-Za-z0-9_.-]+")) {
+                            plugin.msg().send(player, "kits.edit.permission-usage");
+                            Fx.error(player);
+                            new KitEditGui(plugin, service, player, kit).open();
+                            return;
+                        }
+                        kit = service.withPermission(kit, permission);
+                        service.update(kit);
+                        plugin.msg().send(player, "kits.edit.permission", "permission", permission);
+                        new KitEditGui(plugin, service, player, kit).open();
+                    });
+                });
+
         set(46, Items.button(Material.LIME_DYE, "&a&lAjouter l'objet en main",
                         List.of("&7Ajoute l'objet que tu tiens", "&7a la liste du kit.", "", "&eClic pour ajouter")),
                 event -> {
@@ -80,56 +229,17 @@ public final class KitEditGui extends Gui {
                         Fx.error(player);
                         return;
                     }
+                    if (kit.items().size() >= KitService.MAX_ITEMS) {
+                        plugin.msg().send(player, "kits.edit.full");
+                        Fx.error(player);
+                        return;
+                    }
                     List<ItemStack> items = new ArrayList<>(kit.items());
                     items.add(hand.clone());
                     kit = service.withItems(kit, items);
                     service.update(kit);
                     plugin.msg().send(player, "kits.edit.added", "item", Items.displayName(hand));
                     refresh();
-                });
-        set(47, Items.button(Material.CLOCK, "&e&lCooldown",
-                        List.of("&7Actuel : &f" + Text.duration(kit.cooldownMillis()), "", "&eClic pour modifier")),
-                event -> {
-                    Fx.click(player);
-                    plugin.input().ask(player, "Nouveau cooldown ? (ex: 12h, 30m, 1j)", input -> {
-                        try {
-                            long millis = Text.parseDuration(input);
-                            kit = service.withCooldown(kit, millis);
-                            service.update(kit);
-                            plugin.msg().send(player, "kits.edit.cooldown", "time", Text.duration(millis));
-                            new KitEditGui(plugin, service, player, kit).open();
-                        } catch (IllegalArgumentException e) {
-                            plugin.msg().send(player, "general.usage", "usage", "/kit edit (duree : 12h, 30m, 1j)");
-                        }
-                    });
-                });
-        set(48, Items.button(Material.NAME_TAG, "&d&lRole",
-                        List.of("&7Actuel : &f" + (kit.role() == null ? "aucun" : kit.role()),
-                                "&7Tape &fannuler&7 pour retirer le role.", "", "&eClic pour modifier")),
-                event -> {
-                    Fx.click(player);
-                    plugin.input().ask(player, "Role qui debloque ce kit ? (ex: vip, ou annuler)", input -> {
-                        String role = input.trim().toLowerCase(java.util.Locale.ROOT);
-                        if (role.equals("aucun") || role.equals("none")) {
-                            role = "";
-                        }
-                        kit = service.withRole(kit, role.isBlank() ? null : role);
-                        service.update(kit);
-                        plugin.msg().send(player, "kits.edit.role", "role", role.isBlank() ? "aucun" : role);
-                        new KitEditGui(plugin, service, player, kit).open();
-                    });
-                });
-        set(50, Items.button(Material.PAPER, "&b&lPermission",
-                        List.of("&7Actuelle : &f" + kit.permission(), "", "&eClic pour modifier")),
-                event -> {
-                    Fx.click(player);
-                    plugin.input().ask(player, "Permission requise pour ce kit ?", input -> {
-                        String permission = input.trim();
-                        kit = service.withPermission(kit, permission);
-                        service.update(kit);
-                        plugin.msg().send(player, "kits.edit.permission", "permission", permission);
-                        new KitEditGui(plugin, service, player, kit).open();
-                    });
                 });
         backButton(45, () -> new KitGui(plugin, service, player));
         closeButton(49);

@@ -28,15 +28,7 @@ public final class KitCommand implements CommandExecutor, TabCompleter {
             plugin.msg().send(sender, "general.players-only");
             return true;
         }
-        if (!player.hasPermission("nthcore.kit.use")) {
-            plugin.msg().send(player, "general.no-permission");
-            return true;
-        }
-        if (args.length == 0) {
-            new KitGui(plugin, service, player).open();
-            return true;
-        }
-        if (args[0].equalsIgnoreCase("edit")) {
+        if (args.length > 0 && args[0].equalsIgnoreCase("edit")) {
             if (!player.hasPermission("nthcore.kit.admin")) {
                 plugin.msg().send(player, "general.no-permission");
                 return true;
@@ -51,6 +43,14 @@ public final class KitCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
             new KitEditGui(plugin, service, player, target).open();
+            return true;
+        }
+        if (!player.hasPermission("nthcore.kit.use")) {
+            plugin.msg().send(player, "general.no-permission");
+            return true;
+        }
+        if (args.length == 0) {
+            new KitGui(plugin, service, player).open();
             return true;
         }
         KitDef kit = service.kit(args[0]);

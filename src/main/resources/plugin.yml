@@ -618,6 +618,9 @@ permissions:
   nthcore.kit.use:
     description: Utiliser les kits.
     default: true
+  nthcore.kit.admin:
+    description: Modifier les kits avec /kit edit.
+    default: op
   nthcore.invsee:
     description: Voir les inventaires.
     default: op

@@ -1,6 +1,7 @@
 package com.nthcore.rewards;
 
 import com.nthcore.NTHCore;
+import com.nthcore.core.Conf;
 import com.nthcore.core.Items;
 import com.nthcore.core.Text;
 import org.bukkit.Material;
@@ -18,6 +19,21 @@ public final class DailyService {
 
     public DailyService(NTHCore plugin) {
         this.plugin = plugin;
+        migrateConfig();
+    }
+
+    /** Reequilibre une seule fois rewards.yml : montant quotidien /20. */
+    private void migrateConfig() {
+        Conf conf = plugin.cfg().rewards();
+        if (conf.integer("rewards-version", 1) >= 2) {
+            return;
+        }
+        double base = conf.dec("daily.base-amount", 1000D);
+        double target = base >= 50_000D ? base / 20D : 50_000D;
+        conf.raw().set("daily.base-amount", Math.round(target * 100D) / 100D);
+        conf.raw().set("rewards-version", 2);
+        conf.save();
+        plugin.getLogger().info("Recompenses : montant quotidien reechelonne (economie /20).");
     }
 
     public long cooldownMillis() {
@@ -54,8 +70,7 @@ public final class DailyService {
     }
 
     public long amountFor(int streak) {
-        long base = Math.max(Text.parseMoney("1000000"),
-                plugin.cfg().rewards().money("daily.base-amount", "1000000"));
+        long base = Math.max(0L, plugin.cfg().rewards().money("daily.base-amount", "50000"));
         return base + Math.round(base * (bonusPercent(streak) / 100D));
     }
 

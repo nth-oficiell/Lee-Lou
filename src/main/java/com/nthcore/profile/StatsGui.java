@@ -84,8 +84,8 @@ public final class StatsGui extends Gui {
                         + "&7/&f" + Text.number(plugin.economy().xpRequiredForNextLevel(account)))));
         set(32, Items.of(Material.GOLD_INGOT, "&6&lGraphique richesse", List.of(
                 "&7Total : &a" + Text.money(account.balance + account.bank),
-                "&6" + Text.bar(Math.min(1D, (account.balance + account.bank) / 1_000_000_000D), 20, "&6", "&8"),
-                "&7Objectif : &f10 000 000 $")));
+                "&6" + Text.bar(Math.min(1D, (account.balance + account.bank) / 50_000_000D), 20, "&6", "&8"),
+                "&7Objectif : &f500 000 $")));
 
         closeButton(40);
         backButton(36, () -> new ProfileGui(plugin, player, target));

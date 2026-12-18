@@ -43,7 +43,7 @@ public final class AuthCommand implements CommandExecutor {
 
     private void register(Player player, String[] args) {
         if (module.isAuthenticated(player.getUniqueId())) {
-            plugin.msg().send(player, "auth.register.already");
+            plugin.msg().send(player, "auth.login.already");
             return;
         }
         if (plugin.authDao().exists(player.getUniqueId())) {

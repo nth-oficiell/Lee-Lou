@@ -28,6 +28,9 @@ import java.util.logging.Level;
 /** Chargement, permissions, cooldowns et distribution des kits. */
 public final class KitService {
 
+    /** Nombre maximum d'objets affiches et modifiables dans l'editeur. */
+    public static final int MAX_ITEMS = 21;
+
     private final NTHCore plugin;
     private final Map<String, KitDef> kits = new LinkedHashMap<>();
 
@@ -158,6 +161,36 @@ public final class KitService {
                 kit.cooldownMillis(), kit.description(), kit.items());
     }
 
+    public KitDef withName(KitDef kit, String name) {
+        return new KitDef(kit.id(), name, kit.icon(), kit.slot(), kit.permission(), kit.role(),
+                kit.cooldownMillis(), kit.description(), kit.items());
+    }
+
+    public KitDef withIcon(KitDef kit, Material icon) {
+        return new KitDef(kit.id(), kit.name(), icon == null || icon.isAir() ? kit.icon() : icon, kit.slot(),
+                kit.permission(), kit.role(), kit.cooldownMillis(), kit.description(), kit.items());
+    }
+
+    public KitDef withDescription(KitDef kit, List<String> description) {
+        return new KitDef(kit.id(), kit.name(), kit.icon(), kit.slot(), kit.permission(), kit.role(),
+                kit.cooldownMillis(), List.copyOf(description), kit.items());
+    }
+
+    public KitDef withSlot(KitDef kit, int slot) {
+        return new KitDef(kit.id(), kit.name(), kit.icon(), Math.max(0, Math.min(44, slot)), kit.permission(),
+                kit.role(), kit.cooldownMillis(), kit.description(), kit.items());
+    }
+
+    /** Vrai si le role existe dans roles.yml (ou si le module roles n'est pas charge). */
+    public boolean roleExists(String role) {
+        if (role == null || role.isBlank()) {
+            return false;
+        }
+        com.nthcore.roles.RolesModule roles = plugin.modules() == null ? null
+                : plugin.modules().get("roles", com.nthcore.roles.RolesModule.class);
+        return roles == null || roles.definition(role) != null;
+    }
+
     private void writeKit(KitDef kit) {
         Conf conf = plugin.cfg().kits();
         String base = "kits." + kit.id();
@@ -214,11 +247,15 @@ public final class KitService {
     }
 
     public boolean unlocked(Player player, KitDef kit) {
-        if (player.hasPermission("nthcore.kit.admin") || player.hasPermission(kit.permission())) {
+        if (player.hasPermission("nthcore.kit.admin")) {
             return true;
         }
-        if (kit.role() != null) {
-            com.nthcore.roles.RolesModule roles = plugin.modules().get("roles", com.nthcore.roles.RolesModule.class);
+        if (kit.permission() != null && !kit.permission().isBlank() && player.hasPermission(kit.permission())) {
+            return true;
+        }
+        if (kit.role() != null && !kit.role().isBlank()) {
+            com.nthcore.roles.RolesModule roles = plugin.modules() == null ? null
+                    : plugin.modules().get("roles", com.nthcore.roles.RolesModule.class);
             if (roles != null && roles.hasRole(player.getUniqueId(), kit.role())) {
                 return true;
             }

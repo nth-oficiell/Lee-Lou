@@ -13,6 +13,7 @@ general:
   usage: "&7Utilisation : &f{usage}"
   cancelled: "&7Action annulee."
   unknown-command: "&cSous-commande inconnue."
+  blocked-command: "&cCommande inconnue."
   reloaded: "&aNTHCore recharge en &f{time} ms&a."
   reload-failed: "&cLe rechargement a echoue. Consulte la console."
   world-not-found: "&cMonde introuvable."
@@ -235,6 +236,7 @@ moderation:
 
 auth:
   premium: "&aCompte premium reconnu : connexion automatique."
+  premium-checking: "&bVerification du compte premium..."
   register:
     success: "&aCompte cree ! Connecte-toi avec &f/login <motdepasse>&a."
     already: "&cTu es deja enregistre."
@@ -405,9 +407,20 @@ kits:
     added: "&aObjet ajoute au kit : &f{item}&a."
     removed: "&eObjet retire du kit : &f{item}&e."
     hand-empty: "&cTiens un objet en main pour l'ajouter au kit."
+    full: "&cCe kit est plein (21 objets maximum)."
     cooldown: "&aCooldown du kit defini sur &f{time}&a."
     role: "&aRole du kit defini sur &f{role}&a."
+    role-removed: "&aRole du kit retire."
+    role-not-found: "&cRole &f{role} &cintrouvable (verifie roles.yml)."
     permission: "&aPermission du kit definie sur &f{permission}&a."
+    permission-removed: "&aPermission du kit retiree."
+    permission-usage: "&cPermission invalide."
+    name: "&aNom du kit defini sur &f{name}&a."
+    icon: "&aIcone du kit definie sur &f{icon}&a."
+    icon-empty: "&cTiens un objet en main pour choisir l'icone du kit."
+    description: "&aDescription du kit mise a jour (&f{lines} &aligne(s))."
+    slot: "&aPosition du kit dans le menu definie sur &f{slot}&a."
+    slot-usage: "&cPosition invalide : choisis un nombre entre &f0 &cet &f44&c."
 
 staff:
   invsee:
@@ -571,20 +584,6 @@ staffmode:
   disabled: "&7Mode staff désactivé."
   no-give: "&cImpossible en mode staff : donne des objets ou change de mode de jeu."
 
-ac:
-  enabled: "&aAlertes anti-triche activées."
-  disabled: "&7Alertes anti-triche désactivées."
-  info: "&7Matrix : &f{state}&7, &f{checks} &7vérifications, &f{flagged} &7joueur(s) signalé(s)."
-  reloaded: "&aMatrix rechargé."
-  no-permission: "&cTu n'as pas la permission."
-  unknown: "&cAction inconnue."
-  log-empty: "&7Aucune violation récente pour &f{player}&7."
-  reset: "&aCompteurs anti-triche remis à zéro pour &f{player}&a."
-
-sus:
-  title: "&8» &c&lMatrix : &f{player}"
-  summary: "&c{sus} &f{player} &8» &7ping &f{ping}ms&7, CPS &f{cps}&7, portée &f{reach}&7, violations &f{violations}&7, totems &f{totems}&7, blocs &f{placed}&7/&f{broken}&7, K/D &f{kills}&7/&f{deaths}&7, vie &f{health}&7, faim &f{food}&7, mode &f{gamemode}"
-  no-data: "&7Aucune donnée pour ce joueur."
 
 bw:
   joined: "&aTu as rejoint la partie BedWars."

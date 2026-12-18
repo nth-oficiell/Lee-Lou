@@ -20,35 +20,38 @@ import java.util.Set;
 public final class PriceService implements com.nthcore.core.ShopBridge {
 
     private final NTHCore plugin;
-    /** Version courante des prix (2 = echelle de l'economie a 10M, anciens prix x1000). */
-    private static final int PRICES_VERSION = 2;
-    private static final double LEGACY_MULTIPLIER = 1000D;
-    /** Prix de repli par mot-cle du nom de l'objet, en dollars (echelle 10M). */
+    /** Version courante des prix (3 = economie /20, base 500 000 $). */
+    private static final int PRICES_VERSION = 3;
+    /** Passage direct des prix d'origine (v1) a la version 3 : x1000 puis /20. */
+    private static final double LEGACY_MULTIPLIER = 50D;
+    /** Passage de l'echelle 10M (v2) a la version 3 : /20. */
+    private static final double REBALANCE_DIVISOR = 20D;
+    /** Prix de repli par mot-cle du nom de l'objet, en dollars (echelle /20). */
     private static final List<Tier> TIERS = List.of(
-            new Tier("NETHERITE_SCRAP", 20_000D),
-            new Tier("NETHERITE", 50_000D),
-            new Tier("ANCIENT_DEBRIS", 30_000D),
-            new Tier("NETHER_STAR", 30_000D),
-            new Tier("ELYTRA", 25_000D),
-            new Tier("TOTEM_OF_UNDYING", 25_000D),
-            new Tier("ENCHANTED_GOLDEN_APPLE", 15_000D),
-            new Tier("DIAMOND", 12_000D),
-            new Tier("EMERALD", 10_000D),
-            new Tier("ENCHANTED_BOOK", 10_000D),
-            new Tier("SHULKER", 6_000D),
+            new Tier("NETHERITE_SCRAP", 1_000D),
+            new Tier("NETHERITE", 2_500D),
+            new Tier("ANCIENT_DEBRIS", 1_500D),
+            new Tier("NETHER_STAR", 1_500D),
+            new Tier("ELYTRA", 1_250D),
+            new Tier("TOTEM_OF_UNDYING", 1_250D),
+            new Tier("ENCHANTED_GOLDEN_APPLE", 750D),
+            new Tier("DIAMOND", 600D),
+            new Tier("EMERALD", 500D),
+            new Tier("ENCHANTED_BOOK", 500D),
+            new Tier("SHULKER", 300D),
             // Sous-produits d'un lingot : jamais assez chers pour etre rentables.
-            new Tier("NUGGET", 100D),
-            new Tier("IRON_BARS", 100D),
-            new Tier("GOLDEN_CARROT", 500D),
-            new Tier("GOLDEN_APPLE", 1_000D),
-            new Tier("GOLD", 7_000D),
-            new Tier("IRON", 4_000D),
-            new Tier("LAPIS", 1_200D),
-            new Tier("COPPER", 1_000D),
-            new Tier("AMETHYST", 900D),
-            new Tier("QUARTZ", 900D),
-            new Tier("REDSTONE", 700D),
-            new Tier("COAL", 600D));
+            new Tier("NUGGET", 5D),
+            new Tier("IRON_BARS", 5D),
+            new Tier("GOLDEN_CARROT", 25D),
+            new Tier("GOLDEN_APPLE", 50D),
+            new Tier("GOLD", 350D),
+            new Tier("IRON", 200D),
+            new Tier("LAPIS", 60D),
+            new Tier("COPPER", 50D),
+            new Tier("AMETHYST", 45D),
+            new Tier("QUARTZ", 45D),
+            new Tier("REDSTONE", 35D),
+            new Tier("COAL", 30D));
 
     /** Blocs techniques jamais revendables. */
     private static final Set<Material> FALLBACK_BLOCKED = EnumSet.of(
@@ -85,11 +88,11 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
         migrateLegacyPrices(conf);
         buyTaxPercent = Math.max(0D, conf.dec("settings.buy-tax-percent", 0D));
         sellTaxPercent = Math.max(0D, conf.dec("settings.sell-tax-percent", 2D));
-        confirmThreshold = conf.money("settings.confirm-threshold", "2000000");
+        confirmThreshold = conf.money("settings.confirm-threshold", "100000");
         maxQuantity = Math.max(1, conf.integer("settings.max-quantity", 2304));
         ordersPriority = conf.bool("settings.orders-priority", true);
         sellAnyItem = conf.bool("settings.sell-any-item", true);
-        fallbackBase = Math.max(0L, conf.money("settings.fallback-sell-price", "50"));
+        fallbackBase = Math.max(0L, conf.money("settings.fallback-sell-price", "2.5"));
 
         int fallbackSlot = 10;
         for (String id : conf.keys("categories")) {
@@ -126,14 +129,16 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
     }
 
     /**
-     * Passe une seule fois les anciens prix (economie a 10 000 $) a l'echelle
-     * de l'economie a 10M : articles, seuil de confirmation et prix de repli
-     * sont multiplies par 1000. Un fichier deja en version 2 n'est pas touche.
+     * Reequilibre une seule fois les prix : version 1 (prix d'origine) x50,
+     * version 2 (echelle 10M) /20. Articles, seuil de confirmation et prix de
+     * repli suivent la meme echelle. Un fichier en version 3 n'est pas touche.
      */
     private void migrateLegacyPrices(Conf conf) {
-        if (conf.integer("settings.prices-version", 1) >= PRICES_VERSION) {
+        int version = conf.integer("settings.prices-version", 1);
+        if (version >= PRICES_VERSION) {
             return;
         }
+        double factor = version >= 2 ? 1D / REBALANCE_DIVISOR : LEGACY_MULTIPLIER;
         boolean changed = false;
         for (String id : conf.keys("categories")) {
             List<Map<?, ?>> rawItems = conf.maps("categories." + id + ".items");
@@ -146,30 +151,34 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
                 for (Map.Entry<?, ?> entry : raw.entrySet()) {
                     copy.put(String.valueOf(entry.getKey()), entry.getValue());
                 }
-                changed |= scalePrice(copy, "buy");
-                changed |= scalePrice(copy, "sell");
+                changed |= scalePrice(copy, "buy", factor);
+                changed |= scalePrice(copy, "sell", factor);
                 updated.add(copy);
             }
             conf.raw().set("categories." + id + ".items", updated);
         }
-        double fallback = conf.dec("settings.fallback-sell-price", 0.05D);
-        if (fallback > 0D && fallback < 100D) {
-            conf.raw().set("settings.fallback-sell-price", Math.round(fallback * LEGACY_MULTIPLIER * 100D) / 100D);
-            changed = true;
-        }
-        long confirm = conf.money("settings.confirm-threshold", "2000");
-        if (confirm > 0L && confirm < 100_000_000L) {
-            conf.raw().set("settings.confirm-threshold", Math.round(confirm * LEGACY_MULTIPLIER / 100D));
-            changed = true;
-        }
+        changed |= scaleSetting(conf, "settings.fallback-sell-price", factor);
+        changed |= scaleSetting(conf, "settings.confirm-threshold", factor);
         conf.raw().set("settings.prices-version", PRICES_VERSION);
+        conf.save();
         if (changed) {
-            conf.save();
-            plugin.getLogger().info("Boutique : anciens prix multiplies par 1000 (economie a 10M).");
+            plugin.getLogger().info("Boutique : prix reequilibres (economie /20).");
         }
     }
 
-    private boolean scalePrice(Map<String, Object> item, String key) {
+    private boolean scaleSetting(Conf conf, String path, double factor) {
+        if (!conf.has(path)) {
+            return false;
+        }
+        double value = conf.dec(path, 0D);
+        if (value <= 0D) {
+            return false;
+        }
+        conf.raw().set(path, Math.round(value * factor * 100D) / 100D);
+        return true;
+    }
+
+    private boolean scalePrice(Map<String, Object> item, String key, double factor) {
         Object raw = item.get(key);
         if (raw == null) {
             return false;
@@ -187,7 +196,7 @@ public final class PriceService implements com.nthcore.core.ShopBridge {
         if (value <= 0D) {
             return false;
         }
-        item.put(key, Math.round(value * LEGACY_MULTIPLIER * 100D) / 100D);
+        item.put(key, Math.round(value * factor * 100D) / 100D);
         return true;
     }
 

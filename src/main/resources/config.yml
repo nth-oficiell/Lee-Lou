@@ -4,6 +4,9 @@
 #  Toutes les valeurs sont rechargeables avec /nthcore reload
 # ============================================================
 
+# Version de la configuration : 2 = economie /20.
+config-version: 2
+
 database:
   # SQLITE (par defaut) ou MYSQL
   type: SQLITE
@@ -35,15 +38,15 @@ orders:
   min-amount: 1
   max-amount: 2304
   # Prix unitaire minimum, en dollars.
-  min-price: 100
+  min-price: 5
   # Le vendeur doit-il etre prevenu quand sa commande est remplie ?
   notify: true
 
 ah:
   # Taxe prelevee sur le vendeur lors d'une vente (pourcentage).
   tax-percent: 5
-  min-price: 1000
-  max-price: 100000000
+  min-price: 50
+  max-price: 5000000
   # Durees proposees, en jours.
   durations: [1, 3, 7]
   default-duration-days: 3
@@ -144,7 +147,8 @@ auth:
   bcrypt-cost: 12
   # Cécité et immobilisation tant que le joueur n'est pas connecte.
   blind-locked-players: true
-  # Les comptes premium (serveur online-mode) ne passent pas par /register et /login.
+  # Les comptes premium ne passent pas par /register ni /login :
+  # serveur online-mode, UUID Mojang, ou pseudo verifie aupres de Mojang.
   premium-auto-login: true
 
 menu:
@@ -270,6 +274,9 @@ maintenance:
 # Alias de commandes : alias -> commande cible.
 aliases:
   enabled: true
+  # Commandes bloquees (celles des autres plugins comprises).
+  blocked:
+    - bin
   map:
     g: menu
     b: balance

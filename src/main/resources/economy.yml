@@ -1,11 +1,14 @@
 # ============================================================
 #  NTHCore - economie
-#  Economie high : un joueur demarre avec 10 000 000 $.
-#  1 million ne represente presque rien sur le serveur.
+#  Un joueur demarre avec 500 000 $.
+#  Le shop et la vente suivent la meme echelle (/20).
 # ============================================================
 
+# Version de l'economie : 2 = echelle /20.
+economy-version: 2
+
 # Argent donne a la premiere connexion.
-starting-balance: 10000000
+starting-balance: 500000
 
 # Sauvegarde des soldes modifies (secondes).
 autosave-interval-seconds: 5
@@ -18,11 +21,11 @@ pay:
     enabled: true
     brackets:
       - { threshold: 0, percent: 1 }
-      - { threshold: 1000000, percent: 2 }
-      - { threshold: 10000000, percent: 3 }
-      - { threshold: 100000000, percent: 5 }
+      - { threshold: 50000, percent: 2 }
+      - { threshold: 500000, percent: 3 }
+      - { threshold: 5000000, percent: 5 }
   # Au-dela de ce montant, une confirmation est demandee.
-  confirm-threshold: 1000000
+  confirm-threshold: 50000
   min-amount: 0.01
 
 bank:
@@ -34,7 +37,7 @@ bank:
     # Pourcentage de la banque verse a chaque periode.
     percent: 2
     # Gain maximum par periode.
-    max: 1000000
+    max: 50000
     # Periode de versement (heures).
     interval-hours: 24
 

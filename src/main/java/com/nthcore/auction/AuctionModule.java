@@ -137,8 +137,8 @@ public final class AuctionModule implements Module, Listener {
                 Fx.error(player);
                 return;
             }
-            long minPrice = plugin.cfg().main().money("ah.min-price", "1000");
-            long maxPrice = plugin.cfg().main().money("ah.max-price", "100000000");
+            long minPrice = plugin.cfg().main().money("ah.min-price", "50");
+            long maxPrice = plugin.cfg().main().money("ah.max-price", "5000000");
             if (price < Math.max(1L, minPrice)) {
                 plugin.msg().sendRaw(player, plugin.msg().prefix() + "&cPrix minimum : &f" + Text.money(Math.max(1L, minPrice)));
                 return;

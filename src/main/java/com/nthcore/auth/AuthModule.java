@@ -17,10 +17,20 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Module d'authentification pour serveurs crack.
@@ -28,15 +38,34 @@ import java.util.concurrent.ConcurrentHashMap;
  * Un compte crack ne prouve pas l'identite reelle du joueur : le mot de passe
  * protege uniquement l'acces au compte sur CE serveur. Les mots de passe ne
  * sont jamais stockes en clair ni journalises (BCrypt avec cout configurable).
+ *
+ * Les comptes premium ne passent ni par /register ni par /login : en
+ * online-mode (ou UUID Mojang), la connexion est directe ; en offline-mode, le
+ * pseudo est verifie aupres de l'API publique Mojang avant la connexion.
  */
 public final class AuthModule implements Module, Listener {
+
+    private static final String MOJANG_PROFILE_URL = "https://api.mojang.com/users/profiles/minecraft/";
+    private static final long PREMIUM_TRUE_TTL_MS = 6 * 3_600_000L;
+    private static final long PREMIUM_FALSE_TTL_MS = 5 * 60_000L;
+    private static final Pattern PROFILE_ID = Pattern.compile("\"id\"\\s*:\\s*\"([0-9a-fA-F]{32})\"");
+    private static final Pattern PROFILE_NAME = Pattern.compile("\"name\"\\s*:\\s*\"([A-Za-z0-9_]{1,16})\"");
 
     private final NTHCore plugin;
     private final Set<UUID> authenticated = ConcurrentHashMap.newKeySet();
     private final Map<UUID, Long> deadlines = new ConcurrentHashMap<>();
     private final Set<UUID> checking = ConcurrentHashMap.newKeySet();
+    private final Set<UUID> premiumPending = ConcurrentHashMap.newKeySet();
+    private final Map<String, PremiumCache> premiumCache = new ConcurrentHashMap<>();
+    private final HttpClient http = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(3))
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .build();
     private BukkitTask reminderTask;
     private BukkitTask sessionTask;
+
+    private record PremiumCache(boolean premium, long expiresAt) {
+    }
 
     public AuthModule(NTHCore plugin) {
         this.plugin = plugin;
@@ -72,11 +101,14 @@ public final class AuthModule implements Module, Listener {
         authenticated.clear();
         deadlines.clear();
         checking.clear();
+        premiumPending.clear();
+        premiumCache.clear();
     }
 
     @Override
     public String status() {
-        return "actif, " + authenticated.size() + " joueur(s) connecte(s)";
+        return "actif, " + authenticated.size() + " joueur(s) connecte(s)"
+                + (premiumPending.isEmpty() ? "" : ", " + premiumPending.size() + " verification(s) premium");
     }
 
     public boolean isAuthenticated(UUID uuid) {
@@ -88,6 +120,7 @@ public final class AuthModule implements Module, Listener {
         authenticated.remove(uuid);
         deadlines.remove(uuid);
         checking.remove(uuid);
+        premiumPending.remove(uuid);
     }
 
     /** Empeche deux verifications BCrypt simultanees pour un meme joueur. */
@@ -147,7 +180,7 @@ public final class AuthModule implements Module, Listener {
         return plugin.cfg().main().bool("auth.blind-locked-players", true);
     }
 
-    /** Les comptes premium (serveur online-mode ou UUID Mojang) ne s'enregistrent pas. */
+    /** Les comptes premium ne s'enregistrent pas et ne se connectent pas par mot de passe. */
     public boolean premiumAutoLogin() {
         return plugin.cfg().main().bool("auth.premium-auto-login", true);
     }
@@ -170,7 +203,11 @@ public final class AuthModule implements Module, Listener {
                 return;
             }
         }
-        lock(player, record);
+        boolean checkPremium = premiumAutoLogin() && !Bukkit.getOnlineMode() && uuid.version() != 4;
+        lock(player, record, checkPremium);
+        if (checkPremium) {
+            checkMojangPremium(player, record);
+        }
     }
 
     @EventHandler
@@ -179,16 +216,27 @@ public final class AuthModule implements Module, Listener {
         authenticated.remove(uuid);
         deadlines.remove(uuid);
         checking.remove(uuid);
+        premiumPending.remove(uuid);
         plugin.input().cancel(event.getPlayer());
     }
 
     private void lock(Player player, AuthDao.AuthRecord record) {
+        lock(player, record, false);
+    }
+
+    private void lock(Player player, AuthDao.AuthRecord record, boolean premiumCheck) {
         UUID uuid = player.getUniqueId();
         authenticated.remove(uuid);
         deadlines.put(uuid, System.currentTimeMillis() + loginTimeoutMillis());
         if (blindLocked()) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 20 * 60 * 30, 0, false, false, false));
         }
+        if (premiumCheck) {
+            premiumPending.add(uuid);
+            Fx.actionBar(player, plugin.msg().raw("auth.premium-checking"));
+            return;
+        }
+        premiumPending.remove(uuid);
         String subtitle = record == null
                 ? "&f/register <motdepasse> <confirmation>"
                 : "&f/login <motdepasse>";
@@ -202,12 +250,82 @@ public final class AuthModule implements Module, Listener {
         }
     }
 
+    /**
+     * Verifie en asynchrone si le pseudo appartient a un compte premium Mojang.
+     * Si oui, le joueur est connecte automatiquement ; sinon, la connexion
+     * crack classique (/register ou /login) reprend.
+     */
+    private void checkMojangPremium(Player player, AuthDao.AuthRecord record) {
+        UUID uuid = player.getUniqueId();
+        String name = player.getName();
+        premiumPending.add(uuid);
+        plugin.async(() -> {
+            boolean premium = isMojangPremium(name);
+            plugin.sync(() -> {
+                if (!premiumPending.remove(uuid) || authenticated.contains(uuid)) {
+                    return;
+                }
+                Player online = Bukkit.getPlayer(uuid);
+                if (online == null || !online.isOnline()) {
+                    deadlines.remove(uuid);
+                    return;
+                }
+                if (premium) {
+                    authenticate(online, "auth.premium");
+                } else {
+                    lock(online, record);
+                }
+            });
+        });
+    }
+
+    private boolean isMojangPremium(String name) {
+        String key = name.toLowerCase(Locale.ROOT);
+        long now = System.currentTimeMillis();
+        PremiumCache cached = premiumCache.get(key);
+        if (cached != null && cached.expiresAt() > now) {
+            return cached.premium();
+        }
+        boolean premium = false;
+        long ttl = PREMIUM_FALSE_TTL_MS;
+        try {
+            HttpRequest request = HttpRequest.newBuilder(
+                            URI.create(MOJANG_PROFILE_URL + URLEncoder.encode(name, StandardCharsets.UTF_8)))
+                    .timeout(Duration.ofSeconds(4))
+                    .header("Accept", "application/json")
+                    .header("User-Agent", "NTHCore/1.0")
+                    .GET()
+                    .build();
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            int status = response.statusCode();
+            if (status == 200) {
+                Matcher id = PROFILE_ID.matcher(response.body());
+                Matcher profileName = PROFILE_NAME.matcher(response.body());
+                premium = id.find() && profileName.find() && profileName.group(1).equalsIgnoreCase(name);
+                if (premium) {
+                    ttl = PREMIUM_TRUE_TTL_MS;
+                }
+            } else if (status != 204 && status != 404) {
+                plugin.getLogger().warning("Verification premium Mojang : HTTP " + status
+                        + " pour " + name + " (connexion crack demandee).");
+            }
+        } catch (Exception e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            plugin.getLogger().warning("Verification premium Mojang impossible pour " + name + " : " + e.getMessage());
+        }
+        premiumCache.put(key, new PremiumCache(premium, now + ttl));
+        return premium;
+    }
+
     /** Marque le joueur comme authentifie et retire les restrictions. */
     public void authenticate(Player player, String messageKey) {
         UUID uuid = player.getUniqueId();
         authenticated.add(uuid);
         deadlines.remove(uuid);
         checking.remove(uuid);
+        premiumPending.remove(uuid);
         player.removePotionEffect(PotionEffectType.BLINDNESS);
         if (messageKey != null) {
             plugin.msg().send(player, messageKey);
@@ -222,6 +340,7 @@ public final class AuthModule implements Module, Listener {
             Player player = Bukkit.getPlayer(uuid);
             if (player == null) {
                 deadlines.remove(uuid);
+                premiumPending.remove(uuid);
                 continue;
             }
             Long deadline = deadlines.get(uuid);
@@ -230,7 +349,12 @@ public final class AuthModule implements Module, Listener {
             }
             if (now >= deadline) {
                 deadlines.remove(uuid);
+                premiumPending.remove(uuid);
                 player.kickPlayer(Text.color(plugin.msg().raw("auth.timeout")));
+                continue;
+            }
+            if (premiumPending.contains(uuid)) {
+                Fx.actionBar(player, plugin.msg().raw("auth.premium-checking"));
                 continue;
             }
             long seconds = Math.max(1L, (deadline - now) / 1000L);

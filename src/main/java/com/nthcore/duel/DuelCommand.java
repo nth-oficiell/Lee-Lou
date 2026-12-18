@@ -105,7 +105,7 @@ public final class DuelCommand implements CommandExecutor, TabCompleter {
                 return List.of("1", "2");
             }
             if (!SUBCOMMANDS.contains(sub)) {
-                return List.of("1000000", "10000000", "100000000");
+                return List.of("50000", "500000", "5000000");
             }
             if (sub.equals("accept") || sub.equals("deny") || sub.equals("refuse")) {
                 String prefix = args[1].toLowerCase(Locale.ROOT);
