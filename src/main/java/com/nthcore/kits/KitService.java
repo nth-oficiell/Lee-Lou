@@ -9,6 +9,7 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -16,6 +17,9 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
@@ -113,13 +117,14 @@ public final class KitService {
 
     /**
      * Sauvegarde puis met a jour kits.yml : remplacement complet des versions
-     * sans "kits-version", retrait des kits de base archer et cuisinier pour la
-     * version 3 (les autres kits et leurs personnalisations sont conserves).
+     * sans "kits-version", retrait des kits de base archer et cuisinier (v3)
+     * et ajout du kit crystal (v4) ; les autres kits et leurs personnalisations
+     * sont conserves.
      */
     private void migrateConfig() {
         Conf conf = plugin.cfg().kits();
         int version = conf.integer("kits-version", 0);
-        if (version >= 3 || plugin.getResource("kits.yml") == null) {
+        if (version >= 4 || plugin.getResource("kits.yml") == null) {
             return;
         }
         File file = new File(plugin.getDataFolder(), "kits.yml");
@@ -136,18 +141,53 @@ public final class KitService {
                 return;
             }
             boolean removed = false;
-            for (String id : new String[]{"archer", "cuisinier"}) {
-                if (conf.raw().contains("kits." + id)) {
-                    conf.raw().set("kits." + id, null);
-                    removed = true;
+            if (version < 3) {
+                for (String id : new String[]{"archer", "cuisinier"}) {
+                    if (conf.raw().contains("kits." + id)) {
+                        conf.raw().set("kits." + id, null);
+                        removed = true;
+                    }
                 }
             }
-            conf.raw().set("kits-version", 3);
+            boolean added = false;
+            if (version < 4 && !conf.raw().contains("kits.crystal")) {
+                added = copyBundledCrystal(conf);
+            }
+            conf.raw().set("kits-version", 4);
             conf.save();
-            plugin.getLogger().info("kits.yml mis a jour : 4 kits de base"
-                    + (removed ? " (archer et cuisinier retires)" : "") + ", ancien fichier sauvegarde dans kits.yml.old.");
+            List<String> changes = new ArrayList<>();
+            if (removed) {
+                changes.add("archer et cuisinier retires");
+            }
+            if (added) {
+                changes.add("kit crystal ajoute");
+            }
+            changes.add("ancien fichier sauvegarde dans kits.yml.old");
+            plugin.getLogger().info("kits.yml mis a jour : " + String.join(", ", changes) + ".");
         } catch (IOException | RuntimeException e) {
             plugin.getLogger().log(Level.WARNING, "Mise a jour de kits.yml impossible", e);
+        }
+    }
+
+    /** Copie le kit crystal du kits.yml fourni avec le plugin dans la configuration du serveur. */
+    private boolean copyBundledCrystal(Conf conf) {
+        try (InputStream stream = plugin.getResource("kits.yml")) {
+            if (stream == null) {
+                return false;
+            }
+            YamlConfiguration bundled = YamlConfiguration.loadConfiguration(
+                    new InputStreamReader(stream, StandardCharsets.UTF_8));
+            ConfigurationSection source = bundled.getConfigurationSection("kits.crystal");
+            if (source == null) {
+                return false;
+            }
+            for (String key : source.getKeys(false)) {
+                conf.raw().set("kits.crystal." + key, source.get(key));
+            }
+            return true;
+        } catch (IOException | RuntimeException e) {
+            plugin.getLogger().log(Level.WARNING, "Copie du kit crystal impossible", e);
+            return false;
         }
     }
 

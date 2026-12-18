@@ -274,8 +274,16 @@ public final class LpCommand implements CommandExecutor, TabCompleter {
             if (args.length == 5 && args[2].equalsIgnoreCase("parent")) {
                 return filter(new ArrayList<>(module.definitions().keySet()), args[4]);
             }
-            if (args.length == 4 && args[2].equalsIgnoreCase("permission")) {
+            if (args.length == 4 && (args[2].equalsIgnoreCase("permission") || args[2].equalsIgnoreCase("perm"))) {
                 return filter(List.of("check"), args[3]);
+            }
+            if (args.length == 5 && (args[2].equalsIgnoreCase("permission") || args[2].equalsIgnoreCase("perm"))
+                    && args[3].equalsIgnoreCase("check")) {
+                return filter(PermissionCatalog.all(plugin), args[4]);
+            }
+            if (args.length == 6 && args[2].equalsIgnoreCase("parent")
+                    && args[3].equalsIgnoreCase("add")) {
+                return filter(PermissionCatalog.DURATIONS, args[5]);
             }
         }
         if (args[0].equalsIgnoreCase("group")) {
@@ -293,11 +301,23 @@ public final class LpCommand implements CommandExecutor, TabCompleter {
                 if (action.equals("prefix") || action.equals("weight")) {
                     return filter(List.of("set"), args[3]);
                 }
-                if (action.equals("inherit")) {
+                if (action.equals("inherit") || action.equals("heritage")) {
                     return filter(List.of("add", "remove"), args[3]);
                 }
                 if (action.equals("default")) {
                     return filter(List.of("true", "false"), args[3]);
+                }
+            }
+            if (args.length == 5) {
+                String action = args[2].toLowerCase(Locale.ROOT);
+                boolean add = args[3].equalsIgnoreCase("set") || args[3].equalsIgnoreCase("add");
+                if (action.equals("permission") || action.equals("perm")) {
+                    return add
+                            ? filter(PermissionCatalog.all(plugin), args[4])
+                            : filter(PermissionCatalog.forRole(module, args[1].toLowerCase(Locale.ROOT)), args[4]);
+                }
+                if (action.equals("inherit") || action.equals("heritage")) {
+                    return filter(PermissionCatalog.inheritChoices(module, args[1].toLowerCase(Locale.ROOT), add), args[4]);
                 }
             }
         }

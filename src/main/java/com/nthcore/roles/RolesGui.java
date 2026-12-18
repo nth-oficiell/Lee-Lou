@@ -172,26 +172,18 @@ public final class RolesGui extends PaginatedGui<RolesModule.RoleDef> {
                         new RoleLimitsGui(plugin, module, player, roleId).open();
                     });
             set(20, Items.button(Material.LIME_DYE, "&a&lAjouter une permission",
-                            List.of("&7Ajoute une permission au role.", "", "&eClic pour saisir")),
+                            List.of("&7Choisis une permission dans la liste", "&7ou saisis-la a la main.", "",
+                                    "&eClic pour ouvrir le selecteur")),
                     event -> {
                         Fx.click(player);
-                        plugin.input().ask(player, "Permission a ajouter ? (ex: nthcore.spawn)", input -> {
-                            String perm = input.trim();
-                            module.editList(roleId, "permissions", perm, true);
-                            plugin.msg().send(player, "roles.edited", "role", roleId, "value", perm);
-                            new EditGui(plugin, module, player, roleId).open();
-                        });
+                        new PermissionPickerGui(plugin, module, player, roleId, true).open();
                     });
             set(21, Items.button(Material.RED_DYE, "&c&lRetirer une permission",
-                            List.of("&7Retire une permission du role.", "", "&eClic pour saisir")),
+                            List.of("&7Choisis une permission du role", "&7ou saisis-la a la main.", "",
+                                    "&eClic pour ouvrir le selecteur")),
                     event -> {
                         Fx.click(player);
-                        plugin.input().ask(player, "Permission a retirer ?", input -> {
-                            String perm = input.trim();
-                            module.editList(roleId, "permissions", perm, false);
-                            plugin.msg().send(player, "roles.edited", "role", roleId, "value", perm);
-                            new EditGui(plugin, module, player, roleId).open();
-                        });
+                        new PermissionPickerGui(plugin, module, player, roleId, false).open();
                     });
             set(22, Items.button(Material.EMERALD, "&a&lAjouter un heritage",
                             List.of("&7Herite des permissions d'un autre role.", "", "&eClic pour saisir")),

@@ -123,6 +123,11 @@ public final class AuxCoreModule implements Module, PluginMessageListener, Liste
         if (Secret.line() == null) {
             startLabels();
         }
+        // Un reload peut changer paste.enabled ou les droits : repousser le
+        // statut a jour aux joueurs qui ont deja enregistre le canal.
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            pushPasteStatus(online.getUniqueId(), false);
+        }
     }
 
     @Override
@@ -169,9 +174,8 @@ public final class AuxCoreModule implements Module, PluginMessageListener, Liste
 
     /**
      * Paper ne livre un plugin message que si le client a declare le canal
-     * (minecraft:register). Au join, le mod Fabric n'a pas encore envoye sa
-     * declaration : on ajoute donc nos canaux au set mutable du joueur pour
-     * que le hello et la reponse de statut passent quand meme.
+     * (minecraft:register). Utilise en repli (ticks, reponses explicites) pour
+     * ajouter le canal au set mutable du joueur quand il ne l'a pas encore fait.
      */
     static void allowChannel(Player player, String channel) {
         if (player == null) {
@@ -189,7 +193,25 @@ public final class AuxCoreModule implements Module, PluginMessageListener, Liste
         }
     }
 
+    /** Vrai si le client a declare le canal (set Paper rempli par minecraft:register). */
+    static boolean hasChannel(Player player, String channel) {
+        if (player == null) {
+            return false;
+        }
+        try {
+            return player.getListeningPluginChannels().contains(channel);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** Envoi normal : Paper ne delivre que si le client a enregistre le canal. */
     static void send(Plugin plugin, Player player, String channel, byte[] data) {
+        player.sendPluginMessage(plugin, channel, data);
+    }
+
+    /** Envoi force (repli ou reponse a une demande explicite) : ajoute le canal si absent. */
+    static void sendForced(Plugin plugin, Player player, String channel, byte[] data) {
         allowChannel(player, channel);
         player.sendPluginMessage(plugin, channel, data);
     }
@@ -199,18 +221,16 @@ public final class AuxCoreModule implements Module, PluginMessageListener, Liste
         Player joined = event.getPlayer();
         UUID uuid = joined.getUniqueId();
         banned.remove(uuid);
-        allowChannel(joined, CHANNEL);
-        allowChannel(joined, PasteHandler.CHANNEL);
-        allowChannel(joined, STATS_CHANNEL);
-        sendHello(uuid);
-        pushPasteStatus(uuid);
-        // Le client ignore les hello en double : on renvoie au cas ou le premier
-        // serait parti avant que le mod n'ecoute. Le statut de paste autorise
-        // est pousse en meme temps pour ne pas dependre de sa demande.
+        // Ne pas pre-ajouter les canaux ici : le client Fabric les declare lui-meme
+        // (minecraft:register) et PlayerRegisterChannelEvent pousse hello + statut
+        // des que le canal est enregistre. Les ticks suivants servent de repli si
+        // le client n'a toujours rien declare (ou si le mod n'ecoute pas encore).
+        sendHello(uuid, false);
+        pushPasteStatus(uuid, false);
         for (long delay : new long[]{20L, 60L, 120L, 200L}) {
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-                sendHello(uuid);
-                pushPasteStatus(uuid);
+                sendHello(uuid, true);
+                pushPasteStatus(uuid, true);
             }, delay);
         }
     }
@@ -220,25 +240,31 @@ public final class AuxCoreModule implements Module, PluginMessageListener, Liste
         String channel = event.getChannel();
         if (CHANNEL.equals(channel) || PasteHandler.CHANNEL.equals(channel) || STATS_CHANNEL.equals(channel)) {
             UUID uuid = event.getPlayer().getUniqueId();
-            sendHello(uuid);
-            pushPasteStatus(uuid);
+            if (CHANNEL.equals(channel)) {
+                sendHello(uuid, false);
+            }
+            pushPasteStatus(uuid, false);
         }
     }
 
-    private void pushPasteStatus(UUID uuid) {
+    private void pushPasteStatus(UUID uuid, boolean force) {
         Player player = Bukkit.getPlayer(uuid);
         if (player != null && player.isOnline()) {
-            paste.pushAllowedStatus(player);
+            paste.pushStatus(player, force);
         }
     }
 
-    private void sendHello(UUID uuid) {
+    private void sendHello(UUID uuid, boolean force) {
         Player player = Bukkit.getPlayer(uuid);
         if (player == null || !player.isOnline()) {
             return;
         }
         try {
-            send(plugin, player, CHANNEL, helloBytes());
+            if (force) {
+                sendForced(plugin, player, CHANNEL, helloBytes());
+            } else {
+                send(plugin, player, CHANNEL, helloBytes());
+            }
         } catch (Throwable t) {
             plugin.getLogger().warning("Hello Matrix a " + player.getName() + " impossible : " + t);
         }
@@ -279,7 +305,7 @@ public final class AuxCoreModule implements Module, PluginMessageListener, Liste
             DataOutputStream data = new DataOutputStream(out);
             data.writeFloat(tpsValue);
             data.writeFloat(msptValue);
-            send(plugin, player, STATS_CHANNEL, out.toByteArray());
+            sendForced(plugin, player, STATS_CHANNEL, out.toByteArray());
         } catch (Exception e) {
             plugin.getLogger().warning("Could not answer the stats request from " + player.getName() + ": " + e);
         }

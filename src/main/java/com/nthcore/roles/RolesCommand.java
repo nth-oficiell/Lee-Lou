@@ -310,23 +310,43 @@ public final class RolesCommand implements CommandExecutor, TabCompleter {
             if (sub.equals("create") || sub.equals("delete")) {
                 return List.of();
             }
-            if (sub.equals("set") || sub.equals("add") || sub.equals("temp") || sub.equals("remove")
-                    || sub.equals("info") || sub.equals("check")) {
+            if (sub.equals("set") || sub.equals("definir") || sub.equals("add") || sub.equals("ajouter")
+                    || sub.equals("temp") || sub.equals("temporaire") || sub.equals("remove")
+                    || sub.equals("retirer") || sub.equals("del") || sub.equals("info")
+                    || sub.equals("check") || sub.equals("verifier")) {
                 return filter(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(), args[1]);
             }
             return filter(new ArrayList<>(module.definitions().keySet()), args[1]);
         }
         if (args.length == 3) {
             String sub = args[0].toLowerCase(Locale.ROOT);
-            if (sub.equals("set") || sub.equals("add") || sub.equals("temp") || sub.equals("remove")) {
+            if (sub.equals("set") || sub.equals("definir") || sub.equals("add") || sub.equals("ajouter")
+                    || sub.equals("temp") || sub.equals("temporaire") || sub.equals("remove")
+                    || sub.equals("retirer") || sub.equals("del")) {
                 return filter(new ArrayList<>(module.definitions().keySet()), args[2]);
             }
-            if (sub.equals("perm") || sub.equals("inherit")) {
+            if (sub.equals("perm") || sub.equals("permission") || sub.equals("inherit") || sub.equals("heritage")) {
                 return filter(List.of("add", "remove"), args[2]);
             }
+            if (sub.equals("check") || sub.equals("verifier")) {
+                return filter(PermissionCatalog.all(plugin), args[2]);
+            }
         }
-        if (args.length == 4 && args[0].equalsIgnoreCase("temp")) {
-            return filter(List.of("30m", "1h", "1j", "7j", "30j"), args[3]);
+        if (args.length == 4) {
+            String sub = args[0].toLowerCase(Locale.ROOT);
+            if (sub.equals("temp") || sub.equals("temporaire")) {
+                return filter(PermissionCatalog.DURATIONS, args[3]);
+            }
+            boolean add = args[2].toLowerCase(Locale.ROOT).startsWith("add")
+                    || args[2].toLowerCase(Locale.ROOT).startsWith("ajout");
+            if (sub.equals("perm") || sub.equals("permission")) {
+                return add
+                        ? filter(PermissionCatalog.all(plugin), args[3])
+                        : filter(PermissionCatalog.forRole(module, args[1]), args[3]);
+            }
+            if (sub.equals("inherit") || sub.equals("heritage")) {
+                return filter(PermissionCatalog.inheritChoices(module, args[1], add), args[3]);
+            }
         }
         return List.of();
     }

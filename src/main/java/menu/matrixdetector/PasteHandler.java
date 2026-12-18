@@ -9,7 +9,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.GZIPInputStream;
@@ -17,6 +16,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.command.CommandSender;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -36,9 +36,9 @@ import org.bukkit.event.player.PlayerQuitEvent;
  * blocks in batches of paste.blocks-per-tick so a big paste never freezes the
  * server.
  *
- * Only operators can use it (matrixdetector.paste permission, op by default),
- * and only on a server that runs this plugin: a plain vanilla server has no way
- * of writing a client schematic into its world.
+ * Allowed to operators, holders of matrixdetector.paste (op by default),
+ * NTHCore admins and the exempt owner (see canPaste/trusted); a plain vanilla
+ * server has no way of writing a client schematic into its world.
  */
 final class PasteHandler implements Listener {
 
@@ -53,7 +53,7 @@ final class PasteHandler implements Listener {
    private final NTHCore plugin;
    private final Map<UUID, Buffer> buffers = new ConcurrentHashMap<>();
    private final Map<UUID, Job> jobs = new ConcurrentHashMap<>();
-   private final Set<UUID> pushedStatus = ConcurrentHashMap.newKeySet();
+   private final Map<UUID, String> pushedStatus = new ConcurrentHashMap<>();
 
    PasteHandler(NTHCore plugin) {
       this.plugin = plugin;
@@ -67,17 +67,13 @@ final class PasteHandler implements Listener {
       if (player == null || message == null || message.length == 0) {
          return;
       }
-      if (!this.mayPaste(player)) {
-         // Not allowed anyway (a non-op never pastes): stay silent for the client,
-         // but keep a trace in the console for diagnostics.
-         this.plugin.getLogger().info("Paste Matrix de " + player.getName()
-            + " ignore : ni operateur, ni nthcore.admin, ni proprietaire exempte (" + this.rights(player) + ").");
-         return;
-      }
       try {
          DataInputStream in = new DataInputStream(new ByteArrayInputStream(message));
          int kind = in.readUnsignedByte();
          if (kind == 0) {
+            // Demande de statut : repondre a tous les joueurs, meme refuses,
+            // et repartir d'un buffer vide (un ancien paste interrompu est oublie).
+            this.buffers.remove(player.getUniqueId());
             this.respondStatus(player);
             return;
          }
@@ -85,14 +81,12 @@ final class PasteHandler implements Listener {
             this.notify(player, "\u00a7cPayload de paste invalide.");
             return;
          }
-         if (!this.conf().bool("paste.enabled", true)) {
-            this.plugin.getLogger().info("Paste de " + player.getName() + " refuse : paste.enabled vaut false dans auxcore.yml.");
-            this.notify(player, "\u00a7cLe paste serveur est desactive.");
-            return;
-         }
-         if (!this.canPaste(player)) {
-            this.plugin.getLogger().info("Paste de " + player.getName() + " refuse : permission manquante.");
-            this.notify(player, "\u00a7cNon autorise.");
+         String denied = this.denyReason(player);
+         if (!denied.isEmpty()) {
+            this.logStatus(player, false, denied);
+            this.notify(player, "disabled".equals(denied)
+               ? "\u00a7cLe paste serveur est desactive."
+               : "\u00a7cNon autorise.");
             return;
          }
          int chunks = readVarInt(in);
@@ -139,21 +133,35 @@ final class PasteHandler implements Listener {
    }
 
    /**
-    * Pousse le statut "autorise" sans attendre la demande (kind 0) du client.
-    * Le mod Matrix accepte ce paquet a tout moment et met simplement pasteAllowed.
+    * Pousse le statut (autorise ou refuse) sans attendre la demande (kind 0)
+    * du client. Le mod Matrix accepte ce paquet a tout moment et met a jour
+    * pasteAllowed. Le log n'est ecrit qu'au premier envoi ou quand le statut change.
     */
-   void pushAllowedStatus(Player player) {
+   void pushStatus(Player player, boolean force) {
       if (player == null || !player.isOnline()) {
          return;
       }
-      if (!this.conf().bool("paste.enabled", true) || !this.canPaste(player)) {
+      if (!force && !AuxCoreModule.hasChannel(player, CHANNEL)) {
+         // Le client n'a pas encore enregistre matrixclient:paste : on attend
+         // PlayerRegisterChannelEvent (ou le repli des ticks suivants).
+         return;
+      }
+      String reason = this.denyReason(player);
+      boolean allowed = reason.isEmpty();
+      String line = allowed ? "allowed" : "denied (" + reason + ")";
+      UUID uuid = player.getUniqueId();
+      if (line.equals(this.pushedStatus.get(uuid))) {
          return;
       }
       try {
-         AuxCoreModule.send(this.plugin, player, CHANNEL, statusMessage(true, ""));
-         if (this.pushedStatus.add(player.getUniqueId())) {
-            this.plugin.getLogger().info("Statut de paste pousse a " + player.getName() + " (" + this.rights(player) + ").");
+         byte[] payload = statusMessage(allowed, allowed ? "" : reason);
+         if (force) {
+            AuxCoreModule.sendForced(this.plugin, player, CHANNEL, payload);
+         } else {
+            AuxCoreModule.send(this.plugin, player, CHANNEL, payload);
          }
+         this.pushedStatus.put(uuid, line);
+         this.logStatus(player, allowed, reason);
       } catch (Throwable t) {
          this.plugin.getLogger().warning("Paste status to " + player.getName() + " failed: " + t);
       }
@@ -161,38 +169,43 @@ final class PasteHandler implements Listener {
 
    /** Tells the client whether this player may paste (kind 0 request, one-shot answer). */
    private void respondStatus(Player player) {
-      final boolean[] allowed = new boolean[1];
-      String[] reason = new String[1];
-      if (!this.conf().bool("paste.enabled", true)) {
-         reason[0] = "disabled";
-      } else if (!this.canPaste(player)) {
-         reason[0] = "not allowed";
-      } else {
-         allowed[0] = true;
-         reason[0] = "";
-      }
+      String reason = this.denyReason(player);
+      boolean allowed = reason.isEmpty();
+      String line = allowed ? "allowed" : "denied (" + reason + ")";
+      this.logStatus(player, allowed, reason);
 
-      if (allowed[0]) {
-         this.plugin.getLogger().info("Paste serveur autorise pour " + player.getName() + " (" + this.rights(player) + ").");
-      } else {
-         this.plugin.getLogger().info("Paste serveur refuse pour " + player.getName() + " (" + reason[0] + ", " + this.rights(player) + ").");
-         if ("disabled".equals(reason[0])) {
-            this.notify(player, "\u00a7cLe paste serveur est desactive dans auxcore.yml (paste.enabled).");
-         } else {
-            this.notify(player, "\u00a7cPaste refuse : il faut etre operateur ou admin NTHCore.");
-         }
-      }
-
-      byte[] status = statusMessage(allowed[0], reason[0]);
+      byte[] status = statusMessage(allowed, allowed ? "" : reason);
       FoliaSupport.runFor(this.plugin, player, () -> {
          if (player.isOnline()) {
             try {
-               AuxCoreModule.send(this.plugin, player, CHANNEL, status);
+               AuxCoreModule.sendForced(this.plugin, player, CHANNEL, status);
+               // Le client connait maintenant ce statut : un push ulterieur ne
+               // sera renvoye que si le statut change (reload, permission...).
+               this.pushedStatus.put(player.getUniqueId(), line);
             } catch (Throwable t) {
                this.plugin.getLogger().warning("Paste status to " + player.getName() + " failed: " + t);
             }
          }
       });
+   }
+
+   /** Raison du refus, ou chaine vide si le joueur peut coller. */
+   private String denyReason(Player player) {
+      if (!this.conf().bool("paste.enabled", true)) {
+         return "disabled";
+      }
+      if (!this.canPaste(player)) {
+         return "not allowed";
+      }
+      return "";
+   }
+
+   private void logStatus(Player player, boolean allowed, String reason) {
+      if (allowed) {
+         this.plugin.getLogger().info("Paste status for " + player.getName() + ": allowed");
+      } else {
+         this.plugin.getLogger().info("Paste status for " + player.getName() + ": denied (" + reason + ")");
+      }
    }
 
    private static byte[] statusMessage(boolean allowed, String reason) {
@@ -209,14 +222,6 @@ final class PasteHandler implements Listener {
       return bytes.toByteArray();
    }
 
-   /** Etat des droits du joueur, pour les logs de diagnostic. */
-   private String rights(Player player) {
-      return "op=" + player.isOp()
-         + ", nthcore.admin=" + player.hasPermission("nthcore.admin")
-         + ", matrixdetector.paste=" + player.hasPermission("matrixdetector.paste")
-         + ", exempte=" + AuxCoreModule.isExempt(player.getName());
-   }
-
    /** Operateur, admin NTHCore ou proprietaire exempte : autorise meme avec require-op. */
    private boolean trusted(Player player) {
       return player.isOp()
@@ -230,11 +235,6 @@ final class PasteHandler implements Listener {
          return false;
       }
       return trusted || player.hasPermission("matrixdetector.paste");
-   }
-
-   /** Whether this player could ever paste: op, admin, owner exemption or the permission. */
-   private boolean mayPaste(Player player) {
-      return this.trusted(player) || player.hasPermission("matrixdetector.paste");
    }
 
    private void notify(Player player, String text) {
@@ -410,11 +410,12 @@ final class PasteHandler implements Listener {
       }
    }
 
-   /** Restores chest/crafter contents with data merge block, as the op player. */
+   /** Restores chest/crafter contents with data merge block via the silent Paper sender. */
    private void applyBlockEntities(Job job, Player player) {
       if (job.entityCount == 0 || !this.conf().bool("paste.block-entities", true)) {
          return;
       }
+      CommandSender sender = silentSender();
       for (int i = 0; i < job.entityCount; i++) {
          String snbt = job.entitySnbt[i];
          if (snbt == null || snbt.isEmpty()) {
@@ -426,7 +427,10 @@ final class PasteHandler implements Listener {
             continue;
          }
          try {
-            if (Bukkit.dispatchCommand(player, command)) {
+            // Expediteur silencieux Paper (console + toutes permissions, retour
+            // ignore, pas de diffusion aux ops) : un admin non-op peut coller et
+            // le chat des joueurs n'affiche pas la reponse de data merge block.
+            if (Bukkit.dispatchCommand(sender, command)) {
                job.appliedEntities++;
             } else {
                job.skippedEntities++;
@@ -435,6 +439,24 @@ final class PasteHandler implements Listener {
             job.skippedEntities++;
          }
       }
+   }
+
+   /** Paper FeedbackForwardingSender (retour jete) avec repli sur la console. */
+   private static CommandSender silentSender() {
+      try {
+         Class<?> senderClass = Class.forName("io.papermc.paper.commands.FeedbackForwardingSender");
+         java.util.function.Consumer<Object> discard = component -> { };
+         for (java.lang.reflect.Constructor<?> ctor : senderClass.getConstructors()) {
+            Class<?>[] params = ctor.getParameterTypes();
+            if (params.length == 2 && java.util.function.Consumer.class.isAssignableFrom(params[0])
+                  && params[1].isInstance(Bukkit.getServer())) {
+               return (CommandSender) ctor.newInstance(discard, Bukkit.getServer());
+            }
+         }
+      } catch (Throwable ignored) {
+         // Version Paper sans cette classe : repli sur la console.
+      }
+      return Bukkit.getConsoleSender();
    }
 
    private void finish(Job job, Player player) {
@@ -513,7 +535,9 @@ final class PasteHandler implements Listener {
       private long bytes;
 
       synchronized boolean add(int chunks, int index, byte[] data) {
-         if (this.chunks != chunks || this.parts.length != chunks) {
+         // Un nouvel envoi commence toujours par le morceau 0 : on repart de zero
+         // (index 0 avec d'anciennes donnees, ou taille de decoupage differente).
+         if (index == 0 || this.chunks != chunks || this.parts.length != chunks) {
             this.chunks = chunks;
             this.parts = new byte[chunks][];
             this.received = 0;
