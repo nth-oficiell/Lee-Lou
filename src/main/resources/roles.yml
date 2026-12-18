@@ -51,8 +51,6 @@ roles:
       - nthcore.kit.starter
       - nthcore.kit.mineur
       - nthcore.kit.fermier
-      - nthcore.kit.archer
-      - nthcore.kit.cuisinier
       - nthcore.kit.pvp
       - nthcore.shards
 

@@ -16,7 +16,7 @@ import java.util.logging.Level;
 /** Charge et recharge tous les fichiers YAML du plugin. */
 public final class Configs {
 
-    private static final int CONFIG_VERSION = 4;
+    private static final int CONFIG_VERSION = 5;
 
     public static final List<String> FILES = List.of(
             "config", "messages", "economy", "shop", "rewards", "quests",
@@ -114,6 +114,22 @@ public final class Configs {
         }
         boolean tabUpdated = migrateTab(conf);
         changed |= tabUpdated;
+        boolean nametagUpdated = false;
+        if (!conf.has("nametag.enabled")) {
+            conf.raw().set("nametag.enabled", true);
+            nametagUpdated = true;
+            changed = true;
+        }
+        if (!conf.has("nametag.format")) {
+            conf.raw().set("nametag.format", "&a{money}");
+            nametagUpdated = true;
+            changed = true;
+        }
+        if (!conf.has("nametag.height")) {
+            conf.raw().set("nametag.height", 0.55D);
+            nametagUpdated = true;
+            changed = true;
+        }
         if (version < CONFIG_VERSION) {
             conf.raw().set("config-version", CONFIG_VERSION);
             changed = true;
@@ -129,6 +145,9 @@ public final class Configs {
         }
         if (tabUpdated) {
             plugin.getLogger().info("Configuration : tab list mise a jour (en-tete/pied multi-lignes).");
+        }
+        if (nametagUpdated) {
+            plugin.getLogger().info("Configuration : argent au-dessus du pseudo active (section nametag).");
         }
     }
 

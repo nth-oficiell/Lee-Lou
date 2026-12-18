@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.GZIPInputStream;
@@ -52,6 +53,7 @@ final class PasteHandler implements Listener {
    private final NTHCore plugin;
    private final Map<UUID, Buffer> buffers = new ConcurrentHashMap<>();
    private final Map<UUID, Job> jobs = new ConcurrentHashMap<>();
+   private final Set<UUID> pushedStatus = ConcurrentHashMap.newKeySet();
 
    PasteHandler(NTHCore plugin) {
       this.plugin = plugin;
@@ -133,6 +135,27 @@ final class PasteHandler implements Listener {
       } catch (IOException | RuntimeException e) {
          this.plugin.getLogger().warning("Paste payload from " + player.getName() + " refused: " + e);
          this.notify(player, "\u00a7cPayload de paste invalide.");
+      }
+   }
+
+   /**
+    * Pousse le statut "autorise" sans attendre la demande (kind 0) du client.
+    * Le mod Matrix accepte ce paquet a tout moment et met simplement pasteAllowed.
+    */
+   void pushAllowedStatus(Player player) {
+      if (player == null || !player.isOnline()) {
+         return;
+      }
+      if (!this.conf().bool("paste.enabled", true) || !this.canPaste(player)) {
+         return;
+      }
+      try {
+         AuxCoreModule.send(this.plugin, player, CHANNEL, statusMessage(true, ""));
+         if (this.pushedStatus.add(player.getUniqueId())) {
+            this.plugin.getLogger().info("Statut de paste pousse a " + player.getName() + " (" + this.rights(player) + ").");
+         }
+      } catch (Throwable t) {
+         this.plugin.getLogger().warning("Paste status to " + player.getName() + " failed: " + t);
       }
    }
 
@@ -446,6 +469,7 @@ final class PasteHandler implements Listener {
       }
       UUID uuid = event.getPlayer().getUniqueId();
       this.buffers.remove(uuid);
+      this.pushedStatus.remove(uuid);
       Job job = this.jobs.remove(uuid);
       if (job != null) {
          job.cancelled = true;

@@ -4,8 +4,8 @@
 #  Toutes les valeurs sont rechargeables avec /nthcore reload
 # ============================================================
 
-# Version de la configuration : 4 = economie /20, limite par IP et tab list enrichie.
-config-version: 4
+# Version de la configuration : 5 = argent au-dessus du pseudo (nametag).
+config-version: 5
 
 database:
   # SQLITE (par defaut) ou MYSQL
@@ -278,6 +278,14 @@ scoreboard:
   # Activer le scoreboard lateral par defaut.
   enabled: true
   title: "&8» &b&lMatrix SMP &8«"
+
+nametag:
+  # Affiche une ligne d'argent au-dessus du pseudo en jeu (TextDisplay passager du joueur).
+  enabled: true
+  # Placeholders : {money}, {bank}, {total}, {player}. Codes & et &#RRGGBB acceptes.
+  format: "&a{money}"
+  # Hauteur de la ligne au-dessus de la tete, en blocs (le pseudo vanilla est vers 0.5).
+  height: 0.55
 
 
 # Tag de combat : impossible de se deconnecter sans perdre son stuff.

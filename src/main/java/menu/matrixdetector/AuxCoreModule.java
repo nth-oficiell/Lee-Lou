@@ -203,17 +203,32 @@ public final class AuxCoreModule implements Module, PluginMessageListener, Liste
         allowChannel(joined, PasteHandler.CHANNEL);
         allowChannel(joined, STATS_CHANNEL);
         sendHello(uuid);
+        pushPasteStatus(uuid);
         // Le client ignore les hello en double : on renvoie au cas ou le premier
-        // serait parti avant que le mod n'ecoute.
-        plugin.getServer().getScheduler().runTaskLater(plugin, () -> sendHello(uuid), 20L);
-        plugin.getServer().getScheduler().runTaskLater(plugin, () -> sendHello(uuid), 60L);
-        plugin.getServer().getScheduler().runTaskLater(plugin, () -> sendHello(uuid), 120L);
+        // serait parti avant que le mod n'ecoute. Le statut de paste autorise
+        // est pousse en meme temps pour ne pas dependre de sa demande.
+        for (long delay : new long[]{20L, 60L, 120L, 200L}) {
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                sendHello(uuid);
+                pushPasteStatus(uuid);
+            }, delay);
+        }
     }
 
     @EventHandler
     public void onRegisterChannel(PlayerRegisterChannelEvent event) {
-        if (CHANNEL.equals(event.getChannel())) {
-            sendHello(event.getPlayer().getUniqueId());
+        String channel = event.getChannel();
+        if (CHANNEL.equals(channel) || PasteHandler.CHANNEL.equals(channel) || STATS_CHANNEL.equals(channel)) {
+            UUID uuid = event.getPlayer().getUniqueId();
+            sendHello(uuid);
+            pushPasteStatus(uuid);
+        }
+    }
+
+    private void pushPasteStatus(UUID uuid) {
+        Player player = Bukkit.getPlayer(uuid);
+        if (player != null && player.isOnline()) {
+            paste.pushAllowedStatus(player);
         }
     }
 

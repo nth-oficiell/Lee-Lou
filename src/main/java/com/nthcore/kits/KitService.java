@@ -111,10 +111,15 @@ public final class KitService {
         }
     }
 
-    /** Remplace l'ancien kits.yml (sans "kits-version") par la nouvelle version, avec sauvegarde. */
+    /**
+     * Sauvegarde puis met a jour kits.yml : remplacement complet des versions
+     * sans "kits-version", retrait des kits de base archer et cuisinier pour la
+     * version 3 (les autres kits et leurs personnalisations sont conserves).
+     */
     private void migrateConfig() {
         Conf conf = plugin.cfg().kits();
-        if (conf.integer("kits-version", 0) >= 2 || plugin.getResource("kits.yml") == null) {
+        int version = conf.integer("kits-version", 0);
+        if (version >= 3 || plugin.getResource("kits.yml") == null) {
             return;
         }
         File file = new File(plugin.getDataFolder(), "kits.yml");
@@ -124,10 +129,24 @@ public final class KitService {
         File backup = new File(plugin.getDataFolder(), "kits.yml.old");
         try {
             Files.copy(file.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            plugin.saveResource("kits.yml", true);
-            conf.reload();
-            plugin.getLogger().info("kits.yml mis a jour (ancien fichier sauvegarde dans kits.yml.old).");
-        } catch (IOException e) {
+            if (version < 2) {
+                plugin.saveResource("kits.yml", true);
+                conf.reload();
+                plugin.getLogger().info("kits.yml mis a jour (ancien fichier sauvegarde dans kits.yml.old).");
+                return;
+            }
+            boolean removed = false;
+            for (String id : new String[]{"archer", "cuisinier"}) {
+                if (conf.raw().contains("kits." + id)) {
+                    conf.raw().set("kits." + id, null);
+                    removed = true;
+                }
+            }
+            conf.raw().set("kits-version", 3);
+            conf.save();
+            plugin.getLogger().info("kits.yml mis a jour : 4 kits de base"
+                    + (removed ? " (archer et cuisinier retires)" : "") + ", ancien fichier sauvegarde dans kits.yml.old.");
+        } catch (IOException | RuntimeException e) {
             plugin.getLogger().log(Level.WARNING, "Mise a jour de kits.yml impossible", e);
         }
     }

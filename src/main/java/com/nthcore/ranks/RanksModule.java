@@ -12,6 +12,7 @@ public final class RanksModule implements Module {
     private Prefixes prefixes;
     private TabList tab;
     private Sidebar sidebar;
+    private Nametags nametags;
 
     public RanksModule(NTHCore plugin) {
         this.plugin = plugin;
@@ -31,10 +32,12 @@ public final class RanksModule implements Module {
         }
         this.tab = new TabList(plugin, prefixes);
         this.sidebar = new Sidebar(plugin, prefixes);
+        this.nametags = new Nametags(plugin);
 
         Bukkit.getPluginManager().registerEvents(new ChatFormat(prefixes), plugin);
         Bukkit.getPluginManager().registerEvents(tab, plugin);
         Bukkit.getPluginManager().registerEvents(sidebar, plugin);
+        Bukkit.getPluginManager().registerEvents(nametags, plugin);
 
         plugin.command("prefix", new PrefixCommand(plugin, prefixes));
         ToggleCommand toggle = new ToggleCommand(plugin, tab, sidebar);
@@ -43,8 +46,10 @@ public final class RanksModule implements Module {
 
         plugin.timer(tab::refreshAll, 20L, 20L);
         plugin.timer(sidebar::refreshAll, 20L, 20L);
+        plugin.timer(nametags::refreshAll, 20L, 20L);
         tab.refreshAll();
         sidebar.refreshAll();
+        nametags.refreshAll();
     }
 
     @Override
@@ -55,6 +60,9 @@ public final class RanksModule implements Module {
         if (sidebar != null) {
             sidebar.resetAll();
         }
+        if (nametags != null) {
+            nametags.resetAll();
+        }
     }
 
     @Override
@@ -64,6 +72,9 @@ public final class RanksModule implements Module {
         }
         if (sidebar != null) {
             sidebar.refreshAll();
+        }
+        if (nametags != null) {
+            nametags.refreshAll();
         }
     }
 
