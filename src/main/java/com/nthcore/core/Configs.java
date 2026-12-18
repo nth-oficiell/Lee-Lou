@@ -5,6 +5,9 @@ import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,7 +16,7 @@ import java.util.logging.Level;
 /** Charge et recharge tous les fichiers YAML du plugin. */
 public final class Configs {
 
-    private static final int CONFIG_VERSION = 3;
+    private static final int CONFIG_VERSION = 4;
 
     public static final List<String> FILES = List.of(
             "config", "messages", "economy", "shop", "rewards", "quests",
@@ -37,18 +40,30 @@ public final class Configs {
         migrateMessages();
     }
 
-    /** Met a jour le texte par defaut de kits.edit.given des anciens messages.yml. */
+    /** Met a jour les textes par defaut des anciens messages.yml. */
     private void migrateMessages() {
         Conf conf = confs.get("messages");
         if (conf == null) {
             return;
         }
-        String old = "&aKit donne (&f{count} &aobjet(s)). Equipe-le, modifie-le puis applique ton inventaire.";
-        if (old.equals(conf.raw().getString("kits.edit.given"))) {
+        boolean changed = false;
+        String oldGiven = "&aKit donne (&f{count} &aobjet(s)). Equipe-le, modifie-le puis applique ton inventaire.";
+        if (oldGiven.equals(conf.raw().getString("kits.edit.given"))) {
             conf.raw().set("kits.edit.given",
                     "&aKit donne (&f{count} &aobjet(s)). Equipe-le, modifie-le puis rouvre &f/kit edit {kit} &aet applique ton inventaire.");
+            changed = true;
+        }
+        if ("&aTab list personnalisée activée.".equals(conf.raw().getString("tab.enabled"))) {
+            conf.raw().set("tab.enabled", "&aEn-tête et pied de la tab list activés.");
+            changed = true;
+        }
+        if ("&7Tab list personnalisée désactivée.".equals(conf.raw().getString("tab.disabled"))) {
+            conf.raw().set("tab.disabled", "&7En-tête et pied de la tab list désactivés.");
+            changed = true;
+        }
+        if (changed) {
             conf.save();
-            plugin.getLogger().info("Messages : texte kits.edit.given mis a jour.");
+            plugin.getLogger().info("Messages : textes par defaut mis a jour.");
         }
     }
 
@@ -97,6 +112,8 @@ public final class Configs {
             changed = true;
             altAdded = true;
         }
+        boolean tabUpdated = migrateTab(conf);
+        changed |= tabUpdated;
         if (version < CONFIG_VERSION) {
             conf.raw().set("config-version", CONFIG_VERSION);
             changed = true;
@@ -109,6 +126,47 @@ public final class Configs {
         }
         if (altAdded) {
             plugin.getLogger().info("Configuration : section alt-limit ajoutee (3 comptes max par IP).");
+        }
+        if (tabUpdated) {
+            plugin.getLogger().info("Configuration : tab list mise a jour (en-tete/pied multi-lignes).");
+        }
+    }
+
+    /** Remplace l'ancien en-tete/pied par defaut et ajoute tab.max-name-length. */
+    private boolean migrateTab(Conf conf) {
+        boolean changed = false;
+        String oldHeader = "&8» &b&lMatrix SMP &8«";
+        String oldFooterConfig = "&7{online}&8/&7{max} joueurs &8• &bMatrix SMP";
+        String oldFooterCode = "&7{online}&8/&7{max} joueurs &8• &bplay.nth";
+        YamlConfiguration defaults = bundledConfigDefaults();
+        List<String> defaultHeader = defaults == null ? List.of() : defaults.getStringList("tab.header");
+        List<String> defaultFooter = defaults == null ? List.of() : defaults.getStringList("tab.footer");
+        String header = conf.raw().getString("tab.header");
+        if (oldHeader.equals(header) && !defaultHeader.isEmpty()) {
+            conf.raw().set("tab.header", defaultHeader);
+            changed = true;
+        }
+        String footer = conf.raw().getString("tab.footer");
+        if ((oldFooterConfig.equals(footer) || oldFooterCode.equals(footer)) && !defaultFooter.isEmpty()) {
+            conf.raw().set("tab.footer", defaultFooter);
+            changed = true;
+        }
+        if (!conf.has("tab.max-name-length")) {
+            conf.raw().set("tab.max-name-length", 64);
+            changed = true;
+        }
+        return changed;
+    }
+
+    /** Valeurs par defaut du config.yml livre dans le JAR (source unique des textes de tab). */
+    public YamlConfiguration bundledConfigDefaults() {
+        try (InputStream stream = plugin.getResource("config.yml")) {
+            if (stream == null) {
+                return null;
+            }
+            return YamlConfiguration.loadConfiguration(new InputStreamReader(stream, StandardCharsets.UTF_8));
+        } catch (IOException | RuntimeException e) {
+            return null;
         }
     }
 

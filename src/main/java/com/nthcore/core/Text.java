@@ -11,7 +11,8 @@ import java.util.Locale;
 /** Utilitaires de texte, d'argent et de duree. Tous les affichages sont en francais. */
 public final class Text {
 
-    private static final DecimalFormat MONEY = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.FRANCE));
+    private static final ThreadLocal<DecimalFormat> MONEY = ThreadLocal.withInitial(
+            () -> new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.FRANCE)));
 
     private Text() {
     }
@@ -51,16 +52,42 @@ public final class Text {
         int r2 = Integer.parseInt(to.substring(1, 3), 16);
         int g2 = Integer.parseInt(to.substring(3, 5), 16);
         int b2 = Integer.parseInt(to.substring(5, 7), 16);
-        int length = text.length();
+        // Seuls les caracteres visibles comptent : &l, &r, etc. restent des codes.
+        int visible = 0;
+        for (int i = 0; i < text.length(); ) {
+            char current = text.charAt(i);
+            if (current == '&' && i + 1 < text.length() && isLegacyCode(text.charAt(i + 1))) {
+                i += 2;
+                continue;
+            }
+            int codePoint = text.codePointAt(i);
+            i += Character.charCount(codePoint);
+            visible++;
+        }
         StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < length; i++) {
-            double ratio = length <= 1 ? 0D : (double) i / (double) (length - 1);
+        int index = 0;
+        for (int i = 0; i < text.length(); ) {
+            char current = text.charAt(i);
+            if (current == '&' && i + 1 < text.length() && isLegacyCode(text.charAt(i + 1))) {
+                sb.append(current).append(text.charAt(i + 1));
+                i += 2;
+                continue;
+            }
+            int codePoint = text.codePointAt(i);
+            int length = Character.charCount(codePoint);
+            double ratio = visible <= 1 ? 0D : (double) index / (double) (visible - 1);
             int r = (int) Math.round(r1 + (r2 - r1) * ratio);
             int g = (int) Math.round(g1 + (g2 - g1) * ratio);
             int b = (int) Math.round(b1 + (b2 - b1) * ratio);
-            sb.append(hexCode(r, g, b)).append(text.charAt(i));
+            sb.append(hexCode(r, g, b)).appendCodePoint(codePoint);
+            index++;
+            i += length;
         }
         return sb.toString();
+    }
+
+    private static boolean isLegacyCode(char value) {
+        return "0123456789abcdefklmnor".indexOf(Character.toLowerCase(value)) >= 0;
     }
 
     private static String applyHex(String input) {
@@ -108,7 +135,7 @@ public final class Text {
 
     /** Formate un montant en centimes en gardant les decimales uniquement si necessaires. */
     public static String moneyD(long cents) {
-        String raw = MONEY.format(cents / 100.0D);
+        String raw = MONEY.get().format(cents / 100.0D);
         if (raw.endsWith(",00")) {
             raw = raw.substring(0, raw.length() - 3);
         }

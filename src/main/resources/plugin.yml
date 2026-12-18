@@ -256,7 +256,7 @@ commands:
     usage: /boosty <joueur|all> <money|xp|shards|all> <multiplicateur> <duree>
     aliases: [boost]
   tab:
-    description: Active ou desactive la tab list personnalisee.
+    description: Active ou desactive l'en-tete et le pied personnalises de ta tab list.
     usage: /tab
   scoreboard:
     description: Active ou desactive le scoreboard.
@@ -560,7 +560,7 @@ permissions:
     description: Gerer les prefixes des joueurs.
     default: op
   nthcore.tab:
-    description: Activer la tab list personnalisee.
+    description: Afficher l'en-tete et le pied personnalises de la tab list.
     default: true
   nthcore.scoreboard:
     description: Activer le scoreboard.

@@ -6,6 +6,7 @@ import com.nthcore.core.Players;
 import com.nthcore.core.Text;
 import com.nthcore.model.Account;
 import com.nthcore.profile.command.LeaderboardCommand;
+import com.nthcore.ranks.RanksModule;
 import com.nthcore.profile.command.NickCommand;
 import com.nthcore.profile.command.ProfileCommand;
 import com.nthcore.profile.command.SettingsCommand;
@@ -185,26 +186,33 @@ public final class ProfileModule implements Module, Listener {
         return null;
     }
 
-    public String displayTag(Account account) {
+    /** Titre brut (codes couleur & compris), ou chaine vide. */
+    private String rawTag(Account account) {
         Tag tag = account == null ? null : tag(account.tag);
-        return tag == null ? "" : Text.color(tag.display());
+        return tag == null ? "" : tag.display();
     }
 
-    public void applyDisplay(Player player) {
-        Account account = plugin.accounts().get(player.getUniqueId());
+    /** Titre + pseudo/nick en brut (codes couleur & compris), sans prefixe de role. */
+    public String rawDisplayName(Player player) {
+        Account account = plugin.accounts().get(player.getUniqueId(), player.getName());
         String nick = account.nick == null || account.nick.isBlank() ? player.getName() : account.nick;
-        String tagDisplay = displayTag(account);
+        String tagDisplay = rawTag(account);
         String tagFormat = plugin.cfg().main().str("profile.tag-format", "&8[{tag}&8] &f");
         String nickFormat = plugin.cfg().main().str("profile.nick-format", "&b{nick}");
         String prefix = tagDisplay.isEmpty() ? "" : tagFormat.replace("{tag}", tagDisplay);
-        String name = prefix + nickFormat.replace("{nick}", nick);
-        player.setDisplayName(Text.color(name));
-        String plain = Text.plain(name);
-        String listName = plain.length() > 16 ? plain.substring(0, 16) : plain;
-        try {
-            player.setPlayerListName(Text.color(listName));
-        } catch (IllegalArgumentException ignored) {
-            player.setPlayerListName(plain.substring(0, Math.min(16, plain.length())));
+        return prefix + nickFormat.replace("{nick}", nick);
+    }
+
+    /** Applique le nom au-dessus de la tete et met a jour la tab list. */
+    public void applyDisplay(Player player) {
+        if (player == null) {
+            return;
+        }
+        player.setDisplayName(Text.color(rawDisplayName(player)));
+        RanksModule ranks = plugin.modules() == null ? null
+                : plugin.modules().get("ranks", RanksModule.class);
+        if (ranks != null) {
+            ranks.refreshTab(player);
         }
     }
 

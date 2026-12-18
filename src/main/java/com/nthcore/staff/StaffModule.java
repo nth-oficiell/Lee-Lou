@@ -3,6 +3,7 @@ package com.nthcore.staff;
 import com.nthcore.NTHCore;
 import com.nthcore.core.Module;
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 
 /** Module staff : inventaires, enderchests et vanish. */
 public final class StaffModule implements Module {
@@ -45,5 +46,10 @@ public final class StaffModule implements Module {
 
     public VanishService vanish() {
         return vanish;
+    }
+
+    /** Nombre de joueurs visibles par ce spectateur (les joueurs en vanish qu'il ne voit pas sont exclus). */
+    public int visibleOnline(Player viewer) {
+        return vanish == null ? Bukkit.getOnlinePlayers().size() : vanish.visibleOnlineCount(viewer);
     }
 }

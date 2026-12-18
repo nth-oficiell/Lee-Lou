@@ -3,6 +3,7 @@ package com.nthcore.ranks;
 import com.nthcore.NTHCore;
 import com.nthcore.core.Module;
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 
 /** Module de personnalisation : prefixes SQL, chat, tab list et sidebar. */
 public final class RanksModule implements Module {
@@ -40,7 +41,7 @@ public final class RanksModule implements Module {
         plugin.command("tab", toggle);
         plugin.command("scoreboard", toggle);
 
-        plugin.timer(tab::refreshAll, 40L, 40L);
+        plugin.timer(tab::refreshAll, 20L, 20L);
         plugin.timer(sidebar::refreshAll, 20L, 20L);
         tab.refreshAll();
         sidebar.refreshAll();
@@ -73,5 +74,12 @@ public final class RanksModule implements Module {
 
     public Prefixes prefixes() {
         return prefixes;
+    }
+
+    /** Met a jour le nom d'un joueur dans la tab list (apres un changement de prefixe, titre ou nick). */
+    public void refreshTab(Player player) {
+        if (tab != null) {
+            tab.refreshName(player);
+        }
     }
 }

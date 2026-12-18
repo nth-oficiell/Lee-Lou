@@ -61,17 +61,14 @@ public final class KitEditGui extends Gui {
             if (index >= SLOTS.length) {
                 break;
             }
-            final ItemStack display = item.clone();
-            set(SLOTS[index], display, event -> {
+            final int itemIndex = index;
+            set(SLOTS[index], item.clone(), event -> {
                 Fx.click(player);
                 List<ItemStack> items = new ArrayList<>(kit.items());
-                int removeIndex = indexOf(items, display);
-                if (removeIndex >= 0) {
-                    ItemStack removed = items.remove(removeIndex);
-                    kit = service.withItems(kit, items);
-                    service.update(kit);
-                    plugin.msg().send(player, "kits.edit.removed", "item", Items.displayName(removed));
-                }
+                ItemStack removed = items.remove(itemIndex);
+                kit = service.withItems(kit, items);
+                service.update(kit);
+                plugin.msg().send(player, "kits.edit.removed", "item", Items.displayName(removed));
                 refresh();
             });
             index++;
@@ -293,12 +290,4 @@ public final class KitEditGui extends Gui {
         closeButton(49);
     }
 
-    private static int indexOf(List<ItemStack> items, ItemStack target) {
-        for (int i = 0; i < items.size(); i++) {
-            if (items.get(i).isSimilar(target)) {
-                return i;
-            }
-        }
-        return -1;
-    }
 }

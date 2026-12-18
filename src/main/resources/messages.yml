@@ -579,8 +579,8 @@ rankprefix:
   too-long: "&cPréfixe trop long (24 caractères visibles maximum)."
 
 tab:
-  enabled: "&aTab list personnalisée activée."
-  disabled: "&7Tab list personnalisée désactivée."
+  enabled: "&aEn-tête et pied de la tab list activés."
+  disabled: "&7En-tête et pied de la tab list désactivés."
 
 scoreboard:
   enabled: "&aScoreboard activé."

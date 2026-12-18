@@ -35,6 +35,22 @@ public final class VanishService implements Listener {
         return vanished.contains(uuid);
     }
 
+    /**
+     * Nombre de joueurs visibles par ce spectateur : les joueurs en vanish
+     * qu'il n'a pas le droit de voir ne sont pas comptes.
+     */
+    public int visibleOnlineCount(Player viewer) {
+        boolean see = viewer != null && viewer.hasPermission(SEE_PERMISSION);
+        int count = 0;
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            if (!see && viewer != null && !online.equals(viewer) && vanished.contains(online.getUniqueId())) {
+                continue;
+            }
+            count++;
+        }
+        return count;
+    }
+
     /** Bascule le vanish et retourne le nouvel etat. */
     public boolean toggle(Player player) {
         if (vanished.remove(player.getUniqueId())) {

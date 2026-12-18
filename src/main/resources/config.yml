@@ -4,8 +4,8 @@
 #  Toutes les valeurs sont rechargeables avec /nthcore reload
 # ============================================================
 
-# Version de la configuration : 3 = economie /20 + limite de comptes par IP.
-config-version: 3
+# Version de la configuration : 4 = economie /20, limite par IP et tab list enrichie.
+config-version: 4
 
 database:
   # SQLITE (par defaut) ou MYSQL
@@ -260,9 +260,19 @@ menu:
         - "&7Fermer le menu."
 
 tab:
-  # En-tete et pied de la tab list personnalisee.
-  header: "&8» &b&lMatrix SMP &8«"
-  footer: "&7{online}&8/&7{max} joueurs &8• &bMatrix SMP"
+  # En-tete et pied de la tab list personnalisee (plusieurs lignes possibles).
+  # Placeholders : {player}, {display}, {role}, {prefix}, {online}, {max},
+  # {ping}, {tps}, {money}, {world}. Codes &, &#RRGGBB et <gradient> acceptes.
+  header:
+    - "&8&m━━━━━━━━━━━━━━━━━━━━━━━━"
+    - "&b&l✦ &r<gradient:#22d3ee:#a855f7>&lMATRIX SMP</gradient> &b&l✦"
+    - "&7Bienvenue &f{player} &8• &7Rôle : {role}"
+  footer:
+    - "&8&m━━━━━━━━━━━━━━━━━━━━━━━━"
+    - "&7En ligne &8» &a{online}&8/&7{max} &8• &7Ping &8» &f{ping}&7ms &8• &7TPS &8» &f{tps}"
+    - "&b/shop &8• &b/kit &8• &b/menu"
+  # Longueur visible maximale du nom affiche dans la tab list (0 = illimite).
+  max-name-length: 64
 
 scoreboard:
   # Activer le scoreboard lateral par defaut.

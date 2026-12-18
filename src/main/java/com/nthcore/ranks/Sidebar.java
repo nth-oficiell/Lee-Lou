@@ -3,6 +3,7 @@ package com.nthcore.ranks;
 import com.nthcore.NTHCore;
 import com.nthcore.core.Text;
 import com.nthcore.model.Account;
+import com.nthcore.staff.StaffModule;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -149,7 +150,10 @@ public final class Sidebar implements Listener {
         lines.add("&7Banque &8» &6" + Text.money(plugin.economy().bank(player.getUniqueId())));
         lines.add("&7Kills &8» &c" + account.kills + " &8/ &7Morts &8» &f" + account.deaths);
         lines.add("&7Ping &8» &f" + player.getPing() + "ms");
-        lines.add("&7En ligne &8» &f" + Bukkit.getOnlinePlayers().size());
+        StaffModule staff = plugin.modules() == null ? null
+                : plugin.modules().get("staff", StaffModule.class);
+        int online = staff == null ? Bukkit.getOnlinePlayers().size() : staff.visibleOnline(player);
+        lines.add("&7En ligne &8» &f" + online);
         lines.add(SEPARATOR);
         lines.add("&bplay.nth");
         return lines;
