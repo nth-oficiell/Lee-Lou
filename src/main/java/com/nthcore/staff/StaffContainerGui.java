@@ -73,17 +73,13 @@ public final class StaffContainerGui extends Gui {
         if (canEdit()) {
             set(45, Items.of(editing ? Material.LIME_DYE : Material.GRAY_DYE,
                     editing ? "&a&lMode edition actif" : "&7&lMode edition",
-                    List.of("&7Modifier l'inventaire de &f" + target.getName() + "&7.",
-                            "&8Les changements sont immediats.",
-                            "",
-                            "&eClic pour basculer")));
+                    List.of("&7Modifier l'inventaire de &f" + target.getName())));
         }
         set(49, Items.of(Material.BOOK, "&b&l" + target.getName(),
-                List.of("&7Consultation en temps reel",
-                        "&7Inventaire : " + (ender ? "enderchest" : "inventaire"),
-                        "&7Mode : " + (editing ? "&aedition" : "&7lecture seule"),
+                List.of("&7Inventaire : &f" + (ender ? "enderchest" : "inventaire"),
+                        "&7Mode : " + (editing ? "&aedition" : "&7lecture"),
                         "&7Modifications : &f" + changes)));
-        set(53, Items.button(Material.BARRIER, "&c&lFermer", List.of("&7Fermer cette interface.")));
+        set(53, Items.button(Material.BARRIER, "&c&lFermer", List.of()));
     }
 
     private boolean canEdit() {

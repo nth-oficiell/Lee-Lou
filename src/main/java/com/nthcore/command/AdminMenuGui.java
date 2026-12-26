@@ -23,38 +23,29 @@ public final class AdminMenuGui extends Gui {
 
     @Override
     public int rows() {
-        return 5;
+        return 4;
     }
 
     @Override
     public void render() {
         frame();
-        set(4, Items.of(Material.NETHER_STAR, "&c&lAdministration", List.of(
-                "&7Outils rapides pour gerer le serveur.",
-                "&7Maintenance : " + (plugin.cfg().main().bool("maintenance.enabled", false)
-                        ? "&cactive" : "&ainactive"))));
+        boolean maintenance = plugin.cfg().main().bool("maintenance.enabled", false);
+        set(4, Items.of(Material.NETHER_STAR, "&c&lAdministration",
+                List.of("&7Maintenance : " + (maintenance ? "&cactive" : "&ainactive"))));
 
-        command(10, Material.REDSTONE, "&a&lRecharger NTHCore",
-                List.of("&7Recharge la configuration et les modules."), "nthcore reload");
-        command(11, Material.BOOK, "&b&lModules",
-                List.of("&7Affiche l'etat de tous les modules."), "nthcore modules");
-        command(12, Material.NAME_TAG, "&d&lEditeur de roles",
-                List.of("&7Gerer les roles, prefixes et permissions."), "role gui");
-        command(13, Material.CHEST, "&6&lEditeur de boutique",
-                List.of("&7Modifier les prix d'achat et de vente."), "shop admin");
-        command(14, Material.ENDER_CHEST, "&a&lKits",
-                List.of("&7Ouvrir les kits.", "&7Edition : &f/kit edit <kit>"), "kit");
-        command(15, Material.AMETHYST_SHARD, "&b&lShards",
-                List.of("&7Ouvrir la boutique de shards."), "shards");
-        command(16, Material.BEACON, "&e&lBoost",
-                List.of("&7Voir les boosts actifs."), "boosty info");
-        command(17, Material.BOOKSHELF, "&6&lStats du serveur",
-                List.of("&7Joueurs, economie, ventes et BedWars."), "stats-serveur");
+        int[] top = centeredSlots(1, 7);
+        command(top[0], Material.REDSTONE, "&a&lRecharger NTHCore", List.of(), "nthcore reload");
+        command(top[1], Material.BOOK, "&b&lModules", List.of(), "nthcore modules");
+        command(top[2], Material.NAME_TAG, "&d&lEditeur de roles", List.of(), "role gui");
+        command(top[3], Material.CHEST, "&6&lEditeur de boutique", List.of(), "shop admin");
+        command(top[4], Material.ENDER_CHEST, "&a&lKits", List.of("&7Edition : &f/kit edit <kit>"), "kit");
+        command(top[5], Material.AMETHYST_SHARD, "&b&lShards", List.of(), "shards");
+        command(top[6], Material.BEACON, "&e&lBoost", List.of(), "boosty info");
 
-        set(20, Items.button(Material.PAPER, "&e&lAnnonce",
-                        List.of("&7Envoyer une annonce a tout le serveur.",
-                                "&7Format : &fTitre | message &7ou &fmessage&7.", "",
-                                "&eClic pour saisir le message")),
+        int[] bottom = centeredSlots(2, 6);
+        command(bottom[0], Material.BOOKSHELF, "&6&lStats du serveur", List.of(), "stats-serveur");
+        set(bottom[1], Items.button(Material.PAPER, "&e&lAnnonce",
+                        List.of("&7Format : &fTitre | message")),
                 event -> {
                     Fx.click(player);
                     plugin.input().ask(player, "Annonce (Titre | message, ou message) ?", input -> {
@@ -67,11 +58,8 @@ public final class AdminMenuGui extends Gui {
                         new AdminMenuGui(plugin, player).open();
                     });
                 });
-        set(21, Items.button(Material.REDSTONE_TORCH, "&c&lMaintenance",
-                        List.of("&7Basculer le mode maintenance.",
-                                "&7Etat : " + (plugin.cfg().main().bool("maintenance.enabled", false)
-                                        ? "&cactive" : "&ainactive"),
-                                "", "&eClic pour basculer")),
+        set(bottom[2], Items.button(Material.REDSTONE_TORCH, "&c&lMaintenance",
+                        List.of("&7Etat : " + (maintenance ? "&cactive" : "&ainactive"))),
                 event -> {
                     Fx.click(player);
                     player.closeInventory();
@@ -80,9 +68,7 @@ public final class AdminMenuGui extends Gui {
                         new AdminMenuGui(plugin, player).open();
                     }, 1L);
                 });
-        set(22, Items.button(Material.WRITABLE_BOOK, "&6&lMessage de maintenance",
-                        List.of("&7Modifier le message affiche aux joueurs",
-                                "&7pendant la maintenance.", "", "&eClic pour saisir")),
+        set(bottom[3], Items.button(Material.WRITABLE_BOOK, "&6&lMessage de maintenance", List.of()),
                 event -> {
                     Fx.click(player);
                     plugin.input().ask(player, "Message de maintenance ?", input -> {
@@ -90,12 +76,10 @@ public final class AdminMenuGui extends Gui {
                         new AdminMenuGui(plugin, player).open();
                     });
                 });
-        command(23, Material.IRON_CHESTPLATE, "&c&lMenu staff",
-                List.of("&7Gamemode, tp, give, vanish, freeze, invsee."), "staffmenu");
-        command(24, Material.COMPARATOR, "&7&lParametres",
-                List.of("&7Ouvrir les parametres joueur."), "settings");
+        command(bottom[4], Material.IRON_CHESTPLATE, "&c&lMenu staff", List.of(), "staffmenu");
+        command(bottom[5], Material.COMPARATOR, "&7&lParametres", List.of(), "settings");
 
-        closeButton(40);
+        closeButton(31);
     }
 
     private void command(int slot, Material material, String name, List<String> lore, String command) {

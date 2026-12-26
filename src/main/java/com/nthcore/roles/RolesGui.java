@@ -37,12 +37,9 @@ public final class RolesGui extends PaginatedGui<RolesModule.RoleDef> {
     protected ItemStack entryItem(RolesModule.RoleDef def) {
         List<String> lore = new ArrayList<>();
         lore.add("&7Prefixe : " + Text.color(def.prefix()));
-        lore.add("&7Poids : &f" + def.weight());
-        lore.add("&7Par defaut : " + (def.defaultRole() ? "&aoui" : "&cnon"));
+        lore.add("&7Poids : &f" + def.weight() + " &8• &7Defaut : " + (def.defaultRole() ? "&aoui" : "&cnon"));
         lore.add("&7Permissions : &f" + def.permissions().size());
         lore.add("&7Heritage : &f" + (def.inherit().isEmpty() ? "aucun" : String.join(", ", def.inherit())));
-        lore.add("");
-        lore.add("&eClic pour editer");
         return Items.of(Material.NAME_TAG, "&b&l" + def.id(), lore);
     }
 
@@ -53,8 +50,8 @@ public final class RolesGui extends PaginatedGui<RolesModule.RoleDef> {
 
     @Override
     protected void renderFooter() {
-        set(51, Items.button(Material.EMERALD, "&a&lCreer un role",
-                        List.of("&7Creer un nouveau role sans editer le YAML.", "", "&eClic pour saisir l'identifiant")),
+        set(41, Items.button(Material.EMERALD, "&a&lCreer un role",
+                        List.of("&7Creer un nouveau role.")),
                 event -> {
                     Fx.click(player);
                     plugin.input().ask(player, "Identifiant du nouveau role ? (ex: helper)", id -> {
@@ -103,11 +100,9 @@ public final class RolesGui extends PaginatedGui<RolesModule.RoleDef> {
                 closeButton(31);
                 return;
             }
+            // Rangee 1 : reglages principaux et permissions.
             set(10, Items.button(Material.PAPER, "&e&lPrefixe",
-                            List.of("&7Prefixe actuel : " + Text.color(def.prefix()),
-                                    "&7Supporte &f<gradient:#ff0000:#00ff00>texte</gradient>",
-                                    "&7et les codes &f&#RRGGBB&7.",
-                                    "", "&eClic pour modifier")),
+                            List.of("&7Actuel : " + Text.color(def.prefix()))),
                     event -> {
                         Fx.click(player);
                         plugin.input().ask(player, "Nouveau prefixe pour " + roleId + " ?", input -> {
@@ -118,9 +113,7 @@ public final class RolesGui extends PaginatedGui<RolesModule.RoleDef> {
                         });
                     });
             set(11, Items.button(Material.EXPERIENCE_BOTTLE, "&b&lPoids",
-                            List.of("&7Poids actuel : &f" + def.weight(),
-                                    "&7Le role de poids le plus eleve gagne.",
-                                    "", "&eClic pour modifier")),
+                            List.of("&7Actuel : &f" + def.weight())),
                     event -> {
                         Fx.click(player);
                         plugin.input().ask(player, "Nouveau poids pour " + roleId + " ? (nombre)", input -> {
@@ -135,8 +128,8 @@ public final class RolesGui extends PaginatedGui<RolesModule.RoleDef> {
                         });
                     });
             set(12, Items.button(def.defaultRole() ? Material.BEACON : Material.GLASS,
-                            "&d&lRole par defaut : " + (def.defaultRole() ? "&aoui" : "&cnon"),
-                            List.of("&7Donne ce role a tous les joueurs.", "", "&eClic pour basculer")),
+                            "&d&lDefaut : " + (def.defaultRole() ? "&aoui" : "&cnon"),
+                            List.of("&7Donne ce role a tous les joueurs.")),
                     event -> {
                         Fx.click(player);
                         module.setDefaultRole(roleId, !def.defaultRole());
@@ -144,49 +137,32 @@ public final class RolesGui extends PaginatedGui<RolesModule.RoleDef> {
                                 "value", !def.defaultRole() ? "defaut" : "non-defaut");
                         refresh();
                     });
-            set(13, Items.button(Material.TNT, "&c&lSupprimer le role",
-                            List.of("&7Supprime le role de roles.yml", "&7et retire des joueurs.",
-                                    "", "&eClic pour confirmer")),
-                    event -> {
-                        Fx.click(player);
-                        plugin.input().ask(player, "Tape 'confirmer' pour supprimer le role " + roleId, input -> {
-                            if (input.equalsIgnoreCase("confirmer") || input.equalsIgnoreCase("oui")) {
-                                module.deleteRole(roleId);
-                                plugin.msg().send(player, "roles.deleted", "role", roleId);
-                                new RolesGui(plugin, module, player).open();
-                            } else {
-                                plugin.msg().send(player, "general.cancelled");
-                            }
-                        });
-                    });
-            set(14, Items.of(Material.BOOK, "&f&lResume",
+            set(13, Items.of(Material.BOOK, "&f&lResume",
                     List.of("&7Permissions : &f" + def.permissions().size(),
                             "&7Heritage : &f" + (def.inherit().isEmpty() ? "aucun" : String.join(", ", def.inherit())),
                             "&7Prefixe : " + Text.color(def.prefix()))));
-
-            set(15, Items.button(Material.EMERALD, "&a&lLimites",
-                            List.of("&7Homes, kits par jour et annonces AH.",
-                                    "&7Modifie les limites de ce role.", "", "&eClic pour editer")),
+            set(14, Items.button(Material.EMERALD, "&a&lLimites",
+                            List.of("&7Homes, kits par jour et annonces AH.")),
                     event -> {
                         Fx.click(player);
                         new RoleLimitsGui(plugin, module, player, roleId).open();
                     });
-            set(20, Items.button(Material.LIME_DYE, "&a&lAjouter une permission",
-                            List.of("&7Choisis une permission dans la liste", "&7ou saisis-la a la main.", "",
-                                    "&eClic pour ouvrir le selecteur")),
+            set(15, Items.button(Material.LIME_DYE, "&a&lAjouter une permission",
+                            List.of("&7Choisir dans la liste ou saisir a la main.")),
                     event -> {
                         Fx.click(player);
                         new PermissionPickerGui(plugin, module, player, roleId, true).open();
                     });
-            set(21, Items.button(Material.RED_DYE, "&c&lRetirer une permission",
-                            List.of("&7Choisis une permission du role", "&7ou saisis-la a la main.", "",
-                                    "&eClic pour ouvrir le selecteur")),
+            set(16, Items.button(Material.RED_DYE, "&c&lRetirer une permission",
+                            List.of("&7Choisir dans la liste ou saisir a la main.")),
                     event -> {
                         Fx.click(player);
                         new PermissionPickerGui(plugin, module, player, roleId, false).open();
                     });
-            set(22, Items.button(Material.EMERALD, "&a&lAjouter un heritage",
-                            List.of("&7Herite des permissions d'un autre role.", "", "&eClic pour saisir")),
+            // Rangee 2 : heritage et suppression.
+            int[] row2 = centeredSlots(2, 3);
+            set(row2[0], Items.button(Material.EMERALD, "&a&lAjouter un heritage",
+                            List.of("&7Heriter des permissions d'un autre role.")),
                     event -> {
                         Fx.click(player);
                         plugin.input().ask(player, "Role parent a ajouter ?", input -> {
@@ -200,8 +176,8 @@ public final class RolesGui extends PaginatedGui<RolesModule.RoleDef> {
                             new EditGui(plugin, module, player, roleId).open();
                         });
                     });
-            set(23, Items.button(Material.REDSTONE, "&c&lRetirer un heritage",
-                            List.of("&7Retire un role parent.", "", "&eClic pour saisir")),
+            set(row2[1], Items.button(Material.REDSTONE, "&c&lRetirer un heritage",
+                            List.of("&7Retirer un role parent.")),
                     event -> {
                         Fx.click(player);
                         plugin.input().ask(player, "Role parent a retirer ?", input -> {
@@ -211,9 +187,24 @@ public final class RolesGui extends PaginatedGui<RolesModule.RoleDef> {
                             new EditGui(plugin, module, player, roleId).open();
                         });
                     });
+            set(row2[2], Items.button(Material.TNT, "&c&lSupprimer le role",
+                            List.of("&7Supprime le role de roles.yml et le retire des joueurs.")),
+                    event -> {
+                        Fx.click(player);
+                        plugin.input().ask(player, "Tape 'confirmer' pour supprimer le role " + roleId, input -> {
+                            if (input.equalsIgnoreCase("confirmer") || input.equalsIgnoreCase("oui")) {
+                                module.deleteRole(roleId);
+                                plugin.msg().send(player, "roles.deleted", "role", roleId);
+                                new RolesGui(plugin, module, player).open();
+                            } else {
+                                plugin.msg().send(player, "general.cancelled");
+                            }
+                        });
+                    });
 
-            backButton(30, () -> new RolesGui(plugin, module, player));
-            closeButton(32);
+            int[] footer = centeredSlots(3, 2);
+            backButton(footer[0], () -> new RolesGui(plugin, module, player));
+            closeButton(footer[1]);
         }
     }
 }

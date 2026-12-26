@@ -6,7 +6,6 @@ import com.nthcore.core.Items;
 import com.nthcore.core.Text;
 import com.nthcore.gui.PaginatedGui;
 import org.bukkit.Material;
-import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
@@ -68,27 +67,31 @@ public final class QuestsGui extends PaginatedGui<QuestDef> {
             claimed.addAll(module.claimedSet(uuid, period));
         }
 
-        set(0, Items.button(Material.COMPASS, (filter == Filter.ALL ? "&e&l» " : "&7") + "Toutes les quêtes",
-                        List.of("&7Afficher toutes les quêtes.")),
+        // Filtres centres sur la ligne 0.
+        int[] filters = centeredSlots(0, 3);
+        set(filters[0], Items.button(Material.COMPASS, (filter == Filter.ALL ? "&e&l» " : "&7") + "Toutes les quêtes",
+                        List.of()),
                 event -> switchFilter(Filter.ALL));
-        set(1, Items.button(Material.CLOCK, (filter == Filter.DAILY ? "&e&l» " : "&7") + "Quotidiennes",
-                        List.of("&7Quêtes du jour.",
-                                "&7Reset dans &f" + Text.duration(module.millisUntilReset(QuestDef.Period.DAILY)))),
+        set(filters[1], Items.button(Material.CLOCK, (filter == Filter.DAILY ? "&e&l» " : "&7") + "Quotidiennes",
+                        List.of("&7Reset dans &f" + Text.duration(module.millisUntilReset(QuestDef.Period.DAILY)))),
                 event -> switchFilter(Filter.DAILY));
-        set(2, Items.button(Material.MAP, (filter == Filter.WEEKLY ? "&e&l» " : "&7") + "Hebdomadaires",
-                        List.of("&7Quêtes de la semaine.",
-                                "&7Reset dans &f" + Text.duration(module.millisUntilReset(QuestDef.Period.WEEKLY)))),
+        set(filters[2], Items.button(Material.MAP, (filter == Filter.WEEKLY ? "&e&l» " : "&7") + "Hebdomadaires",
+                        List.of("&7Reset dans &f" + Text.duration(module.millisUntilReset(QuestDef.Period.WEEKLY)))),
                 event -> switchFilter(Filter.WEEKLY));
-        set(7, Items.button(Material.BOOK, "&b&lProgression",
-                List.of("&7Quêtes quotidiennes : &f" + module.quests().stream()
-                                .filter(q -> q.period() == QuestDef.Period.DAILY).count(),
-                        "&7Quêtes hebdomadaires : &f" + module.quests().stream()
-                                .filter(q -> q.period() == QuestDef.Period.WEEKLY).count(),
-                        "",
-                        "&7Reset quotidien dans &f" + Text.duration(module.millisUntilReset(QuestDef.Period.DAILY)),
-                        "&7Reset hebdomadaire dans &f" + Text.duration(module.millisUntilReset(QuestDef.Period.WEEKLY)))));
-        set(8, Items.button(Material.NETHER_STAR, "&b&lMenu principal",
-                        List.of("&7Retourner au menu central.")),
+    }
+
+    @Override
+    protected void renderFooter() {
+        long dailyCount = module.quests().stream()
+                .filter(q -> q.period() == QuestDef.Period.DAILY).count();
+        long weeklyCount = module.quests().stream()
+                .filter(q -> q.period() == QuestDef.Period.WEEKLY).count();
+        set(37, Items.button(Material.BOOK, "&b&lProgression", List.of(
+                "&7Quotidiennes : &f" + dailyCount + " &8• &7Reset dans &f"
+                        + Text.duration(module.millisUntilReset(QuestDef.Period.DAILY)),
+                "&7Hebdomadaires : &f" + weeklyCount + " &8• &7Reset dans &f"
+                        + Text.duration(module.millisUntilReset(QuestDef.Period.WEEKLY)))));
+        set(43, Items.button(Material.NETHER_STAR, "&b&lMenu principal", List.of()),
                 event -> {
                     Fx.click(player);
                     var menu = plugin.guis().menu(player);
@@ -115,40 +118,15 @@ public final class QuestsGui extends PaginatedGui<QuestDef> {
         int current = progress.getOrDefault(quest.id(), 0);
         boolean done = current >= quest.target();
         boolean collected = claimed.contains(quest.id());
-        double ratio = (double) current / (double) Math.max(1, quest.target());
+        String period = quest.period() == QuestDef.Period.DAILY ? "Quotidienne" : "Hebdomadaire";
 
-        List<String> lore = new ArrayList<>();
-        lore.add("&8" + (quest.period() == QuestDef.Period.DAILY ? "Quête quotidienne" : "Quête hebdomadaire"));
-        lore.add("");
-        lore.addAll(quest.lore());
-        if (!quest.lore().isEmpty()) {
-            lore.add("");
-        }
-        if (!quest.materials().isEmpty()) {
-            List<String> names = new ArrayList<>();
-            for (Material material : quest.materials()) {
-                names.add(Text.niceMaterial(material.name()));
-            }
-            lore.add("&7Objets : &f" + String.join(", ", names));
-        }
-        if (!quest.mobs().isEmpty()) {
-            List<String> names = new ArrayList<>();
-            for (EntityType type : quest.mobs()) {
-                names.add(Text.niceMaterial(type.name()));
-            }
-            lore.add("&7Cibles : &f" + String.join(", ", names));
-        }
-        lore.add("&7Progression : &f" + current + "&7/&f" + quest.target());
-        lore.add(Text.bar(ratio, 20, "&a", "&8"));
-        lore.add("");
+        List<String> lore = new ArrayList<>(quest.lore());
+        lore.add("&7Progression : &f" + current + "&7/&f" + quest.target() + " &8• &7" + period);
         lore.add("&7Recompense : &e" + Text.money(quest.money()) + " &7+ &b" + quest.xp() + " XP");
-        lore.add("");
         if (collected) {
             lore.add("&a&l✔ Récompense récupérée");
         } else if (done) {
             lore.add("&e&l➜ Clique pour récupérer");
-        } else {
-            lore.add("&7En cours... &8(" + Math.round(ratio * 100) + "%)");
         }
 
         Material icon = done && !collected ? Material.LIME_DYE : quest.icon();

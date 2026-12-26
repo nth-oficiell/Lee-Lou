@@ -88,6 +88,41 @@ public abstract class Gui implements InventoryHolder {
         actions.remove(slot);
     }
 
+    /**
+     * Slots d'une rangee (row) centres horizontalement pour count elements.
+     * Les elements tiennent dans les colonnes 1..7 (interieur du cadre) ;
+     * au-dela de 7, la rangee complete (colonnes 0..8) est utilisee.
+     */
+    protected static int[] centeredSlots(int row, int count) {
+        if (count <= 0) {
+            return new int[0];
+        }
+        int[] cols;
+        if (count > 7) {
+            int clamped = Math.min(9, count);
+            int start = (9 - clamped) / 2;
+            cols = new int[clamped];
+            for (int i = 0; i < clamped; i++) {
+                cols[i] = start + i;
+            }
+        } else {
+            cols = switch (count) {
+                case 1 -> new int[]{4};
+                case 2 -> new int[]{3, 5};
+                case 3 -> new int[]{2, 4, 6};
+                case 4 -> new int[]{1, 3, 5, 7};
+                case 5 -> new int[]{2, 3, 4, 5, 6};
+                case 6 -> new int[]{1, 2, 3, 4, 5, 6};
+                default -> new int[]{1, 2, 3, 4, 5, 6, 7};
+            };
+        }
+        int[] slots = new int[cols.length];
+        for (int i = 0; i < cols.length; i++) {
+            slots[i] = row * 9 + cols[i];
+        }
+        return slots;
+    }
+
     /** Cadre complet (bordure) avec la couleur du theme choisi par le joueur. */
     protected final void frame() {
         String theme = plugin.prefs().get(player.getUniqueId(), "theme", "bleu").toLowerCase(java.util.Locale.ROOT);

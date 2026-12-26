@@ -7,7 +7,6 @@ import com.nthcore.core.Text;
 import com.nthcore.gui.Gui;
 import com.nthcore.rewards.CalendarService;
 import com.nthcore.rewards.RewardsModule;
-import com.nthcore.rewards.gui.RewardsMenuGui;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -16,19 +15,28 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/** Calendrier de l'Avent : 24 cases réparties sur trois lignes. */
+/** Calendrier de l'Avent compact : 24 cases sur quatre rangees centrees de six. */
 public final class CalendarGui extends Gui {
 
-    private static final List<Integer> SLOTS = List.of(
-            10, 11, 12, 13, 14, 15, 16, 17,
-            19, 20, 21, 22, 23, 24, 25, 26,
-            28, 29, 30, 31, 32, 33, 34, 35);
+    /** 24 cases : 4 rangees de 6, centrees dans les colonnes 1 a 6. */
+    private static final int[] SLOTS = buildSlots();
 
     private final RewardsModule module;
 
     public CalendarGui(NTHCore plugin, RewardsModule module, Player player) {
         super(plugin, player);
         this.module = module;
+    }
+
+    private static int[] buildSlots() {
+        int[] slots = new int[24];
+        int index = 0;
+        for (int row = 0; row < 4; row++) {
+            for (int slot : centeredSlots(row, 6)) {
+                slots[index++] = slot;
+            }
+        }
+        return slots;
     }
 
     @Override
@@ -38,7 +46,7 @@ public final class CalendarGui extends Gui {
 
     @Override
     public int rows() {
-        return 6;
+        return 5;
     }
 
     @Override
@@ -46,14 +54,14 @@ public final class CalendarGui extends Gui {
         frame();
         CalendarService calendar = module.calendar();
         if (calendar == null) {
-            closeButton(22);
+            closeButton(centeredSlots(rows() - 1, 1)[0]);
             return;
         }
         Set<Integer> claimed = calendar.claimed(player.getUniqueId());
         int unlocked = calendar.unlockedDay();
         for (int day = 1; day <= 24; day++) {
             final int caseDay = day;
-            int slot = SLOTS.get(day - 1);
+            int slot = SLOTS[day - 1];
             CalendarService.DayReward reward = calendar.reward(day);
             boolean isClaimed = claimed.contains(day);
             boolean isLocked = day > unlocked;
@@ -64,20 +72,13 @@ public final class CalendarGui extends Gui {
                     : isLocked ? "&8&lCase " + day + " &7(verrouillée)"
                     : "&e&lCase " + day;
             List<String> lore = new ArrayList<>();
-            lore.add("&8Jour " + day + " de décembre");
-            lore.add("");
             if (reward != null) {
                 lore.addAll(describe(reward));
             } else {
                 lore.add("&7Récompense surprise.");
             }
-            lore.add("");
-            if (isClaimed) {
-                lore.add("&7Déjà récupérée.");
-            } else if (isLocked) {
-                lore.add("&cDisponible le &f" + day + " décembre&c.");
-            } else {
-                lore.add("&aClique pour récupérer !");
+            if (isLocked) {
+                lore.add("&cDisponible le &f" + day + " décembre");
             }
             ItemStack item = isClaimed
                     ? Items.button(material, name, lore)
@@ -90,28 +91,29 @@ public final class CalendarGui extends Gui {
             });
         }
 
+        // Ligne 4 : progression, retour, fermer (centres).
+        int[] footer = centeredSlots(rows() - 1, 3);
         int total = calendar.claimedCount(player.getUniqueId());
-        set(49, Items.button(Material.BOOK, "&e&lProgression",
-                List.of("&7Cases récupérées : &f" + total + "&7/&f24",
-                        "&7Cases ouvertes : &f" + unlocked + "&7/&f24",
-                        "",
-                        calendar.testMode()
-                                ? "&eMode test : jour &f" + calendar.testDay()
-                                : "&7Calendrier de décembre.")));
-        backButton(45, () -> new RewardsMenuGui(plugin, module, player));
-        closeButton(53);
+        List<String> progressLore = new ArrayList<>();
+        progressLore.add("&7Cases : &f" + total + "&7/&f24 &8• &7Ouvertes : &f" + unlocked + "&7/&f24");
+        if (calendar.testMode()) {
+            progressLore.add("&eMode test : jour &f" + calendar.testDay());
+        }
+        set(footer[0], Items.button(Material.BOOK, "&e&lProgression", progressLore));
+        backButton(footer[1], () -> new RewardsMenuGui(plugin, module, player));
+        closeButton(footer[2]);
     }
 
     private List<String> describe(CalendarService.DayReward reward) {
         List<String> lore = new ArrayList<>();
-        if (reward.money() > 0) {
+        if (reward.money() > 0 && reward.xp() > 0) {
+            lore.add("&7Argent : &e" + Text.money(reward.money()) + " &8• &b" + reward.xp() + " XP");
+        } else if (reward.money() > 0) {
             lore.add("&7Argent : &e" + Text.money(reward.money()));
-        }
-        if (reward.xp() > 0) {
-            lore.add("&7Expérience : &b" + reward.xp() + " XP");
+        } else if (reward.xp() > 0) {
+            lore.add("&7XP : &b" + reward.xp() + " XP");
         }
         if (!reward.items().isEmpty()) {
-            lore.add("&7Objets :");
             for (ItemStack item : reward.items()) {
                 lore.add("&8• &f" + item.getAmount() + "x " + Items.displayName(item));
             }

@@ -13,28 +13,24 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Menu pagine standard : 6 lignes, contenu sur les lignes du milieu,
- * fleches precedente/suivante et resume de page en bas.
+ * Menu pagine compact : 5 lignes. Ligne 0 libre pour l'en-tete (extras), lignes
+ * 1 a 3 pour le contenu (7 objets par ligne, 21 par page) et ligne 4 pour la
+ * navigation (precedent 36, fermer 39, page 40, suivant 44). Les boutons
+ * supplementaires vont dans les emplacements libres de la ligne 4 : 37, 38,
+ * 41, 42 et 43. Le contenu de chaque ligne est centre horizontalement.
  */
 public abstract class PaginatedGui<T> extends Gui {
 
-    public static final List<Integer> CONTENT_SLOTS = List.of(
-            9, 10, 11, 12, 13, 14, 15, 16, 17,
-            18, 19, 20, 21, 22, 23, 24, 25, 26,
-            27, 28, 29, 30, 31, 32, 33, 34, 35,
-            36, 37, 38, 39, 40, 41, 42, 43, 44);
+    protected static final int PER_ROW = 7;
+    protected static final int CONTENT_ROWS = 3;
+    /** Nombre maximal d'elements par page. */
+    public static final int PAGE_SIZE = PER_ROW * CONTENT_ROWS;
 
-    private final List<Integer> slots;
     private final List<T> entries = new ArrayList<>();
     private int page;
 
     protected PaginatedGui(NTHCore plugin, Player player) {
-        this(plugin, player, CONTENT_SLOTS);
-    }
-
-    protected PaginatedGui(NTHCore plugin, Player player, List<Integer> slots) {
         super(plugin, player);
-        this.slots = slots;
     }
 
     protected abstract ItemStack entryItem(T entry);
@@ -47,13 +43,12 @@ public abstract class PaginatedGui<T> extends Gui {
         onEntryClick(entry);
     }
 
-    /** Elements fixes a dessiner avant la liste (titre, categories...). */
+    /** Elements fixes a dessiner avant la liste (titre, categories... en ligne 0). */
     protected void renderExtras() {
     }
 
-    /** Ligne(s) supplementaires en haut si besoin ; par defaut aucune. */
     protected String pageLabel() {
-        return "&7Page &b" + (page + 1) + "&7/&b" + (pages());
+        return "&7Page &b" + (page + 1) + "&7/&b" + pages();
     }
 
     protected String emptyLabel() {
@@ -79,7 +74,7 @@ public abstract class PaginatedGui<T> extends Gui {
     }
 
     public int pages() {
-        return Math.max(1, (entries.size() + slots.size() - 1) / slots.size());
+        return Math.max(1, (entries.size() + PAGE_SIZE - 1) / PAGE_SIZE);
     }
 
     protected int maxPage() {
@@ -87,40 +82,49 @@ public abstract class PaginatedGui<T> extends Gui {
     }
 
     protected int pageSize() {
-        return slots.size();
+        return PAGE_SIZE;
     }
 
     @Override
     public final int rows() {
-        return 6;
+        return CONTENT_ROWS + 2;
     }
 
     @Override
     public void render() {
         frame();
         renderExtras();
-        for (int slot : slots) {
+        for (int slot = 9; slot < 45; slot++) {
             clear(slot);
         }
-        if (entries.isEmpty()) {
+
+        int start = page * PAGE_SIZE;
+        int shown = Math.min(PAGE_SIZE, Math.max(0, entries.size() - start));
+        if (shown == 0) {
             set(22, Items.button(Material.COBWEB, "&7&lVide", List.of("&7" + Text.plain(emptyLabel()))));
         } else {
-            int start = page * slots.size();
-            for (int i = 0; i < slots.size(); i++) {
-                int index = start + i;
-                if (index >= entries.size()) {
-                    break;
+            int rowsUsed = (shown + PER_ROW - 1) / PER_ROW;
+            // Une rangee seule (ou deux) est posee au centre des lignes 1 a 3.
+            int firstRow = rowsUsed <= 2 ? 2 : 1;
+            int index = 0;
+            for (int r = 0; r < rowsUsed; r++) {
+                int count = Math.min(PER_ROW, shown - index);
+                int[] slots = centeredSlots(firstRow + r, count);
+                for (int i = 0; i < count; i++) {
+                    T entry = entries.get(start + index);
+                    set(slots[i], entryItem(entry), event -> {
+                        Fx.click(player);
+                        onEntryClick(entry, event);
+                    });
+                    index++;
                 }
-                T entry = entries.get(index);
-                set(slots.get(i), entryItem(entry), event -> {
-                    Fx.click(player);
-                    onEntryClick(entry, event);
-                });
             }
         }
-        set(45, page > 0 ? Items.button(Material.SPECTRAL_ARROW, "&b&lPage precedente",
+        frame();
+
+        set(36, page > 0 ? Items.button(Material.SPECTRAL_ARROW, "&b&lPage precedente",
                         List.of("&7Page &f" + page + "&7/&f" + pages()))
-                        : Items.button(Material.GRAY_DYE, "&8Page precedente", List.of("&7Deja a la premiere page.")),
+                        : Items.button(Material.GRAY_DYE, "&8Page precedente", List.of("&7Premiere page.")),
                 event -> {
                     if (page > 0) {
                         page--;
@@ -128,11 +132,12 @@ public abstract class PaginatedGui<T> extends Gui {
                         refresh();
                     }
                 });
-        set(49, Items.button(Material.BOOK, "&f&l" + Text.plain(pageLabel()),
-                List.of("&7" + entries.size() + " element(s) au total.")));
-        set(53, page < maxPage() ? Items.button(Material.SPECTRAL_ARROW, "&b&lPage suivante",
+        closeButton(39);
+        set(40, Items.button(Material.BOOK, "&f&l" + Text.plain(pageLabel()),
+                List.of("&7" + entries.size() + " element(s)")));
+        set(44, page < maxPage() ? Items.button(Material.SPECTRAL_ARROW, "&b&lPage suivante",
                         List.of("&7Page &f" + (page + 2) + "&7/&f" + pages()))
-                        : Items.button(Material.GRAY_DYE, "&8Page suivante", List.of("&7Deja a la derniere page.")),
+                        : Items.button(Material.GRAY_DYE, "&8Page suivante", List.of("&7Derniere page.")),
                 event -> {
                     if (page < maxPage()) {
                         page++;
@@ -140,11 +145,10 @@ public abstract class PaginatedGui<T> extends Gui {
                         refresh();
                     }
                 });
-        closeButton(48);
         renderFooter();
     }
 
-    /** Boutons supplementaires (recherche, tri, retour). */
+    /** Boutons supplementaires (recherche, tri, retour) dans les slots libres de la ligne 4. */
     protected void renderFooter() {
     }
 }

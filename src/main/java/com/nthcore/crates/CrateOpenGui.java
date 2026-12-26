@@ -63,7 +63,7 @@ public final class CrateOpenGui extends Gui {
             }
         }
         set(4, Items.of(crate.icon(), crate.name(),
-                List.of("&8▬▬▬▬▬▬▬▬▬▬▬▬▬", "&7Ouverture en cours...", "&8▬▬▬▬▬▬▬▬▬▬▬▬▬"), 1, true));
+                List.of("&7Ouverture en cours..."), 1, true));
 
         List<CrateReward> rewards = crate.rewards();
         if (rewards.isEmpty()) {
@@ -75,11 +75,11 @@ public final class CrateOpenGui extends Gui {
                     ? Text.niceMaterial(preview.material().name())
                     : preview.name();
             previews[i] = Items.of(preview.material(), name,
-                    List.of("&7Récompense possible", "&8Poids : &7" + preview.weight()), 1, false);
+                    List.of("&8Poids : &7" + preview.weight()), 1, false);
             set(SLOTS[i], previews[i]);
         }
         set(22, Items.of(Material.PAPER, "&e&lBonne chance !",
-                List.of("&7Le tirage est déjà effectué.", "&7La récompense arrive à la fin."), 1, false));
+                List.of("&7Récompense donnée à la fin."), 1, false));
     }
 
     private void step() {
@@ -91,8 +91,7 @@ public final class CrateOpenGui extends Gui {
             set(SLOTS[pointer], previews[pointer]);
         }
         pointer = (pointer + 1) % SLOTS.length;
-        set(SLOTS[pointer], Items.of(Material.GOLD_INGOT, "&6&l▶",
-                List.of("&7Le curseur tourne..."), 1, true));
+        set(SLOTS[pointer], Items.of(Material.GOLD_INGOT, "&6&l▶", List.of(), 1, true));
         if (steps >= STEPS) {
             finishNow();
         }

@@ -19,11 +19,7 @@ import java.util.Map;
 /** Boutique de shards : foreuse, spawners et objets utiles. */
 public final class ShardShopGui extends Gui {
 
-    private static final int[] SLOTS = {
-            19, 20, 21, 22, 23, 24, 25,
-            28, 29, 30, 31, 32, 33, 34,
-            37, 38, 39, 40, 41, 42, 43
-    };
+    private static final int MAX_OFFERS = 21;
 
     private final ShardsModule module;
 
@@ -39,7 +35,8 @@ public final class ShardShopGui extends Gui {
 
     @Override
     public int rows() {
-        return 6;
+        // 4 lignes jusqu'a 14 offres (7 par ligne), 5 lignes au-dela.
+        return offers().size() <= 14 ? 4 : 5;
     }
 
     @Override
@@ -47,32 +44,41 @@ public final class ShardShopGui extends Gui {
         frame();
         long balance = module.balance(player.getUniqueId());
         set(4, Items.glowButton(Material.AMETHYST_SHARD, "&b&lBoutique de Shards", List.of(
-                "&7Depense tes shards contre des objets exclusifs.",
-                "&71 shard toutes les " + module.minutesPerShard() + " min de jeu.",
-                "&71 elimination = &f" + module.killReward() + " shards",
-                "",
-                "&7Solde : " + ShardsModule.display(balance))));
-        List<Map<?, ?>> offers = plugin.cfg().get("shards").maps("shop");
+                "&7Solde : " + ShardsModule.display(balance),
+                "&7+1 shard / " + module.minutesPerShard() + " min &8• &7" + module.killReward()
+                        + " / elimination")));
+        List<ShardOffer> offers = offers();
+        int total = Math.min(offers.size(), MAX_OFFERS);
         int index = 0;
-        for (Map<?, ?> entry : offers) {
-            if (index >= SLOTS.length) {
-                break;
+        for (int rowOffset = 0; index < total; rowOffset++) {
+            int count = Math.min(7, total - index);
+            int[] slots = centeredSlots(1 + rowOffset, count);
+            for (int i = 0; i < count; i++) {
+                ShardOffer offer = offers.get(index++);
+                set(slots[i], display(offer, balance), event -> buy(offer));
             }
-            ShardOffer offer = ShardOffer.parse(entry);
-            if (offer == null) {
-                continue;
-            }
-            set(SLOTS[index], display(offer, balance), event -> buy(offer));
-            index++;
         }
-        closeButton(49);
+        closeButton(centeredSlots(rows() - 1, 1)[0]);
+    }
+
+    private List<ShardOffer> offers() {
+        List<ShardOffer> offers = new ArrayList<>();
+        for (Map<?, ?> entry : plugin.cfg().get("shards").maps("shop")) {
+            ShardOffer offer = ShardOffer.parse(entry);
+            if (offer != null) {
+                offers.add(offer);
+            }
+        }
+        return offers;
     }
 
     private ItemStack display(ShardOffer offer, long balance) {
+        boolean affordable = balance >= offer.price();
         List<String> lore = new ArrayList<>(offer.lore());
-        lore.add("");
-        lore.add("&7Prix : " + ShardsModule.display(offer.price()));
-        lore.add(balance >= offer.price() ? "&aClic pour acheter" : "&cShards insuffisants");
+        lore.add("&7Prix : " + (affordable ? "&a" : "&c") + ShardsModule.display(offer.price()));
+        if (!affordable) {
+            lore.add("&cShards insuffisants");
+        }
         ItemStack item = Items.plain(offer.material(), offer.name(), lore, offer.amount());
         applyEnchants(item, offer);
         return item;

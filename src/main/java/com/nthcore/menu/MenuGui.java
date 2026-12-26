@@ -14,7 +14,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Menu central configurable, avec cadre anime. */
+/** Menu central configurable, compact (4 lignes) avec cadre anime. */
 public final class MenuGui extends Gui {
 
     private static final Material[] PALETTE = {
@@ -37,10 +37,10 @@ public final class MenuGui extends Gui {
         for (int slot = 0; slot < 9; slot++) {
             border.add(slot);
         }
-        for (int slot = 45; slot < 54; slot++) {
+        for (int slot = 27; slot < 36; slot++) {
             border.add(slot);
         }
-        for (int row = 1; row < 5; row++) {
+        for (int row = 1; row < 3; row++) {
             border.add(row * 9);
             border.add(row * 9 + 8);
         }
@@ -53,18 +53,19 @@ public final class MenuGui extends Gui {
 
     @Override
     public int rows() {
-        return 6;
+        return 4;
     }
 
     @Override
     public void render() {
+        int size = rows() * 9;
         frame(Items.filler(PALETTE[frame % PALETTE.length]));
         occupied.clear();
         ConfigurationSection section = plugin.cfg().main().section("menu.items");
         if (section != null) {
             for (String key : section.getKeys(false)) {
                 int slot = section.getInt(key + ".slot", -1);
-                if (slot < 0 || slot >= 54) {
+                if (slot < 0 || slot >= size) {
                     continue;
                 }
                 Material material = Material.matchMaterial(section.getString(key + ".material", "STONE"));
@@ -89,10 +90,7 @@ public final class MenuGui extends Gui {
         }
         fillEmpty(Items.filler(Material.BLACK_STAINED_GLASS_PANE));
         set(4, Items.button(Material.NETHER_STAR, "&b&lNTHCore",
-                List.of("&7Menu principal du serveur.",
-                        "&7Choisis une fonctionnalite.",
-                        "",
-                        "&8NTHCore • Paper 1.21.11")));
+                List.of("&7Menu principal")));
     }
 
     @Override

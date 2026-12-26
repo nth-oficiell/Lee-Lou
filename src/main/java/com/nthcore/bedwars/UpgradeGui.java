@@ -15,9 +15,6 @@ import java.util.List;
 /** Menu des améliorations d'équipe et des pièges BedWars. */
 public final class UpgradeGui extends Gui {
 
-    private static final int[] UPGRADE_SLOTS = {11, 12, 13, 14, 15, 16};
-    private static final int[] TRAP_SLOTS = {29, 30, 31, 32};
-
     private final BedWarsGame game;
 
     public UpgradeGui(NTHCore plugin, Player player, BedWarsGame game) {
@@ -32,7 +29,7 @@ public final class UpgradeGui extends Gui {
 
     @Override
     public int rows() {
-        return 5;
+        return 4;
     }
 
     @Override
@@ -42,31 +39,29 @@ public final class UpgradeGui extends Gui {
         TeamColor team = game.teamOf(player);
         set(4, Items.glowButton(Material.NETHER_STAR, "&b&lAméliorations",
                 List.of("&7Équipe : " + (team == null ? "&7aucune" : team.colored()),
-                        "&7Les améliorations profitent à toute l'équipe.",
-                        "",
-                        "&7Fer : &f" + Items.count(player, Material.IRON_INGOT),
-                        "&7Or : &6" + Items.count(player, Material.GOLD_INGOT),
-                        "&7Diamants : &b" + Items.count(player, Material.DIAMOND),
-                        "&7Émeraudes : &a" + Items.count(player, Material.EMERALD))));
+                        "&7Fer : &f" + Items.count(player, Material.IRON_INGOT)
+                                + " &8• &6Or : &6" + Items.count(player, Material.GOLD_INGOT),
+                        "&bDiamants : &b" + Items.count(player, Material.DIAMOND)
+                                + " &8• &aÉmeraudes : &a" + Items.count(player, Material.EMERALD))));
 
-        for (int i = 0; i < TeamUpgrade.values().length && i < UPGRADE_SLOTS.length; i++) {
-            TeamUpgrade upgrade = TeamUpgrade.values()[i];
+        TeamUpgrade[] upgradeValues = TeamUpgrade.values();
+        int upgradeCount = Math.min(upgradeValues.length, 7);
+        int[] upgradeSlots = centeredSlots(1, upgradeCount);
+        for (int i = 0; i < upgradeCount; i++) {
+            TeamUpgrade upgrade = upgradeValues[i];
             int level = upgrades == null ? 0 : upgrades.level(upgrade);
             boolean max = level >= upgrade.maxLevel();
             List<String> lore = new ArrayList<>();
-            lore.add("&8▬▬▬▬▬▬▬▬▬▬▬▬");
             lore.add("&7" + upgrade.description());
             lore.add("&7Niveau : &e" + level + "&7/&e" + upgrade.maxLevel());
             if (max) {
-                lore.add("&aNiveau maximum atteint.");
+                lore.add("&aNiveau maximum");
             } else {
                 lore.add("&7Prix : &e" + upgrade.cost(level) + " "
                         + Text.niceMaterial(upgrade.currency().name()));
                 lore.add("&7Tu as : &f" + Items.count(player, upgrade.currency()));
-                lore.add("&eClic pour améliorer");
             }
-            lore.add("&8▬▬▬▬▬▬▬▬▬▬▬▬");
-            set(UPGRADE_SLOTS[i], Items.of(upgrade.icon(),
+            set(upgradeSlots[i], Items.of(upgrade.icon(),
                             (max ? "&a&l" : "&b&l") + upgrade.label(), lore),
                     event -> {
                         Fx.click(player);
@@ -75,22 +70,20 @@ public final class UpgradeGui extends Gui {
                     });
         }
 
-        set(22, Items.of(Material.REDSTONE_TORCH, "&c&lPièges de base", List.of(
-                "&7Un piège se consomme quand un ennemi",
-                "&7entre dans le rayon de votre base.",
-                "&7Achète-en plusieurs pour les enchaîner.")), null);
-
-        for (int i = 0; i < TrapType.values().length && i < TRAP_SLOTS.length; i++) {
-            TrapType trap = TrapType.values()[i];
+        TrapType[] traps = TrapType.values();
+        int trapCount = Math.min(traps.length, 7);
+        int[] trapSlots = centeredSlots(2, trapCount);
+        for (int i = 0; i < trapCount; i++) {
+            TrapType trap = traps[i];
             boolean owned = upgrades != null && upgrades.hasTrap(trap);
-            List<String> lore = List.of(
-                    "&8▬▬▬▬▬▬▬▬▬▬▬▬",
-                    "&7" + trap.description(),
-                    "&7Prix : &e" + trap.cost() + " " + Text.niceMaterial(trap.currency().name()),
-                    "&7Tu as : &f" + Items.count(player, trap.currency()),
-                    owned ? "&aDéjà installé" : "&eClic pour installer",
-                    "&8▬▬▬▬▬▬▬▬▬▬▬▬");
-            set(TRAP_SLOTS[i], Items.of(trap.icon(),
+            List<String> lore = new ArrayList<>();
+            lore.add("&7" + trap.description());
+            lore.add("&7Prix : &e" + trap.cost() + " " + Text.niceMaterial(trap.currency().name()));
+            lore.add("&7Tu as : &f" + Items.count(player, trap.currency()));
+            if (owned) {
+                lore.add("&aDéjà installé");
+            }
+            set(trapSlots[i], Items.of(trap.icon(),
                             (owned ? "&a&l" : "&c&l") + trap.label(), lore),
                     event -> {
                         Fx.click(player);
@@ -99,6 +92,9 @@ public final class UpgradeGui extends Gui {
                     });
         }
 
-        closeButton(40);
+        int[] footer = centeredSlots(3, 2);
+        set(footer[0], Items.of(Material.REDSTONE_TORCH, "&c&lPièges de base",
+                List.of("&7Un piège se consomme quand un ennemi entre dans la base.")));
+        closeButton(footer[1]);
     }
 }

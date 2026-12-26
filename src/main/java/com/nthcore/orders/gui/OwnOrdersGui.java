@@ -42,15 +42,11 @@ public final class OwnOrdersGui extends PaginatedGui<MarketOrder> {
     protected ItemStack entryItem(MarketOrder order) {
         return Items.of(order.material(), "&b" + Text.niceMaterial(order.material().name()) + " &8x" + order.remaining(),
                 List.of(
-                        "&8Commande #" + order.id(),
-                        "",
-                        "&7Quantité initiale : &f" + order.amount(),
-                        "&7Restant a recevoir : &e" + order.remaining(),
+                        "&7Total : &f" + order.amount() + " &8• &7Restant : &e" + order.remaining(),
                         "&7Prix unitaire : &6" + Text.money(order.unitPrice()),
-                        "&7Réserve restante : &a" + Text.money(order.totalValue()),
-                        "&7Créée le : &8" + Text.date(order.created()),
-                        "",
-                        "&cClic : annuler et etre rembourse"),
+                        "&7Reserve : &a" + Text.money(order.totalValue()),
+                        "&7Creee le : &8" + Text.date(order.created()),
+                        "&cClic pour annuler et etre rembourse"),
                 1, false);
     }
 
@@ -65,18 +61,18 @@ public final class OwnOrdersGui extends PaginatedGui<MarketOrder> {
 
     @Override
     protected void renderFooter() {
-        set(47, Items.button(Material.DROPPER, "&d&lToutes les commandes",
-                        List.of("&7Voir le marche des commandes.", "", "&eClic pour ouvrir")),
+        backToMenu(37);
+        set(38, Items.button(Material.DROPPER, "&d&lToutes les commandes",
+                        List.of("&7Voir le marche des commandes.")),
                 event -> {
                     Fx.click(player);
                     module.open(player);
                 });
-        set(51, Items.button(Material.MAP, "&6&lHistorique",
-                        List.of("&7Tes dernieres transactions.", "", "&eClic pour ouvrir")),
+        set(41, Items.button(Material.MAP, "&6&lHistorique",
+                        List.of("&7Tes dernieres transactions.")),
                 event -> {
                     Fx.click(player);
                     module.openHistory(player);
                 });
-        backToMenu(46);
     }
 }

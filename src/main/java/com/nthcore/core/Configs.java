@@ -16,7 +16,7 @@ import java.util.logging.Level;
 /** Charge et recharge tous les fichiers YAML du plugin. */
 public final class Configs {
 
-    private static final int CONFIG_VERSION = 5;
+    private static final int CONFIG_VERSION = 6;
 
     public static final List<String> FILES = List.of(
             "config", "messages", "economy", "shop", "rewards", "quests",
@@ -114,6 +114,8 @@ public final class Configs {
         }
         boolean tabUpdated = migrateTab(conf);
         changed |= tabUpdated;
+        boolean menuUpdated = migrateMenu(conf);
+        changed |= menuUpdated;
         boolean nametagUpdated = false;
         if (!conf.has("nametag.enabled")) {
             conf.raw().set("nametag.enabled", true);
@@ -125,8 +127,19 @@ public final class Configs {
             nametagUpdated = true;
             changed = true;
         }
+        // L'ancienne valeur par defaut (0.55) placait la ligne au-dessus du
+        // pseudo ; elle passe maintenant en dessous, entre la tete et le nom.
         if (!conf.has("nametag.height")) {
-            conf.raw().set("nametag.height", 0.55D);
+            conf.raw().set("nametag.height", 0.05D);
+            nametagUpdated = true;
+            changed = true;
+        } else if (Math.abs(conf.dec("nametag.height", 0D) - 0.55D) < 0.0001D) {
+            conf.raw().set("nametag.height", 0.05D);
+            nametagUpdated = true;
+            changed = true;
+        }
+        if (!conf.has("nametag.scale")) {
+            conf.raw().set("nametag.scale", 0.8D);
             nametagUpdated = true;
             changed = true;
         }
@@ -146,9 +159,26 @@ public final class Configs {
         if (tabUpdated) {
             plugin.getLogger().info("Configuration : tab list mise a jour (en-tete/pied multi-lignes).");
         }
-        if (nametagUpdated) {
-            plugin.getLogger().info("Configuration : argent au-dessus du pseudo active (section nametag).");
+        if (menuUpdated) {
+            plugin.getLogger().info("Configuration : menu principal compacte (4 lignes).");
         }
+        if (nametagUpdated) {
+            plugin.getLogger().info("Configuration : argent en dessous du pseudo active (section nametag).");
+        }
+    }
+
+    /** Recentre le menu principal par defaut (anciens slots 10-16 / 21-25 / 49). */
+    private boolean migrateMenu(Conf conf) {
+        if (conf.raw().getInt("menu.items.shop.slot", -1) != 10
+                || conf.raw().getInt("menu.items.calendar.slot", -1) != 21
+                || conf.raw().getInt("menu.items.close.slot", -1) != 49) {
+            return false;
+        }
+        for (String key : List.of("calendar", "settings", "kits", "leaderboard", "tags")) {
+            conf.raw().set("menu.items." + key + ".slot", conf.raw().getInt("menu.items." + key + ".slot") - 1);
+        }
+        conf.raw().set("menu.items.close.slot", 31);
+        return true;
     }
 
     /** Remplace l'ancien en-tete/pied par defaut et ajoute tab.max-name-length. */

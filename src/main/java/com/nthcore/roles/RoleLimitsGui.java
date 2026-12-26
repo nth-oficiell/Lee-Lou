@@ -3,7 +3,6 @@ package com.nthcore.roles;
 import com.nthcore.NTHCore;
 import com.nthcore.core.Fx;
 import com.nthcore.core.Items;
-import com.nthcore.core.Text;
 import com.nthcore.gui.Gui;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -29,23 +28,24 @@ public final class RoleLimitsGui extends Gui {
 
     @Override
     public int rows() {
-        return 4;
+        return 3;
     }
 
     @Override
     public void render() {
         frame();
-        set(4, Items.of(Material.EMERALD, "&a&lLimites du role &f" + roleId,
-                List.of("&7Tape un nombre, &f-1 &7pour illimite,",
-                        "&7ou &fdefaut &7pour retirer la limite.")));
-        limitButton(11, Material.RED_BED, "Homes", "homes",
-                "Nombre maximum de homes.");
-        limitButton(13, Material.CHEST, "Kits par jour", "kits",
-                "Nombre maximum de kits recuperes par jour.");
-        limitButton(15, Material.GOLD_INGOT, "Annonces AH", "ah",
-                "Nombre maximum d'annonces actives a l'hotel des ventes.");
-        backButton(30, () -> new RolesGui.EditGui(plugin, module, player, roleId));
-        closeButton(32);
+        set(4, Items.of(Material.EMERALD, "&a&lLimites &f" + roleId,
+                List.of("&7Tape un nombre, &f-1 &7illimite ou &fdefaut&7.")));
+        int[] slots = centeredSlots(1, 3);
+        limitButton(slots[0], Material.RED_BED, "Homes", "homes",
+                "Homes maximum.");
+        limitButton(slots[1], Material.CHEST, "Kits par jour", "kits",
+                "Kits maximum par jour.");
+        limitButton(slots[2], Material.GOLD_INGOT, "Annonces AH", "ah",
+                "Annonces AH actives maximum.");
+        int[] footer = centeredSlots(2, 2);
+        backButton(footer[0], () -> new RolesGui.EditGui(plugin, module, player, roleId));
+        closeButton(footer[1]);
     }
 
     private void limitButton(int slot, Material material, String label, String type, String description) {
@@ -53,10 +53,7 @@ public final class RoleLimitsGui extends Gui {
         String shown = current == RolesModule.UNSET ? "defaut" : current < 0 ? "illimite" : String.valueOf(current);
         set(slot, Items.button(material, "&e&l" + label,
                         List.of("&7" + description,
-                                "",
-                                "&7Limite actuelle : &f" + shown,
-                                "",
-                                "&eClic pour modifier")),
+                                "&7Limite : &f" + shown)),
                 event -> {
                     Fx.click(player);
                     plugin.input().ask(player, "Limite " + label + " pour " + roleId

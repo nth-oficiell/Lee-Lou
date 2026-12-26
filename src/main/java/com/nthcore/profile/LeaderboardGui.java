@@ -74,12 +74,7 @@ public final class LeaderboardGui extends PaginatedGui<Account> {
             case 3 -> Material.COPPER_BLOCK;
             default -> Material.PLAYER_HEAD;
         };
-        List<String> lore = List.of(
-                "&8Rang #" + rank,
-                "",
-                "&7Valeur : " + value(account),
-                "",
-                "&eClic pour ouvrir le profil");
+        List<String> lore = List.of("&7Valeur : " + value(account));
         if (icon == Material.PLAYER_HEAD) {
             return Items.head(account.uuid, "&e#" + rank + " &f" + name, lore);
         }
@@ -93,10 +88,10 @@ public final class LeaderboardGui extends PaginatedGui<Account> {
 
     @Override
     protected void renderFooter() {
-        closeButton(45);
-        backButton(48, () -> new ProfileGui(plugin, player, player.getUniqueId()));
-        set(50, Items.button(Material.NAME_TAG, "&e&lChanger de classement",
-                        List.of("&7Richesse, kills, temps, niveau.", "", "&eClic pour changer")),
+        // Fermer est deja place par PaginatedGui (slot 39).
+        backButton(38, () -> new ProfileGui(plugin, player, player.getUniqueId()));
+        set(42, Items.button(Material.NAME_TAG, "&e&lChanger de classement",
+                        List.of("&7Richesse, kills, temps, niveau.")),
                 event -> {
                     String next = switch (type) {
                         case "richesse" -> "kills";

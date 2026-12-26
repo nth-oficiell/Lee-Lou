@@ -29,16 +29,15 @@ public final class SoundSettingsGui extends Gui {
     @Override
     public void render() {
         frame();
-        int[] slots = {11, 13, 15};
-        for (int kind = 0; kind < Fx.kindCount() && kind < slots.length; kind++) {
+        int kinds = Math.min(Fx.kindCount(), 3);
+        int[] slots = centeredSlots(1, kinds);
+        for (int kind = 0; kind < kinds; kind++) {
             int finalKind = kind;
             int selected = Fx.selectedIndex(player, kind);
             int count = Fx.optionCount(kind);
             set(slots[kind], Items.of(Material.NOTE_BLOCK, "&f&l" + Fx.kindLabel(kind),
-                            List.of("&7Son actuel : &e" + Fx.optionLabel(kind, selected),
-                                    "&7Choix : &f" + count,
-                                    "",
-                                    "&eClic pour essayer le suivant")),
+                            List.of("&7Son : &e" + Fx.optionLabel(kind, selected),
+                                    "&7Choix : &f" + count)),
                     event -> {
                         int next = (Fx.selectedIndex(player, finalKind) + 1) % Fx.optionCount(finalKind);
                         Fx.select(player, finalKind, next);
@@ -49,9 +48,10 @@ public final class SoundSettingsGui extends Gui {
                     });
         }
         set(4, Items.button(Material.JUKEBOX, "&b&lSons des interfaces",
-                List.of("&7Personnalise les sons de clic,", "&7d'erreur et de succes.")));
-        set(22, Items.button(Material.RED_DYE, "&c&lDesactiver tous les sons",
-                        List.of("&7Bascule les sons des interfaces.", "", "&eClic pour basculer")),
+                List.of("&7Sons de clic, d'erreur et de succes.")));
+        int[] footer = centeredSlots(2, 3);
+        backButton(footer[0], () -> new SettingsGui(plugin, player));
+        set(footer[1], Items.button(Material.RED_DYE, "&c&lDesactiver tous les sons", List.of()),
                 event -> {
                     boolean newValue = plugin.prefs().toggle(player.getUniqueId(), "sounds", true);
                     plugin.msg().send(player, "profile.settings.toggled",
@@ -59,7 +59,6 @@ public final class SoundSettingsGui extends Gui {
                             "state", newValue ? "&aActive" : "&cDesactive");
                     refresh();
                 });
-        backButton(20, () -> new SettingsGui(plugin, player));
-        closeButton(24);
+        closeButton(footer[2]);
     }
 }

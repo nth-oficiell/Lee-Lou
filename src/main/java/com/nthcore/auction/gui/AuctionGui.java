@@ -81,13 +81,9 @@ public final class AuctionGui extends PaginatedGui<Listing> {
         if (meta != null) {
             List<String> lore = meta.hasLore() && meta.getLore() != null
                     ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
-            lore.add("");
-            lore.add("&8Annonce #" + listing.id());
             lore.add("&7Vendeur : &b" + listing.sellerName());
             lore.add("&7Prix : &6" + Text.money(listing.price()));
             lore.add("&7Expire dans : &f" + listing.remainingLabel());
-            lore.add("");
-            lore.add("&eClic : &7acheter cet objet");
             meta.setLore(Text.color(lore));
             display.setItemMeta(meta);
         }
@@ -96,37 +92,28 @@ public final class AuctionGui extends PaginatedGui<Listing> {
 
     @Override
     protected void renderExtras() {
-        set(2, Items.button(Material.HOPPER,
+        int[] slots = centeredSlots(0, 3);
+        set(slots[0], Items.button(Material.HOPPER,
                         "&e&lCatégorie : &f" + category.label(),
-                        List.of("&7Filtrer les annonces par type d'objet.",
-                                "",
-                                "&7Catégorie actuelle : &f" + category.label(),
-                                "&eClic pour changer")),
+                        List.of("&7Filtrer par type d'objet.")),
                 event -> {
                     Fx.click(player);
                     category = category.next();
                     reloadEntries();
                     refresh();
                 });
-        set(4, Items.button(Material.COMPARATOR,
+        set(slots[1], Items.button(Material.COMPARATOR,
                         "&b&lTri : &f" + sort.label(),
-                        List.of("&7Changer l'ordre d'affichage.",
-                                "",
-                                "&7Tri actuel : &f" + sort.label(),
-                                "&eClic pour changer")),
+                        List.of("&7Changer l'ordre d'affichage.")),
                 event -> {
                     Fx.click(player);
                     sort = sort.next();
                     reloadEntries();
                     refresh();
                 });
-        set(6, Items.button(affordableOnly ? Material.LIME_DYE : Material.GRAY_DYE,
+        set(slots[2], Items.button(affordableOnly ? Material.LIME_DYE : Material.GRAY_DYE,
                         "&a&lFiltre : &f" + (affordableOnly ? "abordable" : "tous"),
-                        List.of("&7N'afficher que les annonces",
-                                "&7que tu peux payer.",
-                                "",
-                                "&7Filtre actuel : &f" + (affordableOnly ? "abordable" : "tous"),
-                                "&eClic pour changer")),
+                        List.of("&7N'afficher que les annonces abordables.")),
                 event -> {
                     Fx.click(player);
                     affordableOnly = !affordableOnly;
@@ -144,36 +131,35 @@ public final class AuctionGui extends PaginatedGui<Listing> {
 
     @Override
     protected void renderFooter() {
-        set(46, Items.button(Material.COMPASS, "&b&lMenu principal",
+        set(37, Items.button(Material.COMPASS, "&b&lMenu principal",
                         List.of("&7Retourner au menu central.")),
                 event -> {
                     Fx.click(player);
                     player.closeInventory();
                     player.performCommand("menu");
                 });
-        set(47, Items.button(Material.CHEST, "&b&lMes ventes",
-                        List.of("&7Gerer et récupérer tes annonces.", "", "&eClic pour ouvrir")),
+        set(38, Items.button(Material.CHEST, "&b&lMes ventes",
+                        List.of("&7Gerer et recuperer tes annonces.")),
                 event -> {
                     Fx.click(player);
                     module.openOwn(player);
                 });
-        set(50, Items.button(Material.EMERALD, "&a&lMettre en vente",
-                        List.of("&7Tiens un objet en main,", "&7puis indique ton prix.", "",
-                                "&eClic pour lancer la vente")),
+        set(41, Items.button(Material.EMERALD, "&a&lMettre en vente",
+                        List.of("&7Vendre l'objet tenu en main.")),
                 event -> {
                     Fx.click(player);
                     player.closeInventory();
                     player.performCommand("ah vendre");
                 });
-        set(51, Items.button(Material.SPYGLASS, "&e&lRechercher",
-                        List.of("&7Filtrer les annonces par nom.", "", "&eClic pour saisir un nom")),
+        set(42, Items.button(Material.SPYGLASS, "&e&lRechercher",
+                        List.of("&7Filtrer les annonces par nom.")),
                 event -> {
                     Fx.click(player);
                     plugin.input().ask(player, plugin.msg().raw("ah.search.prompt"), input ->
                             new AuctionGui(plugin, player, module, input).open());
                 });
-        set(52, Items.button(Material.MAP, "&6&lHistorique",
-                        List.of("&7Tes ventes et achats recents.", "", "&eClic pour ouvrir")),
+        set(43, Items.button(Material.MAP, "&6&lHistorique",
+                        List.of("&7Tes ventes et achats recents.")),
                 event -> {
                     Fx.click(player);
                     module.openHistory(player);

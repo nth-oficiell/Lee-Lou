@@ -18,7 +18,6 @@ import java.util.List;
 public final class QuantityGui extends Gui {
 
     private static final int[] MULTIPLIERS = {1, 2, 4, 8};
-    private static final int[] SLOTS = {10, 12, 14, 16};
 
     private final ShopModule shop;
     private final ShopItem item;
@@ -57,14 +56,14 @@ public final class QuantityGui extends Gui {
         if (trend != 0) {
             header.add((trend > 0 ? "&cMarche : +" : "&aMarche : ") + trend + "%");
         }
-        header.add("");
         header.add("&7Solde : &a" + Text.money(plugin.economy().balance(player.getUniqueId())));
         set(4, Items.of(item.material(), item.name(), header,
                 Math.max(1, Math.min(item.material().getMaxStackSize(), item.amount())), true));
 
+        int[] slots = centeredSlots(1, MULTIPLIERS.length);
         for (int i = 0; i < MULTIPLIERS.length; i++) {
             int multiplier = MULTIPLIERS[i];
-            int slot = SLOTS[i];
+            int slot = slots[i];
             if (multiplier > maxMultiplier) {
                 set(slot, Items.of(Material.GRAY_STAINED_GLASS_PANE, "&8" + multiplier + " lots",
                         List.of("&7Quantite maximale atteinte."), 1, false));
@@ -74,12 +73,13 @@ public final class QuantityGui extends Gui {
             long price = shop.service().total(item, multiplier);
             boolean affordable = plugin.economy().has(player.getUniqueId(), price);
             long after = Math.max(0L, plugin.economy().balance(player.getUniqueId()) - price);
-            List<String> lore = List.of(
-                    "&7Objets : &f" + totalItems,
-                    "&7Total : &e" + Text.money(price),
-                    "&7Apres achat : " + (affordable ? "&a" : "&c") + Text.money(after),
-                    "",
-                    affordable ? "&aClic pour acheter" : "&cSolde insuffisant");
+            List<String> lore = new ArrayList<>();
+            lore.add("&7Objets : &f" + totalItems);
+            lore.add("&7Total : &e" + Text.money(price));
+            lore.add("&7Apres achat : " + (affordable ? "&a" : "&c") + Text.money(after));
+            if (!affordable) {
+                lore.add("&cSolde insuffisant");
+            }
             set(slot, Items.of(affordable ? Material.LIME_CONCRETE : Material.RED_CONCRETE,
                             (affordable ? "&a&l" : "&c&l") + (multiplier == 1 ? "1 lot" : multiplier + " lots"),
                             lore, 1, affordable),
@@ -93,13 +93,9 @@ public final class QuantityGui extends Gui {
                     });
         }
 
-        set(28, Items.button(Material.ARROW, "&e&lRetour",
-                        List.of("&7Revenir aux articles.")),
-                event -> {
-                    Fx.click(player);
-                    new ShopCategoryGui(plugin, shop, player, category).open();
-                });
-        closeButton(32);
+        int[] footer = centeredSlots(rows() - 1, 2);
+        backButton(footer[0], () -> new ShopCategoryGui(plugin, shop, player, category));
+        closeButton(footer[1]);
     }
 
     private void buy(int multiplier) {

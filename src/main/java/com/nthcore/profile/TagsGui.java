@@ -33,15 +33,11 @@ public final class TagsGui extends PaginatedGui<ProfileModule.Tag> {
                 || player.hasPermission(tag.permission());
         boolean current = account.tag != null && account.tag.equalsIgnoreCase(tag.id());
         List<String> lore = new ArrayList<>();
-        lore.add("&7Titre : " + tag.display());
-        lore.add("");
         if (current) {
-            lore.add("&aTitre actuellement selectionne.");
-        } else if (owned) {
-            lore.add("&eClic pour selectionner ce titre.");
-        } else {
-            lore.add("&cTitre verrouille.");
-            lore.add("&8Permission : " + tag.permission());
+            lore.add("&aSelectionne");
+        } else if (!owned) {
+            lore.add("&cVerrouille");
+            lore.add("&8" + tag.permission());
         }
         return Items.of(current ? Material.NAME_TAG : Material.PAPER,
                 tag.display(), lore, 1, current);
@@ -70,6 +66,6 @@ public final class TagsGui extends PaginatedGui<ProfileModule.Tag> {
 
     @Override
     protected void renderFooter() {
-        backButton(45, () -> new ProfileGui(plugin, player, player.getUniqueId()));
+        backButton(37, () -> new ProfileGui(plugin, player, player.getUniqueId()));
     }
 }

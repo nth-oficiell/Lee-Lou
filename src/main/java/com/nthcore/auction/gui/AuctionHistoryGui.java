@@ -35,8 +35,6 @@ public final class AuctionHistoryGui extends PaginatedGui<MarketHistory> {
         return Items.of(material == null ? Material.PAPER : material,
                 "&f" + Text.niceMaterial(entry.material() == null ? "objet" : entry.material()),
                 List.of(
-                        "&8Transaction #" + entry.id(),
-                        "",
                         "&7Prix : &6" + Text.money(entry.total()),
                         "&7Acheteur : &b" + (entry.other() == null ? "-" : entry.other()),
                         "&7Date : &8" + Text.date(entry.created())));
@@ -44,9 +42,9 @@ public final class AuctionHistoryGui extends PaginatedGui<MarketHistory> {
 
     @Override
     protected void renderFooter() {
-        set(47, Items.button(Material.GOLD_INGOT, "&6&lHotel des ventes",
+        backToMenu(37);
+        set(38, Items.button(Material.GOLD_INGOT, "&6&lHotel des ventes",
                         List.of("&7Retourner aux annonces.")),
                 event -> player.performCommand("ah"));
-        backToMenu(46);
     }
 }

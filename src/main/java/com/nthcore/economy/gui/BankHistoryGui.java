@@ -37,6 +37,6 @@ public final class BankHistoryGui extends PaginatedGui<BankEntry> {
 
     @Override
     protected void renderFooter() {
-        backButton(45, () -> new BankGui(plugin, player));
+        backButton(38, () -> new BankGui(plugin, player));
     }
 }

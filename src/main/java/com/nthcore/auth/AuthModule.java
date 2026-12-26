@@ -42,10 +42,19 @@ import java.util.regex.Pattern;
  * Les comptes premium ne passent ni par /register ni par /login : en
  * online-mode (ou UUID Mojang), la connexion est directe ; en offline-mode, le
  * pseudo est verifie aupres de l'API publique Mojang avant la connexion.
+ * Trois points d'entree sont essayes dans l'ordre (api.minecraftservices.com
+ * en premier, car l'ancien api.mojang.com/users renvoie parfois des 403) ; une
+ * panne temporaire ne renvoie jamais un compte premium vers /register.
  */
 public final class AuthModule implements Module, Listener {
 
-    private static final String MOJANG_PROFILE_URL = "https://api.mojang.com/users/profiles/minecraft/";
+    /** Points d'entree publics de Mojang, essayes dans l'ordre. */
+    private static final String[] PREMIUM_ENDPOINTS = {
+            "https://api.minecraftservices.com/minecraft/profile/lookup/name/",
+            "https://api.mojang.com/minecraft/profile/lookup/name/",
+            "https://api.mojang.com/users/profiles/minecraft/"
+    };
+    private static final long PREMIUM_RETRY_TICKS = 40L;
     private static final long PREMIUM_TRUE_TTL_MS = 6 * 3_600_000L;
     private static final long PREMIUM_FALSE_TTL_MS = 5 * 60_000L;
     private static final Pattern PROFILE_ID = Pattern.compile("\"id\"\\s*:\\s*\"([0-9a-fA-F]{32})\"");
@@ -65,6 +74,10 @@ public final class AuthModule implements Module, Listener {
     private BukkitTask sessionTask;
 
     private record PremiumCache(boolean premium, long expiresAt) {
+    }
+
+    private enum Lookup {
+        PREMIUM, NOT_PREMIUM, UNKNOWN
     }
 
     public AuthModule(NTHCore plugin) {
@@ -252,45 +265,90 @@ public final class AuthModule implements Module, Listener {
 
     /**
      * Verifie en asynchrone si le pseudo appartient a un compte premium Mojang.
-     * Si oui, le joueur est connecte automatiquement ; sinon, la connexion
-     * crack classique (/register ou /login) reprend.
+     * Si oui, le joueur est connecte automatiquement ; si non, la connexion
+     * crack classique (/register ou /login) reprend. Si Mojang ne donne pas de
+     * reponse exploitable (403, 429, delai...), la verification est relancee :
+     * un compte premium n'est jamais envoye vers /register a cause d'une panne.
      */
     private void checkMojangPremium(Player player, AuthDao.AuthRecord record) {
         UUID uuid = player.getUniqueId();
         String name = player.getName();
         premiumPending.add(uuid);
         plugin.async(() -> {
-            boolean premium = isMojangPremium(name);
+            Boolean premium = lookupPremium(name);
             plugin.sync(() -> {
-                if (!premiumPending.remove(uuid) || authenticated.contains(uuid)) {
+                if (!premiumPending.contains(uuid) || authenticated.contains(uuid)) {
                     return;
                 }
                 Player online = Bukkit.getPlayer(uuid);
                 if (online == null || !online.isOnline()) {
+                    premiumPending.remove(uuid);
                     deadlines.remove(uuid);
                     return;
                 }
-                if (premium) {
-                    authenticate(online, "auth.premium");
-                } else {
-                    lock(online, record);
+                if (premium != null) {
+                    premiumPending.remove(uuid);
+                    if (premium) {
+                        authenticate(online, "auth.premium");
+                    } else {
+                        lock(online, record);
+                    }
+                    return;
                 }
+                Long deadline = deadlines.get(uuid);
+                if (deadline != null && System.currentTimeMillis() >= deadline) {
+                    return;
+                }
+                Fx.actionBar(online, plugin.msg().raw("auth.premium-checking"));
+                plugin.later(() -> {
+                    if (premiumPending.contains(uuid) && !authenticated.contains(uuid) && online.isOnline()) {
+                        checkMojangPremium(online, record);
+                    }
+                }, PREMIUM_RETRY_TICKS);
             });
         });
     }
 
-    private boolean isMojangPremium(String name) {
+    /**
+     * Interroge les points d'entree Mojang : true (premium), false (pseudo
+     * inconnu de Mojang), ou null si aucun point d'entree n'a repondu
+     * clairement. Seules les reponses claires sont mises en cache.
+     */
+    private Boolean lookupPremium(String name) {
         String key = name.toLowerCase(Locale.ROOT);
-        long now = System.currentTimeMillis();
         PremiumCache cached = premiumCache.get(key);
-        if (cached != null && cached.expiresAt() > now) {
+        if (cached != null && cached.expiresAt() > System.currentTimeMillis()) {
             return cached.premium();
         }
-        boolean premium = false;
-        long ttl = PREMIUM_FALSE_TTL_MS;
+        for (int round = 0; round < 2; round++) {
+            for (String endpoint : PREMIUM_ENDPOINTS) {
+                Lookup lookup = queryPremium(endpoint + URLEncoder.encode(name, StandardCharsets.UTF_8), name);
+                if (lookup == Lookup.PREMIUM) {
+                    premiumCache.put(key, new PremiumCache(true, System.currentTimeMillis() + PREMIUM_TRUE_TTL_MS));
+                    return true;
+                }
+                if (lookup == Lookup.NOT_PREMIUM) {
+                    premiumCache.put(key, new PremiumCache(false, System.currentTimeMillis() + PREMIUM_FALSE_TTL_MS));
+                    return false;
+                }
+            }
+            if (round == 0) {
+                try {
+                    Thread.sleep(400L);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return null;
+                }
+            }
+        }
+        premiumCache.remove(key);
+        return null;
+    }
+
+    /** Un seul appel HTTP : 200 = premium, 204/404 = inconnu, le reste = incertain. */
+    private Lookup queryPremium(String url, String name) {
         try {
-            HttpRequest request = HttpRequest.newBuilder(
-                            URI.create(MOJANG_PROFILE_URL + URLEncoder.encode(name, StandardCharsets.UTF_8)))
+            HttpRequest request = HttpRequest.newBuilder(URI.create(url))
                     .timeout(Duration.ofSeconds(4))
                     .header("Accept", "application/json")
                     .header("User-Agent", "NTHCore/1.0")
@@ -301,22 +359,27 @@ public final class AuthModule implements Module, Listener {
             if (status == 200) {
                 Matcher id = PROFILE_ID.matcher(response.body());
                 Matcher profileName = PROFILE_NAME.matcher(response.body());
-                premium = id.find() && profileName.find() && profileName.group(1).equalsIgnoreCase(name);
-                if (premium) {
-                    ttl = PREMIUM_TRUE_TTL_MS;
+                if (id.find() && profileName.find() && profileName.group(1).equalsIgnoreCase(name)) {
+                    return Lookup.PREMIUM;
                 }
-            } else if (status != 204 && status != 404) {
-                plugin.getLogger().warning("Verification premium Mojang : HTTP " + status
-                        + " pour " + name + " (connexion crack demandee).");
+                plugin.getLogger().warning("Verification premium Mojang : reponse incomplete pour "
+                        + name + " (" + url + ").");
+                return Lookup.UNKNOWN;
             }
+            if (status == 204 || status == 404) {
+                return Lookup.NOT_PREMIUM;
+            }
+            plugin.getLogger().warning("Verification premium Mojang : HTTP " + status
+                    + " pour " + name + " (" + url + "), nouvel essai.");
+            return Lookup.UNKNOWN;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return Lookup.UNKNOWN;
         } catch (Exception e) {
-            if (e instanceof InterruptedException) {
-                Thread.currentThread().interrupt();
-            }
-            plugin.getLogger().warning("Verification premium Mojang impossible pour " + name + " : " + e.getMessage());
+            plugin.getLogger().warning("Verification premium Mojang impossible pour " + name
+                    + " (" + url + ") : " + e.getMessage());
+            return Lookup.UNKNOWN;
         }
-        premiumCache.put(key, new PremiumCache(premium, now + ttl));
-        return premium;
     }
 
     /** Marque le joueur comme authentifie et retire les restrictions. */

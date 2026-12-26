@@ -31,24 +31,22 @@ public final class SettingsGui extends Gui {
 
     @Override
     public int rows() {
-        return 5;
+        return 4;
     }
 
     @Override
     public void render() {
         frame();
         Prefs prefs = plugin.prefs();
-        int slot = 11;
-        for (String[] option : OPTIONS) {
+        int[] slots = centeredSlots(1, OPTIONS.length);
+        for (int i = 0; i < OPTIONS.length; i++) {
+            String[] option = OPTIONS[i];
             boolean enabled = prefs.enabled(player.getUniqueId(), option[0], true);
-            set(slot, Items.of(enabled ? Material.LIME_DYE : Material.GRAY_DYE,
+            set(slots[i], Items.of(enabled ? Material.LIME_DYE : Material.GRAY_DYE,
                             "&f&l" + option[1],
                             List.of(
                                     "&7" + option[2],
-                                    "",
-                                    "&7Etat : " + (enabled ? "&aActive" : "&cDesactive"),
-                                    "",
-                                    "&eClic pour basculer")),
+                                    "&7Etat : " + (enabled ? "&aActive" : "&cDesactive"))),
                     event -> {
                         boolean newValue = prefs.toggle(player.getUniqueId(), option[0], true);
                         Fx.click(player);
@@ -57,12 +55,11 @@ public final class SettingsGui extends Gui {
                                 "state", newValue ? "&aActive" : "&cDesactive");
                         refresh();
                     });
-            slot += 2;
         }
-        set(22, Items.button(Material.PAPER, "&b&lPreferences",
-                List.of("&7Tes choix sont sauvegardes", "&7et restent apres reconnexion.")));
-        closeButton(40);
-        backButton(36, () -> new ProfileGui(plugin, player, player.getUniqueId()));
-        backToMenu(44);
+        set(4, Items.of(Material.COMPARATOR, "&b&lPreferences"));
+        int[] footer = centeredSlots(3, 3);
+        backButton(footer[0], () -> new ProfileGui(plugin, player, player.getUniqueId()));
+        closeButton(footer[1]);
+        backToMenu(footer[2]);
     }
 }

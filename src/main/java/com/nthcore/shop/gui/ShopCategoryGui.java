@@ -17,9 +17,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Articles d'une categorie, version simple : un clic achete un lot tout de
- * suite, le menu reste ouvert pour enchainer les achats. Maj-clic achete le
- * plus gros lot abordable et le clic droit ouvre le choix de la quantite.
+ * Articles d'une categorie : un clic achete un lot tout de suite, le menu
+ * reste ouvert pour enchainer les achats. Maj-clic achete le plus gros lot
+ * abordable et le clic droit ouvre le choix de la quantite.
  */
 public final class ShopCategoryGui extends PaginatedGui<ShopItem> {
 
@@ -43,7 +43,6 @@ public final class ShopCategoryGui extends PaginatedGui<ShopItem> {
         List<String> lore = new ArrayList<>();
         if (!item.lore().isEmpty()) {
             lore.addAll(item.lore());
-            lore.add("");
         }
         lore.add("&7Lot : &f" + item.amount() + " &8• &7Prix : &a" + Text.money(shop.service().total(item, 1)));
         long sell = shop.prices().sellPrice(item);
@@ -54,9 +53,7 @@ public final class ShopCategoryGui extends PaginatedGui<ShopItem> {
         if (trend != 0) {
             lore.add((trend > 0 ? "&cMarche : +" : "&aMarche : ") + trend + "%");
         }
-        lore.add("");
-        lore.add("&eClic : acheter");
-        lore.add("&eMaj-clic : lot max &8• &eClic droit : quantite");
+        lore.add("&7Clic : acheter &8• &7Maj-clic : max &8• &7Clic droit : quantite");
         Material material = item.material();
         return Items.of(material, item.name(), lore,
                 Math.max(1, Math.min(material.getMaxStackSize(), item.amount())), false);
@@ -89,8 +86,7 @@ public final class ShopCategoryGui extends PaginatedGui<ShopItem> {
     @Override
     protected void renderExtras() {
         set(4, Items.of(category.icon(), category.name(), List.of(
-                "&7Solde : &a" + Text.money(plugin.economy().balance(player.getUniqueId())),
-                "&7Clic : acheter un lot &8• &7Maj-clic : maximum")));
+                "&7Solde : &a" + Text.money(plugin.economy().balance(player.getUniqueId())))));
     }
 
     @Override
@@ -100,16 +96,11 @@ public final class ShopCategoryGui extends PaginatedGui<ShopItem> {
 
     @Override
     protected String pageLabel() {
-        return "&7" + Text.plain(category.name()) + " &8• &7Page &b" + (page() + 1) + "&7/&b" + pages();
+        return "&7" + Text.plain(category.name()) + " &8• &b" + (page() + 1) + "&7/&b" + pages();
     }
 
     @Override
     protected void renderFooter() {
-        set(46, Items.button(Material.ARROW, "&e&lRetour",
-                        List.of("&7Revenir a la boutique.")),
-                event -> {
-                    Fx.click(player);
-                    new ShopMainGui(plugin, shop, player).open();
-                });
+        backButton(37, () -> new ShopMainGui(plugin, shop, player));
     }
 }

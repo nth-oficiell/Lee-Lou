@@ -48,13 +48,12 @@ public final class ConfirmBuyGui extends Gui {
         long tax = shop.service().tax(item, multiplier);
         long total = base + tax;
         long balance = plugin.economy().balance(player.getUniqueId());
+        int[] slots = centeredSlots(1, 3);
 
-        set(11, Items.of(Material.LIME_CONCRETE, "&a&lConfirmer",
-                        List.of("&7Acheter &f" + totalItems + " &7objet(s).",
+        set(slots[0], Items.of(Material.LIME_CONCRETE, "&a&lConfirmer",
+                        List.of("&7Acheter &f" + totalItems + " &7objet(s)",
                                 "&7Total : &e" + Text.money(total),
-                                "&7Apres achat : &a" + Text.money(Math.max(0L, balance - total)),
-                                "",
-                                "&aClic pour valider"), 1, true),
+                                "&7Apres achat : &a" + Text.money(Math.max(0L, balance - total))), 1, true),
                 event -> {
                     Fx.click(player);
                     if (shop.service().buy(player, item, multiplier)) {
@@ -62,17 +61,13 @@ public final class ConfirmBuyGui extends Gui {
                     }
                 });
 
-        set(13, Items.of(item.material(), item.name(), List.of(
+        set(slots[1], Items.of(item.material(), item.name(), List.of(
                         "&7Quantite : &f" + totalItems + " objet(s)",
-                        "&7Base : &f" + Text.money(base),
-                        "&7Taxe : &f" + Text.money(tax),
                         "&7Total : &e" + Text.money(total),
-                        "",
-                        "&7Solde actuel : &a" + Text.money(balance)),
+                        "&7Solde : &a" + Text.money(balance)),
                 Math.max(1, Math.min(item.material().getMaxStackSize(), totalItems)), true));
 
-        set(15, Items.of(Material.RED_CONCRETE, "&c&lAnnuler",
-                        List.of("&7Revenir au choix de la quantite."), 1, false),
+        set(slots[2], Items.of(Material.RED_CONCRETE, "&c&lAnnuler", List.of(), 1, false),
                 event -> {
                     Fx.click(player);
                     new QuantityGui(plugin, shop, player, item, category).open();

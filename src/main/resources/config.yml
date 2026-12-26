@@ -4,8 +4,8 @@
 #  Toutes les valeurs sont rechargeables avec /nthcore reload
 # ============================================================
 
-# Version de la configuration : 5 = argent au-dessus du pseudo (nametag).
-config-version: 5
+# Version de la configuration : 6 = argent en dessous du pseudo (nametag).
+config-version: 6
 
 database:
   # SQLITE (par defaut) ou MYSQL
@@ -217,42 +217,42 @@ menu:
       lore:
         - "&7Recompense quotidienne et calendrier."
     calendar:
-      slot: 21
+      slot: 20
       material: SNOWBALL
       name: "&c&lCalendrier de l'Avent"
       command: calendrier
       lore:
         - "&724 cases a ouvrir en decembre."
     settings:
-      slot: 22
+      slot: 21
       material: COMPARATOR
       name: "&7&lParametres"
       command: settings
       lore:
         - "&7Sons, notifications et interface."
     kits:
-      slot: 23
+      slot: 22
       material: ENDER_CHEST
       name: "&a&lKits"
       command: kit
       lore:
         - "&7Recuperer tes kits."
     leaderboard:
-      slot: 24
+      slot: 23
       material: DIAMOND
       name: "&e&lClassements"
       command: leaderboard
       lore:
         - "&7Les meilleurs joueurs du serveur."
     tags:
-      slot: 25
+      slot: 24
       material: NAME_TAG
       name: "&d&lTitres"
       command: tags
       lore:
         - "&7Choisir un titre devant ton pseudo."
     close:
-      slot: 49
+      slot: 31
       material: BARRIER
       name: "&c&lFermer"
       command: ""
@@ -280,12 +280,15 @@ scoreboard:
   title: "&8» &b&lMatrix SMP &8«"
 
 nametag:
-  # Affiche une ligne d'argent au-dessus du pseudo en jeu (TextDisplay passager du joueur).
+  # Affiche une ligne d'argent en dessous du pseudo en jeu (TextDisplay passager du joueur).
   enabled: true
   # Placeholders : {money}, {bank}, {total}, {player}. Codes & et &#RRGGBB acceptes.
   format: "&a{money}"
-  # Hauteur de la ligne au-dessus de la tete, en blocs (le pseudo vanilla est vers 0.5).
-  height: 0.55
+  # Hauteur de l'origine de la ligne au-dessus de la tete, en blocs.
+  # Le texte s'etend vers le haut : 0.05 le place entre la tete (1.8) et le pseudo vanilla (2.075 a 2.325).
+  height: 0.05
+  # Taille de la ligne (1.0 = normale ; 0.8 tient sous le pseudo).
+  scale: 0.8
 
 
 # Tag de combat : impossible de se deconnecter sans perdre son stuff.

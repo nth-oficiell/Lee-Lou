@@ -8,7 +8,6 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /** Classement des joueurs les plus riches. */
@@ -33,12 +32,10 @@ public final class BaltopGui extends PaginatedGui<Account> {
             case 3 -> Material.COPPER_BLOCK;
             default -> Material.PLAYER_HEAD;
         };
-        List<String> lore = new ArrayList<>();
-        lore.add("&8Rang #" + rank);
-        lore.add("");
-        lore.add("&7Especes : &a" + Text.money(account.balance));
-        lore.add("&7Banque : &6" + Text.money(account.bank));
-        lore.add("&7Total : &e" + Text.money(account.balance + account.bank));
+        List<String> lore = List.of(
+                "&7Especes : &a" + Text.money(account.balance),
+                "&7Banque : &6" + Text.money(account.bank),
+                "&7Total : &e" + Text.money(account.balance + account.bank));
         if (material == Material.PLAYER_HEAD) {
             return com.nthcore.core.Items.head(account.uuid, "&e#" + rank + " &f" + account.name, lore);
         }

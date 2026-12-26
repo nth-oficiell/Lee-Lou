@@ -42,13 +42,12 @@ public final class HistoryGui extends PaginatedGui<Sanction> {
             case WARN -> Material.PAPER;
         };
         List<String> lore = new ArrayList<>();
-        lore.add("&8#" + sanction.id() + " &8• &7" + (active ? "&aActive" : "&8Terminée"));
-        lore.add("");
+        lore.add("&8#" + sanction.id() + " &8• " + (active ? "&aActive" : "&8Terminee"));
         lore.add("&7Raison : &f" + (sanction.reason() == null || sanction.reason().isBlank()
-                ? "Non précisée" : sanction.reason()));
-        lore.add("&7Modérateur : &f" + (sanction.staff() == null ? "Console" : sanction.staff()));
-        lore.add("&7Date : &f" + Text.date(sanction.created()));
-        lore.add("&7Durée : &f" + sanction.durationLabel());
+                ? "Non precisee" : sanction.reason()));
+        lore.add("&7Par : &f" + (sanction.staff() == null ? "Console" : sanction.staff())
+                + " &8• &7Le &f" + Text.date(sanction.created()));
+        lore.add("&7Duree : &f" + sanction.durationLabel());
         if (sanction.expiresAt() != null && active) {
             lore.add("&7Restant : &c" + sanction.remainingLabel());
         }
@@ -66,9 +65,6 @@ public final class HistoryGui extends PaginatedGui<Sanction> {
     @Override
     protected void renderExtras() {
         set(4, Items.head(target, "&c&l" + targetName, List.of(
-                "&7Historique des sanctions",
-                "",
                 "&7Total : &f" + entries().size() + " sanction(s)")));
     }
-
 }

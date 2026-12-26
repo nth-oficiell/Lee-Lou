@@ -40,16 +40,15 @@ public final class ConfirmGui extends Gui {
     @Override
     public void render() {
         frame();
-        set(11, Items.button(Material.LIME_DYE, "&a&lConfirmer",
-                        List.of("&7Valider cette action.", "", "&aClic pour confirmer")),
+        int[] content = centeredSlots(1, 3);
+        set(content[0], Items.button(Material.LIME_DYE, "&a&lConfirmer", List.of()),
                 event -> {
                     Fx.click(player);
                     player.closeInventory();
                     plugin.later(onConfirm, 1L);
                 });
-        set(13, Items.of(Material.PAPER, "&e&l" + heading, description));
-        set(15, Items.button(Material.RED_DYE, "&c&lAnnuler",
-                        List.of("&7Ne rien changer.", "", "&cClic pour annuler")),
+        set(content[1], Items.of(Material.PAPER, "&e&l" + heading, description));
+        set(content[2], Items.button(Material.RED_DYE, "&c&lAnnuler", List.of()),
                 event -> {
                     Fx.click(player);
                     Gui back = onCancel == null ? null : onCancel.get();

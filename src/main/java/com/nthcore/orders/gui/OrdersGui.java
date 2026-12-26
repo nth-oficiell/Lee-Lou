@@ -43,16 +43,10 @@ public final class OrdersGui extends PaginatedGui<MarketOrder> {
     @Override
     protected ItemStack entryItem(MarketOrder order) {
         List<String> lore = new java.util.ArrayList<>();
-        lore.add("&8Commande #" + order.id());
-        lore.add("");
-        lore.add("&7Objet : &f" + Text.niceMaterial(order.material().name()));
         lore.add("&7Restant : &e" + order.remaining() + "&7/&f" + order.amount());
         lore.add("&7Prix unitaire : &6" + Text.money(order.unitPrice()));
         lore.add("&7Valeur restante : &a" + Text.money(order.totalValue()));
-        lore.add("&7Demandeur : &b" + order.ownerName());
-        lore.add("&7Date : &8" + Text.date(order.created()));
-        lore.add("");
-        lore.add("&eClic : &7vendre tes objets a ce prix");
+        lore.add("&7Par &b" + order.ownerName() + " &8• &7" + Text.date(order.created()));
         return Items.of(order.material(),
                 "&d" + Text.niceMaterial(order.material().name()) + " &8x" + order.remaining(),
                 lore, 1, order.unitPrice() > 0);
@@ -69,33 +63,32 @@ public final class OrdersGui extends PaginatedGui<MarketOrder> {
 
     @Override
     protected void renderFooter() {
-        set(47, Items.button(Material.CHEST, "&b&lMes commandes",
-                        List.of("&7Voir et annuler tes commandes.", "", "&eClic pour ouvrir")),
+        backToMenu(37);
+        set(38, Items.button(Material.CHEST, "&b&lMes commandes",
+                        List.of("&7Voir et annuler tes commandes.")),
                 event -> {
                     Fx.click(player);
                     module.openOwn(player);
                 });
-        set(50, Items.button(Material.EMERALD, "&a&lCreer une commande",
-                        List.of("&7Réserve de l'argent et indique", "&7l'objet que tu recherches.", "",
-                                "&eClic pour creer")),
+        set(41, Items.button(Material.EMERALD, "&a&lCreer une commande",
+                        List.of("&7Reserve l'argent et indique l'objet recherche.")),
                 event -> {
                     Fx.click(player);
                     player.closeInventory();
                     player.performCommand("orders creer");
                 });
-        set(51, Items.button(Material.COMPASS, "&e&lRechercher",
-                        List.of("&7Filtrer les commandes par objet.", "", "&eClic pour saisir un nom")),
+        set(42, Items.button(Material.COMPASS, "&e&lRechercher",
+                        List.of("&7Filtrer les commandes par objet.")),
                 event -> {
                     Fx.click(player);
                     plugin.input().ask(player, "Quel objet rechercher ?", input ->
                             new OrdersGui(plugin, player, module, input).open());
                 });
-        set(52, Items.button(Material.MAP, "&6&lHistorique",
-                        List.of("&7Tes dernieres transactions.", "", "&eClic pour ouvrir")),
+        set(43, Items.button(Material.MAP, "&6&lHistorique",
+                        List.of("&7Tes dernieres transactions.")),
                 event -> {
                     Fx.click(player);
                     module.openHistory(player);
                 });
-        backToMenu(46);
     }
 }

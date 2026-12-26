@@ -35,9 +35,7 @@ public final class OrderHistoryGui extends PaginatedGui<MarketHistory> {
         return Items.of(material == null ? Material.PAPER : material,
                 "&f" + Text.niceMaterial(entry.material() == null ? "objet" : entry.material()),
                 List.of(
-                        "&8Transaction #" + entry.id(),
-                        "",
-                        "&7Quantité : &f" + entry.amount(),
+                        "&7Quantite : &f" + entry.amount(),
                         "&7Montant : &a" + Text.money(entry.total()),
                         "&7Avec : &b" + (entry.other() == null ? "-" : entry.other()),
                         "&7Date : &8" + Text.date(entry.created())));
@@ -45,9 +43,9 @@ public final class OrderHistoryGui extends PaginatedGui<MarketHistory> {
 
     @Override
     protected void renderFooter() {
-        set(47, Items.button(Material.DROPPER, "&d&lCommandes",
-                        List.of("&7Retourner au marche des commandes.")),
+        backToMenu(37);
+        set(38, Items.button(Material.DROPPER, "&d&lCommandes",
+                        List.of("&7Retourner aux commandes.")),
                 event -> player.performCommand("orders"));
-        backToMenu(46);
     }
 }

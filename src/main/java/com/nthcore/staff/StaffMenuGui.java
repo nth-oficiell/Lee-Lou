@@ -27,7 +27,7 @@ public final class StaffMenuGui extends Gui {
 
     @Override
     public int rows() {
-        return 5;
+        return 3;
     }
 
     @Override
@@ -38,15 +38,12 @@ public final class StaffMenuGui extends Gui {
         boolean vanished = module != null && module.vanish() != null
                 && module.vanish().isVanished(player.getUniqueId());
         set(4, Items.of(Material.NETHER_STAR, "&c&lOutils staff", List.of(
-                "&7Mode de jeu : &f" + player.getGameMode().name(),
-                "&7Vanish : " + (vanished ? "&aactif" : "&7inactif"),
-                "&7Les actions sont journalisées par le serveur.")), null);
+                "&7Mode : &f" + player.getGameMode().name()
+                        + " &8• &7Vanish : " + (vanished ? "&aactif" : "&7inactif"))));
 
-        set(10, Items.button(Material.GRASS_BLOCK, "&a&lMode de jeu",
-                        List.of("&7Mode actuel : &f" + player.getGameMode().name(),
-                                "&7Clic pour passer au mode suivant :",
-                                "&fSurvie &8→ &fCréatif &8→ &fSpectateur",
-                                "", "&eClic pour changer")),
+        int[] slots = centeredSlots(1, 7);
+        set(slots[0], Items.button(Material.GRASS_BLOCK, "&a&lMode de jeu",
+                        List.of("&7Actuel : &f" + player.getGameMode().name())),
                 event -> {
                     Fx.click(player);
                     GameMode next = switch (player.getGameMode()) {
@@ -58,8 +55,7 @@ public final class StaffMenuGui extends Gui {
                     plugin.msg().sendRaw(player, plugin.msg().prefix() + "&aMode de jeu : &f" + next.name());
                     refresh();
                 });
-        set(11, Items.button(Material.ENDER_PEARL, "&b&lTéléportation",
-                        List.of("&7Se téléporter vers un joueur en ligne.", "", "&eClic pour saisir le nom")),
+        set(slots[1], Items.button(Material.ENDER_PEARL, "&b&lTéléportation", List.of()),
                 event -> {
                     Fx.click(player);
                     plugin.input().ask(player, "Joueur à rejoindre ?", input -> {
@@ -73,8 +69,8 @@ public final class StaffMenuGui extends Gui {
                         Fx.success(player);
                     });
                 });
-        set(12, Items.button(Material.DIAMOND, "&b&lDonner un objet",
-                        List.of("&7Donner un objet vanilla à toi-même.", "&7Exemple : &fDIAMOND 16", "", "&eClic pour saisir")),
+        set(slots[2], Items.button(Material.DIAMOND, "&b&lDonner un objet",
+                        List.of("&7Ex : &fDIAMOND 16")),
                 event -> {
                     Fx.click(player);
                     plugin.input().ask(player, "Objet et quantité ? (ex: DIAMOND 16)", input -> {
@@ -98,9 +94,8 @@ public final class StaffMenuGui extends Gui {
                         Fx.success(player);
                     });
                 });
-        set(13, Items.button(vanished ? Material.LIME_DYE : Material.GRAY_DYE, "&e&lVanish",
-                        List.of("&7Invisibilité du staff.", "&7État : " + (vanished ? "&aactif" : "&7inactif"),
-                                "", "&eClic pour basculer")),
+        set(slots[3], Items.button(vanished ? Material.LIME_DYE : Material.GRAY_DYE, "&e&lVanish",
+                        List.of("&7Etat : " + (vanished ? "&aactif" : "&7inactif"))),
                 event -> {
                     Fx.click(player);
                     if (module != null && module.vanish() != null) {
@@ -108,30 +103,27 @@ public final class StaffMenuGui extends Gui {
                     }
                     refresh();
                 });
-        set(14, Items.button(Material.ICE, "&b&lFreeze",
-                        List.of("&7Immobiliser un joueur.", "", "&eClic pour saisir le nom")),
+        set(slots[4], Items.button(Material.ICE, "&b&lFreeze", List.of()),
                 event -> {
                     Fx.click(player);
                     plugin.input().ask(player, "Joueur à immobiliser ?", input -> {
                         player.performCommand("freeze " + input.trim());
                     });
                 });
-        set(15, Items.button(Material.CHEST, "&6&lInventaire",
-                        List.of("&7Voir l'inventaire d'un joueur.", "", "&eClic pour saisir le nom")),
+        set(slots[5], Items.button(Material.CHEST, "&6&lInventaire", List.of()),
                 event -> {
                     Fx.click(player);
                     plugin.input().ask(player, "Inventaire de quel joueur ?", input -> {
                         player.performCommand("invsee " + input.trim());
                     });
                 });
-        set(16, Items.button(Material.ENDER_CHEST, "&5&lEnderchest",
-                        List.of("&7Voir l'enderchest d'un joueur.", "", "&eClic pour saisir le nom")),
+        set(slots[6], Items.button(Material.ENDER_CHEST, "&5&lEnderchest", List.of()),
                 event -> {
                     Fx.click(player);
                     plugin.input().ask(player, "Enderchest de quel joueur ?", input -> {
                         player.performCommand("ecsee " + input.trim());
                     });
                 });
-        closeButton(40);
+        closeButton(22);
     }
 }

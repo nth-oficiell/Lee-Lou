@@ -12,8 +12,11 @@ import org.bukkit.inventory.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Aperçu du contenu d'un kit avant récupération. */
+/** Aperçu du contenu d'un kit avant récupération : 5 lignes, contenu centre. */
 public final class KitPreviewGui extends Gui {
+
+    private static final int PER_ROW = 7;
+    private static final int CONTENT_ROWS = 3;
 
     private final KitService service;
     private final KitDef kit;
@@ -31,51 +34,57 @@ public final class KitPreviewGui extends Gui {
 
     @Override
     public int rows() {
-        return 6;
+        return CONTENT_ROWS + 2;
     }
 
     @Override
     public void render() {
         frame();
-        List<Integer> slots = List.of(10, 11, 12, 13, 14, 15, 16,
-                19, 20, 21, 22, 23, 24, 25,
-                28, 29, 30, 31, 32, 33, 34);
+        List<ItemStack> items = kit.items();
+        int limit = Math.min(items.size(), CONTENT_ROWS * PER_ROW);
         int index = 0;
-        for (ItemStack item : kit.items()) {
-            if (index >= slots.size()) {
-                break;
+        for (int r = 0; r < CONTENT_ROWS && index < limit; r++) {
+            int count = Math.min(PER_ROW, limit - index);
+            int[] slots = centeredSlots(1 + r, count);
+            for (int i = 0; i < count; i++) {
+                set(slots[i], items.get(index++).clone());
             }
-            set(slots.get(index), item.clone(), event -> {
-            });
-            index++;
         }
+
         boolean unlocked = service.unlocked(player, kit);
         long cooldown = service.cooldownLeft(player, kit);
         int remaining = service.remainingDaily(player);
-        List<String> lore = new ArrayList<>();
-        lore.add("&7Contenu du kit &f" + Text.plain(kit.name()));
-        lore.add("");
-        lore.add("&7Cooldown : &f" + Text.duration(kit.cooldownMillis()));
-        lore.add("&7Kits restants aujourd'hui : &f" + (remaining < 0 ? "illimite" : remaining));
+        List<String> claimLore = new ArrayList<>();
+        claimLore.add("&7Cooldown : &f" + Text.duration(kit.cooldownMillis()));
+        claimLore.add("&7Kits restants : &f" + (remaining < 0 ? "illimite" : remaining));
         if (!unlocked) {
-            lore.add("&cTu n'as pas la permission.");
+            claimLore.add("&cTu n'as pas la permission.");
         } else if (cooldown > 0) {
-            lore.add("&eDisponible dans &f" + Text.duration(cooldown));
+            claimLore.add("&eDisponible dans &f" + Text.duration(cooldown));
         } else if (remaining == 0) {
-            lore.add("&cLimite quotidienne atteinte.");
+            claimLore.add("&cLimite quotidienne atteinte.");
         } else {
-            lore.add("&aDisponible maintenant");
+            claimLore.add("&aDisponible");
         }
-        set(40, Items.glowButton(unlocked && cooldown == 0 && remaining != 0 ? Material.LIME_CONCRETE : Material.GRAY_CONCRETE,
-                "&a&lRécupérer le kit", lore), event -> {
-            Fx.click(player);
-            if (service.claim(player, kit)) {
-                player.closeInventory();
-            }
-        });
-        set(44, Items.button(Material.ARMOR_STAND, "&e&lApercu sur un mannequin",
-                        List.of("&7Affiche le kit porte sur un mannequin",
-                                "&7devant toi pendant quelques secondes.", "", "&eClic pour afficher")),
+        ItemStack claimItem = Items.glowButton(
+                unlocked && cooldown == 0 && remaining != 0 ? Material.LIME_CONCRETE : Material.GRAY_CONCRETE,
+                "&a&lRécupérer le kit", claimLore);
+
+        boolean admin = player.hasPermission("nthcore.kit.admin");
+        int[] footer = centeredSlots(rows() - 1, admin ? 5 : 4);
+        int f = 0;
+        backButton(footer[f++], () -> new KitGui(plugin, service, player));
+        if (admin) {
+            set(footer[f++], Items.button(Material.WRITABLE_BOOK, "&b&lEditer le kit",
+                            List.of("&7Nom, icone, objets, cooldown, role, permission.",
+                                    "&7Prends le kit sur toi puis applique ton inventaire.")),
+                    event -> {
+                        Fx.click(player);
+                        new KitEditGui(plugin, service, player, kit).open();
+                    });
+        }
+        set(footer[f++], Items.button(Material.ARMOR_STAND, "&e&lApercu sur un mannequin",
+                        List.of("&7Affiche le kit porte sur un mannequin.")),
                 event -> {
                     Fx.click(player);
                     if (!service.showMannequin(player, kit)) {
@@ -83,18 +92,12 @@ public final class KitPreviewGui extends Gui {
                         Fx.error(player);
                     }
                 });
-        if (player.hasPermission("nthcore.kit.admin")) {
-            set(42, Items.button(Material.WRITABLE_BOOK, "&b&lEditer le kit",
-                            List.of("&7Modifier le nom, l'icone, les objets,",
-                                    "&7le cooldown, le role et la permission.",
-                                    "&7Prends le kit sur toi puis applique",
-                                    "&7ton inventaire pour changer son contenu.", "", "&eClic pour editer")),
-                    event -> {
-                        Fx.click(player);
-                        new KitEditGui(plugin, service, player, kit).open();
-                    });
-        }
-        backButton(45, () -> new KitGui(plugin, service, player));
-        closeButton(49);
+        set(footer[f++], claimItem, event -> {
+            Fx.click(player);
+            if (service.claim(player, kit)) {
+                player.closeInventory();
+            }
+        });
+        closeButton(footer[f++]);
     }
 }

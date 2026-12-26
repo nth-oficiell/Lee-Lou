@@ -13,9 +13,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Editeur de kit en jeu : objets, nom, icone, description, position, cooldown, role et permission. */
+/**
+ * Editeur de kit en jeu : objets, nom, icone, description, position, cooldown, role et permission.
+ * Disposition compacte (5 lignes) : reglages en ligne 0, 21 objets en lignes 1 a 3,
+ * resume et actions centres en ligne 4.
+ */
 public final class KitEditGui extends Gui {
 
+    /** 21 emplacements d'objets (lignes 1 a 3, colonnes 1 a 7). */
     private static final int[] SLOTS = {
             10, 11, 12, 13, 14, 15, 16,
             19, 20, 21, 22, 23, 24, 25,
@@ -38,45 +43,17 @@ public final class KitEditGui extends Gui {
 
     @Override
     public int rows() {
-        return 6;
+        return 5;
     }
 
     @Override
     public void render() {
         frame();
-        List<String> info = new ArrayList<>();
-        info.add("&7Nom : &f" + Text.plain(kit.name()));
-        info.add("&7Cooldown : &f" + Text.duration(kit.cooldownMillis()));
-        info.add("&7Role : &f" + (kit.role() == null || kit.role().isBlank() ? "aucun" : kit.role()));
-        info.add("&7Permission : &f" + (kit.permission() == null || kit.permission().isBlank() ? "aucune" : kit.permission()));
-        info.add("&7Objets : &f" + kit.items().size() + "&7/&f" + KitService.MAX_ITEMS);
-        info.add("");
-        info.add("&eClic sur un objet pour le retirer");
-        info.add("&ePrends le kit, modifie-le sur toi,");
-        info.add("&epuis rouvre /kit edit et applique ton inventaire.");
-        set(4, Items.of(kit.icon(), kit.name(), info));
 
-        int index = 0;
-        for (ItemStack item : kit.items()) {
-            if (index >= SLOTS.length) {
-                break;
-            }
-            final int itemIndex = index;
-            set(SLOTS[index], item.clone(), event -> {
-                Fx.click(player);
-                List<ItemStack> items = new ArrayList<>(kit.items());
-                ItemStack removed = items.remove(itemIndex);
-                kit = service.withItems(kit, items);
-                service.update(kit);
-                plugin.msg().send(player, "kits.edit.removed", "item", Items.displayName(removed));
-                refresh();
-            });
-            index++;
-        }
-
-        // Reglages du kit (rangee 4).
-        set(37, Items.button(Material.NAME_TAG, "&b&lNom",
-                        List.of("&7Actuel : &f" + Text.plain(kit.name()), "", "&eClic pour modifier")),
+        // Rangee 0 : reglages du kit (7 boutons centres).
+        int[] settings = centeredSlots(0, 7);
+        set(settings[0], Items.button(Material.NAME_TAG, "&b&lNom",
+                        List.of("&7Actuel : &f" + Text.plain(kit.name()))),
                 event -> {
                     Fx.click(player);
                     plugin.input().ask(player, "Nouveau nom du kit ? (codes couleur & acceptes)", input -> {
@@ -91,9 +68,9 @@ public final class KitEditGui extends Gui {
                         new KitEditGui(plugin, service, player, kit).open();
                     });
                 });
-        set(38, Items.of(kit.icon(), "&e&lIcone",
-                        List.of("&7Actuelle : &f" + Text.niceMaterial(kit.icon().name()), "",
-                                "&eTiens un objet en main", "&epuis clique pour le definir")),
+        set(settings[1], Items.of(kit.icon(), "&e&lIcone",
+                        List.of("&7Actuelle : &f" + Text.niceMaterial(kit.icon().name()),
+                                "&7Tiens un objet en main puis clique")),
                 event -> {
                     Fx.click(player);
                     ItemStack hand = player.getInventory().getItemInMainHand();
@@ -107,9 +84,9 @@ public final class KitEditGui extends Gui {
                     plugin.msg().send(player, "kits.edit.icon", "icon", Text.niceMaterial(hand.getType().name()));
                     new KitEditGui(plugin, service, player, kit).open();
                 });
-        set(39, Items.button(Material.BOOK, "&6&lDescription",
-                        List.of("&7Lignes : &f" + kit.description().size(), "",
-                                "&eClic pour modifier", "&8Separe les lignes par |", "&8Tape - pour tout effacer")),
+        set(settings[2], Items.button(Material.BOOK, "&6&lDescription",
+                        List.of("&7Lignes : &f" + kit.description().size(),
+                                "&7Separees par &f|&7, &f- &7pour effacer")),
                 event -> {
                     Fx.click(player);
                     plugin.input().ask(player, "Description du kit (lignes separees par |, ou - pour effacer) ?", input -> {
@@ -128,8 +105,8 @@ public final class KitEditGui extends Gui {
                         new KitEditGui(plugin, service, player, kit).open();
                     });
                 });
-        set(40, Items.button(Material.OAK_SIGN, "&d&lPosition",
-                        List.of("&7Slot : &f" + kit.slot(), "", "&eClic pour modifier", "&8Entre 0 et 44")),
+        set(settings[3], Items.button(Material.OAK_SIGN, "&d&lPosition",
+                        List.of("&7Slot : &f" + kit.slot(), "&7Entre 0 et 44")),
                 event -> {
                     Fx.click(player);
                     plugin.input().ask(player, "Position du kit dans le menu (0 a 44) ?", input -> {
@@ -148,8 +125,8 @@ public final class KitEditGui extends Gui {
                         }
                     });
                 });
-        set(41, Items.button(Material.CLOCK, "&e&lCooldown",
-                        List.of("&7Actuel : &f" + Text.duration(kit.cooldownMillis()), "", "&eClic pour modifier")),
+        set(settings[4], Items.button(Material.CLOCK, "&e&lCooldown",
+                        List.of("&7Actuel : &f" + Text.duration(kit.cooldownMillis()))),
                 event -> {
                     Fx.click(player);
                     plugin.input().ask(player, "Nouveau cooldown ? (ex: 12h, 30m, 1j)", input -> {
@@ -165,9 +142,9 @@ public final class KitEditGui extends Gui {
                         }
                     });
                 });
-        set(42, Items.button(Material.DIAMOND, "&d&lRole",
+        set(settings[5], Items.button(Material.DIAMOND, "&d&lRole",
                         List.of("&7Actuel : &f" + (kit.role() == null || kit.role().isBlank() ? "aucun" : kit.role()),
-                                "&7Tape &faucun&7 pour retirer le role.", "", "&eClic pour modifier")),
+                                "&7Tape &faucun&7 pour retirer")),
                 event -> {
                     Fx.click(player);
                     plugin.input().ask(player, "Role qui debloque ce kit ? (ex: vip, ou aucun)", input -> {
@@ -191,9 +168,9 @@ public final class KitEditGui extends Gui {
                         new KitEditGui(plugin, service, player, kit).open();
                     });
                 });
-        set(43, Items.button(Material.PAPER, "&b&lPermission",
+        set(settings[6], Items.button(Material.PAPER, "&b&lPermission",
                         List.of("&7Actuelle : &f" + (kit.permission() == null || kit.permission().isBlank() ? "aucune" : kit.permission()),
-                                "&7Tape &faucun&7 pour retirer la permission.", "", "&eClic pour modifier")),
+                                "&7Tape &faucun&7 pour retirer")),
                 event -> {
                     Fx.click(player);
                     plugin.input().ask(player, "Permission requise pour ce kit ? (ou aucun)", input -> {
@@ -218,8 +195,34 @@ public final class KitEditGui extends Gui {
                     });
                 });
 
-        set(46, Items.button(Material.LIME_DYE, "&a&lAjouter l'objet en main",
-                        List.of("&7Ajoute l'objet que tu tiens", "&7a la liste du kit.", "", "&eClic pour ajouter")),
+        // Lignes 1 a 3 : objets du kit (clic pour retirer).
+        int index = 0;
+        for (ItemStack item : kit.items()) {
+            if (index >= SLOTS.length) {
+                break;
+            }
+            final int itemIndex = index;
+            set(SLOTS[index], item.clone(), event -> {
+                Fx.click(player);
+                List<ItemStack> items = new ArrayList<>(kit.items());
+                ItemStack removed = items.remove(itemIndex);
+                kit = service.withItems(kit, items);
+                service.update(kit);
+                plugin.msg().send(player, "kits.edit.removed", "item", Items.displayName(removed));
+                refresh();
+            });
+            index++;
+        }
+
+        // Rangee 4 : resume et actions (6 boutons centres).
+        int[] footer = centeredSlots(4, 6);
+        set(footer[0], Items.of(kit.icon(), kit.name(), List.of(
+                "&7Objets : &f" + kit.items().size() + "&7/&f" + KitService.MAX_ITEMS,
+                "&7Cooldown : &f" + Text.duration(kit.cooldownMillis()),
+                "&7Role : &f" + (kit.role() == null || kit.role().isBlank() ? "aucun" : kit.role()),
+                "&7Permission : &f" + (kit.permission() == null || kit.permission().isBlank() ? "aucune" : kit.permission()))));
+        set(footer[1], Items.button(Material.LIME_DYE, "&a&lAjouter l'objet en main",
+                        List.of("&7Ajoute l'objet tenu en main au kit.")),
                 event -> {
                     Fx.click(player);
                     ItemStack hand = player.getInventory().getItemInMainHand();
@@ -240,12 +243,9 @@ public final class KitEditGui extends Gui {
                     plugin.msg().send(player, "kits.edit.added", "item", Items.displayName(hand));
                     refresh();
                 });
-        set(47, Items.button(Material.CHEST, "&a&lAppliquer mon inventaire",
-                        List.of("&7Definit le contenu du kit avec",
-                                "&7les objets que tu portes et ton inventaire.",
-                                "&7Maximum : &f" + KitService.MAX_ITEMS + " &7objets.",
-                                "",
-                                "&eClic pour appliquer")),
+        set(footer[2], Items.button(Material.CHEST, "&a&lAppliquer mon inventaire",
+                        List.of("&7Remplace le contenu par ton inventaire.",
+                                "&7Maximum : &f" + KitService.MAX_ITEMS + " &7objets")),
                 event -> {
                     Fx.click(player);
                     List<ItemStack> snapshot = service.snapshot(player);
@@ -266,11 +266,8 @@ public final class KitEditGui extends Gui {
                     Fx.success(player);
                     refresh();
                 });
-        set(48, Items.button(Material.ENDER_CHEST, "&e&lPrendre le kit",
-                        List.of("&7Te donne les objets actuels du kit",
-                                "&7pour que tu puisses les modifier.",
-                                "",
-                                "&eClic pour prendre")),
+        set(footer[3], Items.button(Material.ENDER_CHEST, "&e&lPrendre le kit",
+                        List.of("&7Te donne les objets du kit a modifier.")),
                 event -> {
                     Fx.click(player);
                     if (!service.hasRoom(player, kit)) {
@@ -286,8 +283,8 @@ public final class KitEditGui extends Gui {
                     // Ferme le menu pour que l'admin puisse editer son inventaire.
                     player.closeInventory();
                 });
-        backButton(45, () -> new KitGui(plugin, service, player));
-        closeButton(49);
+        backButton(footer[4], () -> new KitGui(plugin, service, player));
+        closeButton(footer[5]);
     }
 
 }

@@ -21,14 +21,21 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Ligne d'argent au-dessus du pseudo en jeu. Depuis Minecraft 1.21.5, un
+ * Ligne d'argent en dessous du pseudo en jeu. Depuis Minecraft 1.21.5, un
  * prefixe d'equipe avec retour a la ligne n'est plus rendu sur deux lignes :
- * chaque joueur porte donc un TextDisplay passager, place au-dessus de sa tete
- * et toujours tourne vers le spectateur (billboard vertical).
+ * chaque joueur porte donc un TextDisplay passager, toujours tourne vers le
+ * spectateur (billboard vertical).
+ *
+ * Geometrie (Minecraft 1.21.11) : le passager est ancre au sommet du joueur
+ * (1.8 bloc) et le texte du TextDisplay s'etend vers le haut depuis son
+ * origine. Le pseudo vanilla occupe environ 2.075 a 2.325 blocs. Avec une
+ * translation de 0.05 et une echelle de 0.8, la ligne d'argent occupe environ
+ * 1.85 a 2.05 blocs : juste au-dessus de la tete et sous le pseudo.
  */
 public final class Nametags implements Listener {
 
-    private static final double DEFAULT_HEIGHT = 0.55D;
+    private static final double DEFAULT_HEIGHT = 0.05D;
+    private static final double DEFAULT_SCALE = 0.8D;
 
     private final NTHCore plugin;
     private final Map<UUID, TextDisplay> displays = new HashMap<>();
@@ -70,15 +77,17 @@ public final class Nametags implements Listener {
             displays.put(player.getUniqueId(), display);
         }
         float height = height();
+        float scale = scale();
         String format = plugin.cfg().main().str("nametag.format", "&a{money}");
         Component text = LegacyComponentSerializer.legacySection().deserialize(Text.color(line(format, player)));
         if (!text.equals(display.text())) {
             display.text(text);
         }
         Transformation transform = display.getTransformation();
-        if (Math.abs(transform.getTranslation().y - height) > 0.001F) {
+        if (Math.abs(transform.getTranslation().y - height) > 0.001F
+                || Math.abs(transform.getScale().x - scale) > 0.001F) {
             display.setTransformation(new Transformation(new Vector3f(0F, height, 0F),
-                    new Quaternionf(), new Vector3f(1F, 1F, 1F), new Quaternionf()));
+                    new Quaternionf(), new Vector3f(scale, scale, scale), new Quaternionf()));
         }
         if (display.getWorld() != player.getWorld()) {
             display.teleport(player.getLocation());
@@ -93,6 +102,7 @@ public final class Nametags implements Listener {
 
     private TextDisplay create(Player player) {
         float height = height();
+        float scale = scale();
         TextDisplay display = player.getWorld().spawn(player.getLocation(), TextDisplay.class, entity -> {
             entity.setPersistent(false);
             entity.setGravity(false);
@@ -105,7 +115,7 @@ public final class Nametags implements Listener {
             entity.setSeeThrough(false);
             entity.setDefaultBackground(true);
             entity.setTransformation(new Transformation(new Vector3f(0F, height, 0F),
-                    new Quaternionf(), new Vector3f(1F, 1F, 1F), new Quaternionf()));
+                    new Quaternionf(), new Vector3f(scale, scale, scale), new Quaternionf()));
         });
         return display;
     }
@@ -132,6 +142,11 @@ public final class Nametags implements Listener {
     private float height() {
         double value = plugin.cfg().main().dec("nametag.height", DEFAULT_HEIGHT);
         return (float) Math.max(-1.0D, Math.min(5.0D, value));
+    }
+
+    private float scale() {
+        double value = plugin.cfg().main().dec("nametag.scale", DEFAULT_SCALE);
+        return (float) Math.max(0.25D, Math.min(2.0D, value));
     }
 
     private String line(String format, Player target) {

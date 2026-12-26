@@ -11,7 +11,7 @@ import org.bukkit.entity.Player;
 import java.util.List;
 import java.util.UUID;
 
-/** Solde du joueur dans une interface premium. */
+/** Solde du joueur dans une interface compacte. */
 public final class BalanceGui extends Gui {
 
     private final UUID target;
@@ -37,21 +37,22 @@ public final class BalanceGui extends Gui {
     public void render() {
         frame();
         Account account = plugin.accounts().get(target);
-        set(13, Items.head(target, "&b&l" + targetName, List.of(
-                "&8Solde du joueur",
-                "",
+        boolean self = target.equals(player.getUniqueId());
+        int[] content = centeredSlots(1, self ? 3 : 2);
+        int index = 0;
+
+        if (self) {
+            set(content[index++], Items.button(Material.ENDER_CHEST, "&6&lBanque",
+                            List.of("&7Deposer ou retirer.")),
+                    event -> new BankGui(plugin, player).open());
+        }
+        set(content[index++], Items.head(target, "&b&l" + targetName, List.of(
                 "&7Especes : &a" + Text.money(account.balance),
                 "&7Banque : &6" + Text.money(account.bank),
                 "&7Total : &e" + Text.money(account.balance + account.bank),
-                "",
                 "&7Niveau : &b" + account.level)));
-        if (target.equals(player.getUniqueId())) {
-            set(11, Items.button(Material.ENDER_CHEST, "&6&lBanque",
-                            List.of("&7Deposer ou retirer de l'argent.", "", "&eClic pour ouvrir")),
-                    event -> new BankGui(plugin, player).open());
-        }
-        set(15, Items.button(Material.GOLD_INGOT, "&e&lClassement",
-                        List.of("&7Voir les joueurs les plus riches.", "", "&eClic pour ouvrir")),
+        set(content[index], Items.button(Material.GOLD_INGOT, "&e&lClassement",
+                        List.of("&7Joueurs les plus riches.")),
                 event -> new BaltopGui(plugin, player).open());
         closeButton(22);
     }

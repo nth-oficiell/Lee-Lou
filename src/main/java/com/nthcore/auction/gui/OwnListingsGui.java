@@ -52,17 +52,12 @@ public final class OwnListingsGui extends PaginatedGui<Listing> {
         if (meta != null) {
             List<String> lore = meta.hasLore() && meta.getLore() != null
                     ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
-            lore.add("");
-            lore.add("&8Annonce #" + listing.id());
             lore.add("&7Prix : &6" + Text.money(listing.price()));
             if (listing.expired()) {
-                lore.add("&cExpiree");
-                lore.add("");
-                lore.add("&eClic : &7récupérer l'objet");
+                lore.add("&cExpiree &8• &eclic pour recuperer l'objet");
             } else {
                 lore.add("&7Expire dans : &f" + listing.remainingLabel());
-                lore.add("");
-                lore.add("&cClic : annuler et récupérer l'objet");
+                lore.add("&cClic pour annuler et recuperer l'objet");
             }
             meta.setLore(Text.color(lore));
             display.setItemMeta(meta);
@@ -85,18 +80,18 @@ public final class OwnListingsGui extends PaginatedGui<Listing> {
 
     @Override
     protected void renderFooter() {
-        set(47, Items.button(Material.GOLD_INGOT, "&6&lHotel des ventes",
-                        List.of("&7Retourner aux annonces.", "", "&eClic pour ouvrir")),
+        backToMenu(37);
+        set(38, Items.button(Material.GOLD_INGOT, "&6&lHotel des ventes",
+                        List.of("&7Retourner aux annonces.")),
                 event -> {
                     Fx.click(player);
                     module.open(player);
                 });
-        set(51, Items.button(Material.MAP, "&6&lHistorique",
-                        List.of("&7Tes ventes et achats recents.", "", "&eClic pour ouvrir")),
+        set(41, Items.button(Material.MAP, "&6&lHistorique",
+                        List.of("&7Tes ventes et achats recents.")),
                 event -> {
                     Fx.click(player);
                     module.openHistory(player);
                 });
-        backToMenu(46);
     }
 }

@@ -2,7 +2,6 @@ package com.nthcore.crates;
 
 import com.nthcore.NTHCore;
 import com.nthcore.core.Items;
-import com.nthcore.core.Text;
 import com.nthcore.gui.Gui;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -20,10 +19,7 @@ public final class CrateGui extends Gui {
             Material.BLACK_STAINED_GLASS_PANE
     };
 
-    private static final List<Integer> SLOTS = List.of(
-            10, 11, 12, 13, 14, 15, 16,
-            19, 20, 21, 22, 23, 24, 25,
-            28, 29, 30, 31, 32, 33, 34);
+    private static final int MAX_CRATES = 21;
 
     private final CrateService service;
 
@@ -39,45 +35,40 @@ public final class CrateGui extends Gui {
 
     @Override
     public int rows() {
-        return 6;
+        // 4 lignes jusqu'a 14 caisses (7 par ligne), 5 lignes au-dela.
+        return service.crates().size() <= 14 ? 4 : 5;
     }
 
     @Override
     public void render() {
         border();
         set(4, Items.glowButton(Material.BEACON, "&b&l✦ CAISSES NTH ✦",
-                List.of("&8▬▬▬▬▬▬▬▬▬▬▬▬▬▬",
-                        "&7Ouvre une caisse avec une clé.",
-                        "&7Les clés s'obtiennent via les events.",
-                        "&7Clés en ta possession : &f" + totalKeys(),
-                        "&8▬▬▬▬▬▬▬▬▬▬▬▬▬▬")));
+                List.of("&7Clés en ta possession : &f" + totalKeys(),
+                        "&7Obtiens des clés via les events")));
 
+        List<Crate> crates = new ArrayList<>(service.crates());
+        int total = Math.min(crates.size(), MAX_CRATES);
         int index = 0;
-        for (Crate crate : service.crates()) {
-            if (index >= SLOTS.size()) {
-                break;
-            }
-            int keys = service.keys(player, crate);
-            List<String> lore = new ArrayList<>();
-            lore.add("&8▬▬▬▬▬▬▬▬▬▬▬▬▬▬");
-            lore.add("&7Récompenses : &f" + crate.rewards().size());
-            lore.add("&7Tes clés : &e" + keys);
-            lore.add("");
-            lore.add(keys > 0 ? "&aClic pour ouvrir" : "&cIl te faut une clé");
-            lore.add("&8▬▬▬▬▬▬▬▬▬▬▬▬▬▬");
-            set(SLOTS.get(index), Items.glowButton(crate.icon(), crate.name(), lore),
-                    event -> {
-                        com.nthcore.core.Fx.click(player);
-                        service.open(player, crate);
-                    });
-            index++;
-        }
-        for (int slot : SLOTS) {
-            if (getInventory().getItem(slot) == null) {
-                set(slot, Items.filler(Material.BLACK_STAINED_GLASS_PANE));
+        for (int rowOffset = 0; index < total; rowOffset++) {
+            int count = Math.min(7, total - index);
+            int[] slots = centeredSlots(1 + rowOffset, count);
+            for (int i = 0; i < count; i++) {
+                Crate crate = crates.get(index++);
+                int keys = service.keys(player, crate);
+                List<String> lore = new ArrayList<>();
+                lore.add("&7Récompenses : &f" + crate.rewards().size());
+                lore.add("&7Tes clés : &e" + keys);
+                if (keys <= 0) {
+                    lore.add("&cIl te faut une clé");
+                }
+                set(slots[i], Items.glowButton(crate.icon(), crate.name(), lore),
+                        event -> {
+                            com.nthcore.core.Fx.click(player);
+                            service.open(player, crate);
+                        });
             }
         }
-        closeButton(49);
+        closeButton(centeredSlots(rows() - 1, 1)[0]);
     }
 
     private int totalKeys() {
@@ -89,14 +80,15 @@ public final class CrateGui extends Gui {
     }
 
     private void border() {
+        int last = rows() - 1;
         for (int slot = 0; slot < 9; slot++) {
             set(slot, pane(slot));
         }
-        for (int row = 1; row < 5; row++) {
+        for (int row = 1; row < last; row++) {
             set(row * 9, pane(row));
             set(row * 9 + 8, pane(row + 4));
         }
-        for (int slot = 45; slot < 54; slot++) {
+        for (int slot = last * 9; slot < last * 9 + 9; slot++) {
             set(slot, pane(slot));
         }
     }

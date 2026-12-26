@@ -53,14 +53,10 @@ public final class SellGui extends Gui {
         }
         set(45, Items.of(Material.HOPPER, "&a&lDepot",
                 List.of("&7Depose tes objets ici.",
-                        "&7Tous les objets sont repris.",
                         "&7Maj-clic : pile complete.",
-                        "",
                         "&8Vendu a la fermeture.")));
         set(47, Items.of(Material.CHEST, "&b&lTout deposer",
-                        List.of("&7Depose tout ce qui est vendable.",
-                                "",
-                                "&eClic pour tout deposer"),
+                        List.of("&7Depose tout ce qui est vendable."),
                         1, true),
                 event -> {
                     Fx.click(player);
@@ -217,15 +213,10 @@ public final class SellGui extends Gui {
         set(49, Items.of(Material.EMERALD, "&e&lTotal estime (net)", List.of(
                 "&7Objets : &f" + items,
                 "&7Montant : &e" + Text.money(total),
-                "",
-                "&7Taxes de vente deduites.",
-                "&7Les commandes /orders prises en priorite",
-                "&7si elles rapportent plus que la boutique.")));
+                "&7Taxes deduites &8• &7/orders prioritaire")));
         set(51, Items.glowButton(Material.LIME_CONCRETE, "&a&lConfirmer la vente", List.of(
-                        "&7Vendre &f" + items + " &7objet(s).",
-                        "&7Montant : &e" + Text.money(total),
-                        "",
-                        "&aClic pour valider")),
+                        "&7Vendre &f" + items + " &7objet(s)",
+                        "&7Montant : &e" + Text.money(total))),
                 event -> {
                     Fx.click(player);
                     sellNow();

@@ -33,12 +33,8 @@ public final class HomesGui extends PaginatedGui<Home> {
     @Override
     protected ItemStack entryItem(Home home) {
         return Items.of(home.iconMaterial(), "&b&l" + home.name(), List.of(
-                "&8Home personnel",
-                "",
                 "&7Monde : &f" + home.world(),
-                "&7Coordonnees : &f" + home.prettyCoords(),
-                "",
-                "&eClic pour gerer ce home"));
+                "&7Coordonnees : &f" + home.prettyCoords()));
     }
 
     @Override
@@ -54,14 +50,11 @@ public final class HomesGui extends PaginatedGui<Home> {
     @Override
     protected void renderFooter() {
         int limit = module.homes().limit(player);
-        set(46, Items.button(Material.EMERALD, "&a&lNouveau home", List.of(
-                "&7Cree un home a ta position.",
-                "&7Commande : &f/sethome <nom>",
-                "",
+        set(37, Items.button(Material.EMERALD, "&a&lNouveau home", List.of(
+                "&7/sethome <nom>",
                 "&7Limite : &f" + (limit < 0 ? "illimitee" : String.valueOf(limit)))));
-        set(50, Items.button(Material.PAPER, "&7&lInformations", List.of(
-                "&7Les homes sont sauvegardes en base.",
-                "&7Tu peux en creer selon ton grade.")));
-        backButton(47, null);
+        set(41, Items.button(Material.PAPER, "&7&lInfos", List.of(
+                "&7Homes sauvegardes en base.")));
+        backButton(38, null);
     }
 }

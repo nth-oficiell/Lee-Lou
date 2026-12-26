@@ -20,9 +20,8 @@ import java.util.List;
 /** Editeur de la boutique en GUI : categories puis prix d'achat/vente des articles. */
 public final class ShopEditGui extends Gui {
 
-    private static final int[] SLOTS = {
-            10, 11, 12, 13, 14, 15, 16,
-            19, 20, 21, 22, 23, 24, 25};
+    private static final int MAX_CATEGORIES = 14;
+    private static final int PER_ROW = 7;
 
     private final ShopModule shop;
 
@@ -44,21 +43,33 @@ public final class ShopEditGui extends Gui {
     @Override
     public void render() {
         frame();
-        set(4, Items.of(Material.COMPARATOR, "&c&lEditeur de boutique", List.of(
-                "&7Clique une categorie pour modifier",
-                "&7les prix d'achat et de vente.")));
+        set(4, Items.of(Material.COMPARATOR, "&c&lEditeur de boutique",
+                List.of("&7Choisis une categorie a modifier.")));
         List<ShopCategory> categories = shop.prices().categoryList();
-        for (int i = 0; i < categories.size() && i < SLOTS.length; i++) {
-            ShopCategory category = categories.get(i);
-            set(SLOTS[i], Items.of(category.icon(), category.name(), List.of(
-                    "&7Articles : &f" + category.items().size(),
-                    "",
-                    "&eClic pour ouvrir")), event -> {
-                Fx.click(player);
-                new ItemsGui(plugin, shop, player, category).open();
-            });
+        int shown = Math.min(categories.size(), MAX_CATEGORIES);
+        int firstRow = Math.min(PER_ROW, shown);
+        int secondRow = shown - firstRow;
+        if (firstRow > 0) {
+            int[] slots = centeredSlots(1, firstRow);
+            for (int i = 0; i < firstRow; i++) {
+                placeCategory(slots[i], categories.get(i));
+            }
         }
-        closeButton(31);
+        if (secondRow > 0) {
+            int[] slots = centeredSlots(2, secondRow);
+            for (int i = 0; i < secondRow; i++) {
+                placeCategory(slots[i], categories.get(firstRow + i));
+            }
+        }
+        closeButton(centeredSlots(rows() - 1, 1)[0]);
+    }
+
+    private void placeCategory(int slot, ShopCategory category) {
+        set(slot, Items.of(category.icon(), category.name(),
+                List.of("&7Articles : &f" + category.items().size())), event -> {
+            Fx.click(player);
+            new ItemsGui(plugin, shop, player, category).open();
+        });
     }
 
     /** Liste des articles d'une categorie, clic gauche = achat, clic droit = vente. */
@@ -82,16 +93,14 @@ public final class ShopEditGui extends Gui {
         @Override
         protected ItemStack entryItem(ShopItem item) {
             List<String> lore = new ArrayList<>();
-            lore.add("&7Achat : &a" + Text.money(item.buy()) + " &8(&7lot de " + item.amount() + "&8)");
+            lore.add("&7Achat : &a" + Text.money(item.buy()) + " &8(lot de " + item.amount() + "&8)");
             lore.add("&7Vente : &6" + Text.money(item.sell()));
             int trend = shop.prices().trendPercent(item.material());
             if (trend != 0) {
                 lore.add("&7Marche : " + (trend > 0 ? "&c+" : "&a") + trend + "% &8(achat actuel : &a"
                         + Text.money(shop.prices().buyPrice(item)) + "&8)");
             }
-            lore.add("");
-            lore.add("&eClic gauche : &7modifier le prix d'achat");
-            lore.add("&eClic droit : &7modifier le prix de vente");
+            lore.add("&7Clic gauche : achat &8• &7Clic droit : vente");
             return Items.of(item.material(), item.name(), lore,
                     Math.max(1, Math.min(item.material().getMaxStackSize(), item.amount())), false);
         }
@@ -125,12 +134,7 @@ public final class ShopEditGui extends Gui {
 
         @Override
         protected void renderFooter() {
-            set(46, Items.button(Material.ARROW, "&e&lRetour",
-                            List.of("&7Revenir aux categories.")),
-                    event -> {
-                        Fx.click(player);
-                        new ShopEditGui(plugin, shop, player).open();
-                    });
+            backButton(37, () -> new ShopEditGui(plugin, shop, player));
         }
     }
 }

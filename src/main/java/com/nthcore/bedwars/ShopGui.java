@@ -21,8 +21,6 @@ import java.util.List;
  */
 public final class ShopGui extends Gui {
 
-    private static final int[] SLOTS = {19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43};
-    private static final int[] CATEGORY_SLOTS = {10, 11, 12, 13, 14, 15, 16};
     private static final int BULK_AMOUNT = 64;
 
     private final BedWarsGame game;
@@ -40,30 +38,28 @@ public final class ShopGui extends Gui {
 
     @Override
     public int rows() {
-        return 6;
+        return 4;
     }
 
     @Override
     public void render() {
         frame();
         set(4, Items.glowButton(Material.EMERALD, "&a&lBoutique BedWars", List.of(
-                "&7Achete avec le fer, l'or, les diamants",
-                "&7et les emeraudes de ta base.",
-                "",
-                "&7Clic : &f1 objet",
-                "&7Maj + clic : &f64 objets",
-                "",
-                "&7Fer : &f" + Items.count(player, Material.IRON_INGOT),
-                "&7Or : &6" + Items.count(player, Material.GOLD_INGOT),
-                "&7Diamants : &b" + Items.count(player, Material.DIAMOND),
-                "&7Emeraudes : &a" + Items.count(player, Material.EMERALD))));
+                "&7Clic : &f1 objet &8• &7Maj + clic : &f64",
+                "&7Fer : &f" + Items.count(player, Material.IRON_INGOT)
+                        + " &8• &6Or : &6" + Items.count(player, Material.GOLD_INGOT),
+                "&bDiamants : &b" + Items.count(player, Material.DIAMOND)
+                        + " &8• &aÉmeraudes : &a" + Items.count(player, Material.EMERALD))));
 
         Category[] categories = Category.values();
-        for (int i = 0; i < CATEGORY_SLOTS.length && i < categories.length; i++) {
+        int[] categorySlots = centeredSlots(1, Math.min(categories.length, 7));
+        for (int i = 0; i < categories.length && i < categorySlots.length; i++) {
             Category entry = categories[i];
             boolean selected = i == category;
-            set(CATEGORY_SLOTS[i], Items.of(entry.icon, (selected ? "&e&l" : "&7") + entry.label,
-                            List.of("&7" + entry.description, "", selected ? "&aSelectionne" : "&eClic pour voir")),
+            List<String> lore = selected
+                    ? List.of("&7" + entry.description, "&aSelectionne")
+                    : List.of("&7" + entry.description);
+            set(categorySlots[i], Items.of(entry.icon, (selected ? "&e&l" : "&7") + entry.label, lore),
                     event -> {
                         Fx.click(player);
                         this.category = entry.ordinal();
@@ -72,20 +68,19 @@ public final class ShopGui extends Gui {
         }
 
         List<ShopEntry> entries = categories[Math.max(0, Math.min(categories.length - 1, category))].entries;
-        for (int i = 0; i < entries.size() && i < SLOTS.length; i++) {
+        int[] entrySlots = centeredSlots(2, Math.min(entries.size(), 7));
+        for (int i = 0; i < entries.size() && i < entrySlots.length; i++) {
             ShopEntry entry = entries.get(i);
-            set(SLOTS[i], entry.display(player, game), event -> buy(entry, event.isShiftClick()));
+            set(entrySlots[i], entry.display(player, game), event -> buy(entry, event.isShiftClick()));
         }
-        set(48, Items.button(Material.NETHER_STAR, "&b&lAméliorations d'équipe", List.of(
-                        "&7Forge, armure, épée, pioche, soin et respawn.",
-                        "&7Achète aussi des pièges pour ta base.",
-                        "",
-                        "&eClic pour ouvrir")),
+        int[] footer = centeredSlots(3, 2);
+        set(footer[0], Items.button(Material.NETHER_STAR, "&b&lAméliorations d'équipe",
+                        List.of("&7Forge, armure, epee, pioche, soin et pieges.")),
                 event -> {
                     Fx.click(player);
                     new UpgradeGui(plugin, player, game).open();
                 });
-        closeButton(49);
+        closeButton(footer[1]);
     }
 
     private void buy(ShopEntry entry, boolean shift) {
@@ -210,26 +205,25 @@ public final class ShopGui extends Gui {
                     if (meta.getLore() != null) {
                         lore.addAll(meta.getLore());
                     }
-                    lore.add(ChatColor.DARK_GRAY + "▬▬▬▬▬▬▬▬▬▬▬▬");
                     lore.add(ChatColor.GRAY + "Prix : " + ChatColor.YELLOW + unitPrice + " " + currency);
                     lore.add(ChatColor.GRAY + "Tu as : " + ChatColor.WHITE + have);
-                    lore.add(ChatColor.DARK_GRAY + "▬▬▬▬▬▬▬▬▬▬▬▬");
-                    lore.add(have >= unitPrice ? ChatColor.GREEN + "Clic pour acheter" : ChatColor.RED + "Ressources insuffisantes");
+                    if (have < unitPrice) {
+                        lore.add(ChatColor.RED + "Ressources insuffisantes");
+                    }
                     meta.setLore(lore);
                     item.setItemMeta(meta);
                 }
                 return item;
             }
             List<String> lore = new ArrayList<>();
-            lore.add("&8▬▬▬▬▬▬▬▬▬▬▬▬");
-            lore.add("&7Quantite : &fx1");
             lore.add("&7Prix : &e" + unitPrice + " " + currency);
             lore.add("&7Tu as : &f" + have);
             if (stackable()) {
-                lore.add("&7Maj + clic : &ex64 &7pour &e" + bulkPrice + " " + currency);
+                lore.add("&7Maj + clic : &e64 &7pour &e" + bulkPrice + " " + currency);
             }
-            lore.add("&8▬▬▬▬▬▬▬▬▬▬▬▬");
-            lore.add(have >= unitPrice ? "&aClic pour acheter" : "&cRessources insuffisantes");
+            if (have < unitPrice) {
+                lore.add("&cRessources insuffisantes");
+            }
             return Items.of(material, "&f" + name, lore, 1, false);
         }
     }

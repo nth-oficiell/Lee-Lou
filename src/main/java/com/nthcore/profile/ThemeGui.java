@@ -76,15 +76,13 @@ public final class ThemeGui extends Gui {
     public void render() {
         frame();
         String current = plugin.prefs().get(player.getUniqueId(), "theme", "bleu").toLowerCase(Locale.ROOT);
-        int[] slots = {10, 12, 14, 16};
+        int[] slots = centeredSlots(1, IDS.length);
         for (int i = 0; i < IDS.length; i++) {
             String id = IDS[i];
             String label = LABELS[i];
             boolean selected = id.equals(current);
             set(slots[i], Items.of(MATERIALS[i], (selected ? "&a&l" : "&f&l") + label,
-                            List.of("&7Couleur du cadre des interfaces.",
-                                    "",
-                                    selected ? "&aSelectionne" : "&eClic pour choisir")),
+                            selected ? List.of("&aSelectionne") : List.of("&7Couleur du cadre")),
                     event -> {
                         Fx.click(player);
                         plugin.prefs().set(player.getUniqueId(), "theme", id);
@@ -92,8 +90,7 @@ public final class ThemeGui extends Gui {
                         refresh();
                     });
         }
-        set(4, Items.button(Material.PAINTING, "&b&lTheme",
-                List.of("&7Choisis la couleur du cadre", "&7de tous les menus.")));
-        closeButton(22);
+        set(4, Items.button(Material.PAINTING, "&b&lTheme de l'interface", List.of("&7Couleur du cadre des menus.")));
+        closeButton(centeredSlots(2, 1)[0]);
     }
 }

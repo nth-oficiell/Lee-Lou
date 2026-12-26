@@ -3,7 +3,6 @@ package com.nthcore.homes.gui;
 import com.nthcore.NTHCore;
 import com.nthcore.core.Fx;
 import com.nthcore.core.Items;
-import com.nthcore.core.Text;
 import com.nthcore.gui.Gui;
 import com.nthcore.homes.HomesModule;
 import com.nthcore.model.Home;
@@ -37,34 +36,34 @@ public final class HomeDetailGui extends Gui {
     @Override
     public void render() {
         frame();
-        set(11, Items.of(home.iconMaterial(), "&b&l" + home.name(), List.of(
-                "&8Home personnel",
-                "",
+        int[] content = centeredSlots(1, 3);
+        set(content[0], Items.of(home.iconMaterial(), "&b&l" + home.name(), List.of(
                 "&7Monde : &f" + home.world(),
                 "&7Coordonnees : &f" + home.prettyCoords(),
-                "&7Orientation : &fyaw " + Math.round(home.yaw()) + "°")));
-        set(13, Items.button(Material.ENDER_PEARL, "&a&lSe teleporter",
-                        List.of("&7Rejoindre ce home.", "", "&aClic pour partir")),
+                "&7Yaw : &f" + Math.round(home.yaw()) + "°")));
+        set(content[1], Items.button(Material.ENDER_PEARL, "&a&lSe teleporter",
+                        List.of("&7Rejoindre ce home.")),
                 event -> {
                     Fx.click(player);
                     player.closeInventory();
                     module.teleportHome(player, home);
                 });
-        set(15, Items.button(Material.TNT, "&c&lSupprimer",
-                        List.of("&7Supprimer definitivement ce home.",
-                                "&8Une confirmation est demandee.")),
+        set(content[2], Items.button(Material.TNT, "&c&lSupprimer",
+                        List.of("&7Supprimer definitivement ce home.")),
                 event -> {
                     Fx.click(player);
                     new ConfirmGui(plugin, player,
                             "Supprimer le home " + home.name() + " ?",
-                            List.of("&7Cette action est irreversible.",
+                            List.of("&7Action irreversible.",
                                     "&7Coordonnees : &f" + home.prettyCoords()),
                             () -> module.deleteHome(player, home),
                             () -> new HomesGui(plugin, player, module)).open();
                 });
-        backButton(22, () -> new HomesGui(plugin, player, module));
-        set(26, Items.button(Material.BOOK, "&7&lInfos",
-                List.of("&7Utilise &f/sethome <nom> &7pour deplacer ce home.",
-                        "&7Utilise &f/delhome <nom> &7pour le supprimer.")));
+
+        int[] footer = centeredSlots(2, 2);
+        backButton(footer[0], () -> new HomesGui(plugin, player, module));
+        set(footer[1], Items.button(Material.BOOK, "&7&lInfos",
+                List.of("&7/sethome <nom> &7pour deplacer.",
+                        "&7/delhome <nom> &7pour supprimer.")));
     }
 }

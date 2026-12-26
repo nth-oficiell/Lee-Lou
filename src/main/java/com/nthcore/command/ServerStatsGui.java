@@ -35,37 +35,40 @@ public final class ServerStatsGui extends Gui {
 
     @Override
     public int rows() {
-        return 5;
+        return 4;
     }
 
     @Override
     public void render() {
         frame();
-        set(4, Items.glowButton(Material.NETHER_STAR, "&c&lTableau de bord",
-                List.of("&7Etat du serveur en direct.",
-                        "&7TPS : &a" + String.format(Locale.ROOT, "%.2f", snapshot.tps()))));
-        set(11, Items.of(Material.PLAYER_HEAD, "&b&lJoueurs",
-                List.of("&7En ligne : &f" + snapshot.online() + "&7/&f" + snapshot.max(),
-                        "&7Comptes : &f" + Text.number(snapshot.accounts()))));
-        set(12, Items.of(Material.GOLD_INGOT, "&6&lEconomie",
-                List.of("&7Argent total : &e" + Text.money(snapshot.totalMoney()),
-                        "&7Especes : &f" + Text.money(snapshot.balance()),
-                        "&7Banque : &f" + Text.money(snapshot.bank()),
-                        "&7Shards : &b" + Text.number(snapshot.shards()))));
-        set(13, Items.of(Material.GOLD_BLOCK, "&e&lHotel des ventes",
-                List.of("&7Ventes AH : &f" + Text.number(snapshot.ahSales()),
-                        "&7Volume : &e" + Text.money(snapshot.ahVolume()),
-                        "&7Commandes ouvertes : &f" + Text.number(snapshot.openOrders()))));
-        set(14, Items.of(Material.IRON_SWORD, "&a&lBedWars",
-                List.of("&7Parties jouees : &f" + Text.number(snapshot.bwGames()),
-                        "&7Victoires totales : &f" + Text.number(snapshot.bwWins()),
-                        "&7Joueurs classes : &f" + Text.number(snapshot.bwPlayers()))));
-        set(15, Items.of(Material.BARRIER, "&c&lSanctions",
-                List.of("&7Sanctions actives : &f" + Text.number(snapshot.activeSanctions()))));
-        set(16, Items.of(Material.CLOCK, "&7&lPerformances",
-                List.of("&7TPS : &a" + String.format(Locale.ROOT, "%.2f", snapshot.tps()),
-                        "&7Entités : &f" + Text.number(snapshot.entities()),
-                        "&7Chunks chargés : &f" + Text.number(snapshot.chunks()))));
-        closeButton(40);
+        set(4, Items.of(Material.NETHER_STAR, "&c&lTableau de bord",
+                List.of("&7TPS : &a" + String.format(Locale.ROOT, "%.2f", snapshot.tps()))));
+
+        int[] top = centeredSlots(1, 3);
+        set(top[0], Items.of(Material.PLAYER_HEAD, "&b&lJoueurs", List.of(
+                "&7En ligne : &f" + snapshot.online() + "&7/&f" + snapshot.max(),
+                "&7Comptes : &f" + Text.number(snapshot.accounts()))));
+        set(top[1], Items.of(Material.GOLD_INGOT, "&6&lEconomie", List.of(
+                "&7Total : &e" + Text.money(snapshot.totalMoney()),
+                "&7Especes : &f" + Text.money(snapshot.balance())
+                        + " &8• &7Banque : &f" + Text.money(snapshot.bank()),
+                "&7Shards : &b" + Text.number(snapshot.shards()))));
+        set(top[2], Items.of(Material.GOLD_BLOCK, "&e&lHotel des ventes", List.of(
+                "&7Ventes : &f" + Text.number(snapshot.ahSales())
+                        + " &8• &7Volume : &e" + Text.money(snapshot.ahVolume()),
+                "&7Commandes ouvertes : &f" + Text.number(snapshot.openOrders()))));
+
+        int[] bottom = centeredSlots(2, 3);
+        set(bottom[0], Items.of(Material.IRON_SWORD, "&a&lBedWars", List.of(
+                "&7Parties : &f" + Text.number(snapshot.bwGames())
+                        + " &8• &7Victoires : &f" + Text.number(snapshot.bwWins()),
+                "&7Joueurs classes : &f" + Text.number(snapshot.bwPlayers()))));
+        set(bottom[1], Items.of(Material.BARRIER, "&c&lSanctions",
+                List.of("&7Actives : &f" + Text.number(snapshot.activeSanctions()))));
+        set(bottom[2], Items.of(Material.CLOCK, "&7&lPerformances", List.of(
+                "&7TPS : &a" + String.format(Locale.ROOT, "%.2f", snapshot.tps()),
+                "&7Entites : &f" + Text.number(snapshot.entities())
+                        + " &8• &7Chunks : &f" + Text.number(snapshot.chunks()))));
+        closeButton(31);
     }
 }

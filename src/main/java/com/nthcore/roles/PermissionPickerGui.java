@@ -58,9 +58,7 @@ final class PermissionPickerGui extends PaginatedGui<String> {
     @Override
     protected ItemStack entryItem(String perm) {
         List<String> lore = new ArrayList<>();
-        lore.add("&7Role : &f" + roleId);
-        lore.add("");
-        lore.add(adding ? "&aClic pour ajouter cette permission" : "&cClic pour retirer cette permission");
+        lore.add(adding ? "&aClic pour ajouter" : "&cClic pour retirer");
         return Items.of(adding ? Material.LIME_DYE : Material.RED_DYE,
                 (adding ? "&a+ &f" : "&c- &f") + perm, lore);
     }
@@ -79,9 +77,9 @@ final class PermissionPickerGui extends PaginatedGui<String> {
 
     @Override
     protected void renderFooter() {
-        backButton(47, () -> new RolesGui.EditGui(plugin, module, player, roleId));
-        set(50, Items.button(Material.NAME_TAG, "&e&lSaisir une permission",
-                        List.of("&7Ecrire la permission a la main.", "", "&eClic pour saisir")),
+        backButton(38, () -> new RolesGui.EditGui(plugin, module, player, roleId));
+        set(41, Items.button(Material.NAME_TAG, "&e&lSaisir une permission",
+                        List.of("&7Ecrire la permission a la main.")),
                 event -> {
                     Fx.click(player);
                     plugin.input().ask(player, adding

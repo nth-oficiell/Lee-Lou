@@ -9,19 +9,20 @@ import com.nthcore.shop.ShopCategory;
 import com.nthcore.shop.ShopModule;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Menu principal de la boutique, version simple : une carte par categorie,
- * aucun sous-menu inutile. Un clic sur un article achete directement.
+ * Menu principal de la boutique : une carte par categorie, centree sur deux
+ * rangees, et les raccourcis (vente, commandes, hotel des ventes, fermer) sur
+ * la derniere rangee. Un clic sur un article achete directement.
  */
 public final class ShopMainGui extends Gui {
 
-    private static final int[] CATEGORY_SLOTS = {
-            10, 11, 12, 13, 14, 15, 16,
-            19, 20, 21, 22, 23, 24, 25};
+    private static final int MAX_CATEGORIES = 14;
+    private static final int PER_ROW = 7;
 
     private final ShopModule shop;
 
@@ -45,45 +46,53 @@ public final class ShopMainGui extends Gui {
         frame();
         set(4, Items.of(Material.EMERALD, "&a&lBoutique", List.of(
                 "&7Solde : &a" + Text.money(plugin.economy().balance(player.getUniqueId())),
-                "&7Clic : acheter un lot",
-                "&7Maj-clic : lot maximum",
-                "&8Les prix varient selon les achats et ventes.")));
+                "&7Clic : acheter &8• &7Maj-clic : lot max &8• &7Clic droit : quantite")));
 
         List<ShopCategory> categories = shop.prices().categoryList();
-        for (int i = 0; i < categories.size() && i < CATEGORY_SLOTS.length; i++) {
-            ShopCategory category = categories.get(i);
-            set(CATEGORY_SLOTS[i], categoryCard(category), event -> {
-                Fx.click(player);
-                shop.openCategory(player, category.id());
-            });
+        int shown = Math.min(categories.size(), MAX_CATEGORIES);
+        int firstRow = Math.min(PER_ROW, shown);
+        int secondRow = shown - firstRow;
+        if (firstRow > 0) {
+            int[] slots = centeredSlots(1, firstRow);
+            for (int i = 0; i < firstRow; i++) {
+                placeCategory(slots[i], categories.get(i));
+            }
+        }
+        if (secondRow > 0) {
+            int[] slots = centeredSlots(2, secondRow);
+            for (int i = 0; i < secondRow; i++) {
+                placeCategory(slots[i], categories.get(firstRow + i));
+            }
         }
 
-        set(28, Items.of(Material.HOPPER, "&a&lVente", List.of("&7Vendre tes objets."),
-                1, false), event -> {
+        int[] footer = centeredSlots(rows() - 1, 4);
+        set(footer[0], Items.button(Material.HOPPER, "&a&lVente", List.of()), event -> {
             Fx.click(player);
             player.closeInventory();
             plugin.sync(() -> player.performCommand("sell"));
         });
-        set(30, Items.of(Material.PAPER, "&e&lCommandes", List.of("&7Marche des commandes."),
-                1, false), event -> {
+        set(footer[1], Items.button(Material.PAPER, "&e&lCommandes", List.of()), event -> {
             Fx.click(player);
             player.closeInventory();
             plugin.sync(() -> player.performCommand("orders"));
         });
-        set(32, Items.of(Material.GOLD_INGOT, "&6&lHotel des ventes",
-                List.of("&7Objets vendus par les joueurs."), 1, false), event -> {
+        set(footer[2], Items.button(Material.GOLD_INGOT, "&6&lHotel des ventes", List.of()), event -> {
             Fx.click(player);
             player.closeInventory();
             plugin.sync(() -> player.performCommand("ah"));
         });
-        closeButton(34);
+        closeButton(footer[3]);
     }
 
-    private org.bukkit.inventory.ItemStack categoryCard(ShopCategory category) {
-        List<String> lore = new ArrayList<>();
-        lore.addAll(category.description());
-        lore.add("");
-        lore.add("&eClic pour ouvrir");
+    private void placeCategory(int slot, ShopCategory category) {
+        set(slot, categoryCard(category), event -> {
+            Fx.click(player);
+            shop.openCategory(player, category.id());
+        });
+    }
+
+    private ItemStack categoryCard(ShopCategory category) {
+        List<String> lore = new ArrayList<>(category.description());
         return Items.of(category.icon(), category.name(), lore, 1, false);
     }
 }

@@ -25,7 +25,7 @@ public final class BankGui extends Gui {
 
     @Override
     public int rows() {
-        return 5;
+        return 4;
     }
 
     @Override
@@ -33,34 +33,25 @@ public final class BankGui extends Gui {
         frame();
         Account account = plugin.accounts().get(player.getUniqueId());
 
-        set(11, Items.of(Material.GOLD_NUGGET, "&e&lEspeces", List.of(
-                "&7Argent disponible : &a" + Text.money(account.balance),
-                "&8Non protege")));
+        int[] info = centeredSlots(1, 3);
         boolean interest = plugin.cfg().economy().bool("bank.interest.enabled", true);
         double percent = plugin.cfg().economy().dec("bank.interest.percent", 2D);
         int hours = Math.max(1, plugin.cfg().economy().integer("bank.interest.interval-hours", 24));
-        set(13, Items.glowButton(Material.GOLD_BLOCK, "&6&lBanque", List.of(
-                "&7Argent depose : &6" + Text.money(account.bank),
-                "&8Protege et disponible partout",
+        set(info[0], Items.of(Material.GOLD_NUGGET, "&e&lEspeces", List.of(
+                "&7Disponible : &a" + Text.money(account.balance),
+                "&8Non protege")));
+        set(info[1], Items.glowButton(Material.GOLD_BLOCK, "&6&lBanque", List.of(
+                "&7Depose : &6" + Text.money(account.bank),
                 interest ? "&7Interets : &a" + percent + "% / " + hours + "h" : "&7Interets : &cdesactives")));
-        set(15, Items.of(Material.DIAMOND, "&b&lPatrimoine total", List.of(
-                "&7Especes + banque :",
-                "&e" + Text.money(account.balance + account.bank))));
+        set(info[2], Items.of(Material.DIAMOND, "&b&lPatrimoine", List.of(
+                "&7Total : &e" + Text.money(account.balance + account.bank))));
 
-        set(20, Items.button(Material.CHEST, "&a&lDeposer", List.of(
-                        "&7Transferer de l'argent vers la banque.",
-                        "",
-                        "&eClic pour saisir un montant")),
+        int[] actions = centeredSlots(2, 3);
+        set(actions[0], Items.button(Material.CHEST, "&a&lDeposer", List.of("&7Vers la banque.")),
                 event -> askAmount(true));
-        set(22, Items.button(Material.BOOK, "&b&lHistorique", List.of(
-                        "&7Consulter les dernieres operations.",
-                        "",
-                        "&eClic pour ouvrir")),
+        set(actions[1], Items.button(Material.BOOK, "&b&lHistorique", List.of("&7Dernieres operations.")),
                 event -> new BankHistoryGui(plugin, player).open());
-        set(24, Items.button(Material.HOPPER, "&c&lRetirer", List.of(
-                        "&7Recuperer de l'argent de la banque.",
-                        "",
-                        "&eClic pour saisir un montant")),
+        set(actions[2], Items.button(Material.HOPPER, "&c&lRetirer", List.of("&7Depuis la banque.")),
                 event -> askAmount(false));
 
         long max = plugin.cfg().economy().money("bank.interest.max", "50000");
@@ -73,22 +64,19 @@ public final class BankGui extends Gui {
         long intervalMs = hours * 3_600_000L;
         long next = last <= 0 ? 0L : Math.max(0L, last + intervalMs - System.currentTimeMillis());
         List<String> investLore = new java.util.ArrayList<>();
-        investLore.add("&7Place ton argent en banque pour gagner");
-        investLore.add("&7des interets automatiques.");
-        investLore.add("");
-        investLore.add("&7Taux : &a" + percent + "% &7toutes les &f" + hours + "h");
-        investLore.add("&7Plafond : &e" + Text.money(max));
         if (interest) {
+            investLore.add("&7Taux : &a" + percent + "% &7/ &f" + hours + "h &8• &7Plafond : &e" + Text.money(max));
             investLore.add(next <= 0 ? "&7Prochain versement : &aimmediat"
                     : "&7Prochain versement : &f" + Text.duration(next));
         } else {
             investLore.add("&cInvestissements desactives");
         }
-        set(31, Items.of(Material.EMERALD, "&a&lInvestissements", investLore));
 
-        set(36, Items.button(Material.GOLD_INGOT, "&e&lClassement", List.of("&7Voir les plus riches.")),
+        int[] footer = centeredSlots(3, 3);
+        set(footer[0], Items.of(Material.EMERALD, "&a&lInvestissements", investLore));
+        set(footer[1], Items.button(Material.GOLD_INGOT, "&e&lClassement", List.of("&7Joueurs les plus riches.")),
                 event -> new BaltopGui(plugin, player).open());
-        closeButton(40);
+        closeButton(footer[2]);
     }
 
     private void askAmount(boolean deposit) {
