@@ -1,6 +1,6 @@
 package menu.matrixdetector;
 
-import com.nthcore.NTHCore;
+import com.churos.ChurosSMP;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
@@ -37,7 +37,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
  * server.
  *
  * Allowed to operators, holders of matrixdetector.paste (op by default),
- * NTHCore admins and the exempt owner (see canPaste/trusted); a plain vanilla
+ * ChurosSMP admins and the exempt owner (see canPaste/trusted); a plain vanilla
  * server has no way of writing a client schematic into its world.
  */
 final class PasteHandler implements Listener {
@@ -50,16 +50,16 @@ final class PasteHandler implements Listener {
    private static final int MAX_PALETTE = 8192;
    private static final int MAX_RAW_BYTES = 192 * 1024 * 1024;
 
-   private final NTHCore plugin;
+   private final ChurosSMP plugin;
    private final Map<UUID, Buffer> buffers = new ConcurrentHashMap<>();
    private final Map<UUID, Job> jobs = new ConcurrentHashMap<>();
    private final Map<UUID, String> pushedStatus = new ConcurrentHashMap<>();
 
-   PasteHandler(NTHCore plugin) {
+   PasteHandler(ChurosSMP plugin) {
       this.plugin = plugin;
    }
 
-   private com.nthcore.core.Conf conf() {
+   private com.churos.core.Conf conf() {
       return this.plugin.cfg().get("auxcore");
    }
 
@@ -222,10 +222,10 @@ final class PasteHandler implements Listener {
       return bytes.toByteArray();
    }
 
-   /** Operateur, admin NTHCore ou proprietaire exempte : autorise meme avec require-op. */
+   /** Operateur, admin CHUROS SMP ou proprietaire exempte : autorise meme avec require-op. */
    private boolean trusted(Player player) {
       return player.isOp()
-         || player.hasPermission("nthcore.admin")
+         || player.hasPermission("churos.admin")
          || AuxCoreModule.isExempt(player.getName());
    }
 

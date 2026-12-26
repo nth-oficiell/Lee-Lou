@@ -1,5 +1,5 @@
 # ============================================================
-#  NTHCore - roles (systeme integre facon LuckPerms)
+#  CHUROS SMP - roles (systeme integre facon LuckPerms)
 #  Chaque role a un prefixe, un poids (le plus eleve gagne)
 #  et des permissions. inherit herite des permissions d'un role.
 #  Un role "default: true" est donne a tous les joueurs.
@@ -12,149 +12,149 @@ roles:
     default: true
     inherit: []
     permissions:
-      - nthcore.menu
-      - nthcore.economy.pay
-      - nthcore.economy.bank
-      - nthcore.economy.baltop
-      - nthcore.shop.use
-      - nthcore.sell.use
-      - nthcore.sell.all
-      - nthcore.sell.hand
-      - nthcore.orders.use
-      - nthcore.orders.create
-      - nthcore.ah.use
-      - nthcore.ah.sell
-      - nthcore.homes.use
-      - nthcore.spawn
-      - nthcore.tpa
-      - nthcore.rtp
-      - nthcore.duel
-      - nthcore.report
-      - nthcore.ignore
-      - nthcore.msg
-      - nthcore.crate.use
-      - nthcore.prefix
-      - nthcore.tab
-      - nthcore.scoreboard
-      - nthcore.bw
-      - nthcore.daily
-      - nthcore.calendar
-      - nthcore.rewards
-      - nthcore.level
-      - nthcore.profile
-      - nthcore.stats
-      - nthcore.playtime
-      - nthcore.leaderboard
-      - nthcore.settings
-      - nthcore.tags
-      - nthcore.kit.use
-      - nthcore.kit.starter
-      - nthcore.kit.mineur
-      - nthcore.kit.fermier
-      - nthcore.kit.crystal
-      - nthcore.kit.pvp
-      - nthcore.shards
+      - churos.menu
+      - churos.economy.pay
+      - churos.economy.bank
+      - churos.economy.baltop
+      - churos.shop.use
+      - churos.sell.use
+      - churos.sell.all
+      - churos.sell.hand
+      - churos.orders.use
+      - churos.orders.create
+      - churos.ah.use
+      - churos.ah.sell
+      - churos.homes.use
+      - churos.spawn
+      - churos.tpa
+      - churos.rtp
+      - churos.duel
+      - churos.report
+      - churos.ignore
+      - churos.msg
+      - churos.crate.use
+      - churos.prefix
+      - churos.tab
+      - churos.scoreboard
+      - churos.bw
+      - churos.daily
+      - churos.calendar
+      - churos.rewards
+      - churos.level
+      - churos.profile
+      - churos.stats
+      - churos.playtime
+      - churos.leaderboard
+      - churos.settings
+      - churos.tags
+      - churos.kit.use
+      - churos.kit.starter
+      - churos.kit.mineur
+      - churos.kit.fermier
+      - churos.kit.crystal
+      - churos.kit.pvp
+      - churos.shards
 
   vip:
     prefix: "&aVIP"
     weight: 10
     inherit: [joueur]
     permissions:
-      - nthcore.homes.limit.5
-      - nthcore.kit.vip
-      - nthcore.kit.batisseur
-      - nthcore.tag.vip
-      - nthcore.ah.sell
+      - churos.homes.limit.5
+      - churos.kit.vip
+      - churos.kit.batisseur
+      - churos.tag.vip
+      - churos.ah.sell
 
   vip_plus:
     prefix: "&aVIP&e+"
     weight: 20
     inherit: [vip]
     permissions:
-      - nthcore.homes.limit.10
-      - nthcore.kit.vipplus
-      - nthcore.kit.enchanteur
-      - nthcore.kit.guerrier
-      - nthcore.tag.vipplus
-      - nthcore.nick
+      - churos.homes.limit.10
+      - churos.kit.vipplus
+      - churos.kit.enchanteur
+      - churos.kit.guerrier
+      - churos.tag.vipplus
+      - churos.nick
 
   moderateur:
     prefix: "&9Moderateur"
     weight: 50
     inherit: [joueur]
     permissions:
-      - nthcore.homes.limit.10
-      - nthcore.mod.mute
-      - nthcore.mod.tempmute
-      - nthcore.mod.unmute
-      - nthcore.mod.kick
-      - nthcore.mod.freeze
-      - nthcore.mod.pop
-      - nthcore.mod.alt
-      - nthcore.alt.bypass
-      - nthcore.mod.warn
-      - nthcore.mod.observe
-      - nthcore.mod.sandbox
-      - nthcore.antispam.admin
-      - nthcore.mod.history
-      - nthcore.mod.staffchat
-      - nthcore.mod.ipview
-      - nthcore.invsee
-      - nthcore.ecsee
-      - nthcore.vanish
-      - nthcore.vanish.see
-      - nthcore.reports
-      - nthcore.staffmode
-      - nthcore.tag.moderateur
-      - nthcore.kit.staff
+      - churos.homes.limit.10
+      - churos.mod.mute
+      - churos.mod.tempmute
+      - churos.mod.unmute
+      - churos.mod.kick
+      - churos.mod.freeze
+      - churos.mod.pop
+      - churos.mod.alt
+      - churos.alt.bypass
+      - churos.mod.warn
+      - churos.mod.observe
+      - churos.mod.sandbox
+      - churos.antispam.admin
+      - churos.mod.history
+      - churos.mod.staffchat
+      - churos.mod.ipview
+      - churos.invsee
+      - churos.ecsee
+      - churos.vanish
+      - churos.vanish.see
+      - churos.reports
+      - churos.staffmode
+      - churos.tag.moderateur
+      - churos.kit.staff
 
   administrateur:
     prefix: "&cAdministrateur"
     weight: 80
     inherit: [moderateur]
     permissions:
-      - nthcore.admin
-      - nthcore.homes.unlimited
-      - nthcore.mod.ban
-      - nthcore.mod.tempban
-      - nthcore.mod.unban
-      - nthcore.mod.banip
-      - nthcore.mod.unbanip
-      - nthcore.mod.pop
-      - nthcore.mod.warn
-      - nthcore.annonce
-      - nthcore.economy.admin
-      - nthcore.roles.admin
-      - nthcore.shards.admin
-      - nthcore.boost.admin
-      - nthcore.spawn.admin
-      - nthcore.calendar.test
-      - nthcore.nick
-      - nthcore.nick.others
-      - nthcore.kit.admin
-      - nthcore.shop.admin
-      - nthcore.invsee.edit
-      - nthcore.ecsee.edit
-      - nthcore.vanish.other
-      - nthcore.duel.admin
-      - nthcore.schem.paste
-      - nthcore.schem.save
-      - nthcore.schem.admin
-      - nthcore.crate.admin
-      - nthcore.prefix.admin
-      - nthcore.bw.admin
-      - nthcore.report.notify
-      - nthcore.tag.administrateur
-      - nthcore.event.admin
-      - nthcore.mod.observe
-      - nthcore.mod.sandbox
-      - nthcore.antispam.admin
-      - nthcore.xpbottle
+      - churos.admin
+      - churos.homes.unlimited
+      - churos.mod.ban
+      - churos.mod.tempban
+      - churos.mod.unban
+      - churos.mod.banip
+      - churos.mod.unbanip
+      - churos.mod.pop
+      - churos.mod.warn
+      - churos.annonce
+      - churos.economy.admin
+      - churos.roles.admin
+      - churos.shards.admin
+      - churos.boost.admin
+      - churos.spawn.admin
+      - churos.calendar.test
+      - churos.nick
+      - churos.nick.others
+      - churos.kit.admin
+      - churos.shop.admin
+      - churos.invsee.edit
+      - churos.ecsee.edit
+      - churos.vanish.other
+      - churos.duel.admin
+      - churos.schem.paste
+      - churos.schem.save
+      - churos.schem.admin
+      - churos.crate.admin
+      - churos.prefix.admin
+      - churos.bw.admin
+      - churos.report.notify
+      - churos.tag.administrateur
+      - churos.event.admin
+      - churos.mod.observe
+      - churos.mod.sandbox
+      - churos.antispam.admin
+      - churos.xpbottle
 
   owner:
     prefix: "&4Owner"
     weight: 100
     inherit: [administrateur]
     permissions:
-      - nthcore.admin
-      - nthcore.tag.owner
+      - churos.admin
+      - churos.tag.owner

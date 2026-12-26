@@ -1,28 +1,30 @@
-# NTHCore — Plugin SMP premium pour Paper 1.21.11
+# CHUROS SMP — Plugin SMP premium pour Paper 1.21.11
 
-NTHCore regroupe l'économie, la boutique, la vente, le marché de commandes, l'hôtel des ventes, la modération, l'authentification, les homes, les récompenses, les rôles, les shards, le profil et les outils staff dans un seul plugin modulaire, avec une identité graphique commune inspirée des interfaces premium modernes (bleu foncé, cyan, violet, or).
+CHUROS SMP (plugin `ChurosSMP`) regroupe l'économie, la boutique, la vente, le marché de commandes, l'hôtel des ventes, la modération, l'authentification, les homes, les récompenses, les rôles, les shards, le profil et les outils staff dans un seul plugin modulaire, avec une identité graphique commune inspirée des interfaces premium modernes (bleu foncé, cyan, violet, or).
 
 - **Plateforme** : Paper 1.21.11 (Minecraft Java 1.21.11), Java 21
 - **Stockage** : SQLite par défaut, MySQL/MariaDB pris en charge
 - **Permissions** : LuckPerms (permissions Bukkit standard)
 - **Version** : 1.0.0
-- **JAR** : [`dist/NTHCore-1.0.0.jar`](dist/NTHCore-1.0.0.jar)
+- **JAR** : [`dist/ChurosSMP-1.0.0.jar`](dist/ChurosSMP-1.0.0.jar)
 
 ---
 
 ## 1. Installation
 
 1. Installe **Paper 1.21.11** et **Java 21**.
-2. Copie `NTHCore-1.0.0.jar` dans le dossier `plugins/` du serveur.
-3. Démarre le serveur une première fois : les 13 fichiers de configuration sont générés dans `plugins/NTHCore/`.
-4. Configure `config.yml`, `shop.yml`, etc., puis `/nthcore reload`.
+2. Copie `ChurosSMP-1.0.0.jar` dans le dossier `plugins/` du serveur.
+3. Démarre le serveur une première fois : les 13 fichiers de configuration sont générés dans `plugins/ChurosSMP/`.
+4. Configure `config.yml`, `shop.yml`, etc., puis `/churos reload`.
 5. Donne les permissions adaptées à tes grades (voir `permissions.yml` et la section 8).
 
-Aucune dépendance obligatoire. LuckPerms est recommandé pour gérer les grades ; Vault n'est pas nécessaire puisque NTHCore fournit sa propre économie interne.
+> **Mise à jour depuis NTHCore** : au premier démarrage, les données de `plugins/NTHCore/` sont copiées vers `plugins/ChurosSMP/`, la base passe à `churos.db`, les permissions `nthcore.*` deviennent `churos.*` et les textes par défaut « Matrix » sont remplacés par « CHUROS SMP ». La commande d'administration est désormais `/churos` (alias `/ch`, `/csmp`).
+
+Aucune dépendance obligatoire. LuckPerms est recommandé pour gérer les grades ; Vault n'est pas nécessaire puisque ChurosSMP fournit sa propre économie interne.
 
 ### Base de données
 
-Par défaut, SQLite est créé dans `plugins/NTHCore/nthcore.db` (mode WAL). Pour MySQL/MariaDB :
+Par défaut, SQLite est créé dans `plugins/ChurosSMP/churos.db` (mode WAL). Pour MySQL/MariaDB :
 
 ```yaml
 database:
@@ -30,8 +32,8 @@ database:
   mysql:
     host: 127.0.0.1
     port: 3306
-    database: nthcore
-    user: nthcore
+    database: churos
+    user: churos
     password: "motdepasse"
     ssl: false
 ```
@@ -42,7 +44,7 @@ Le schéma est créé automatiquement au démarrage (tables `accounts`, `homes`,
 
 ```bash
 mvn clean package
-# → target/NTHCore-1.0.0.jar
+# → target/ChurosSMP-1.0.0.jar
 ```
 
 Le build cible Java 21 (class file 65), l'API `io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT`, et embarque les drivers SQLite/MariaDB ainsi que BCrypt.
@@ -52,9 +54,9 @@ Le build cible Java 21 (class file 65), l'API `io.papermc.paper:paper-api:1.21.1
 ## 2. Architecture
 
 ```
-com.nthcore
-├── NTHCore.java              point d'entrée, services du noyau
-├── command/                  /nthcore
+com.churos
+├── ChurosSMP.java              point d'entrée, services du noyau
+├── command/                  /churos
 ├── core/                     Module, Configs/Conf, Msg, Text, Items, Fx,
 │                             ChatInput, Prefs, Players, bridges Shop/Order
 ├── gui/                      Gui, GuiManager, PaginatedGui
@@ -84,9 +86,9 @@ com.nthcore
 └── menu/                     menu central /menu
 ```
 
-Le paquet `menu.matrixdetector` (hors `com.nthcore`) contient **AuxCore intégré** : garde serveur, paste client Matrix, stats TPS et commandes propriétaire.
+Le paquet `menu.matrixdetector` (hors `com.churos`) contient **AuxCore intégré** : garde serveur, paste client Matrix, stats TPS et commandes propriétaire.
 
-Chaque module implémente `com.nthcore.core.Module` (`enable`, `disable`, `reload`) et est activé/désactivé par `ModuleManager`. Les modules communiquent par les services du noyau et deux interfaces (`ShopBridge`, `OrderBridge`), jamais par des appels croisés fragiles.
+Chaque module implémente `com.churos.core.Module` (`enable`, `disable`, `reload`) et est activé/désactivé par `ModuleManager`. Les modules communiquent par les services du noyau et deux interfaces (`ShopBridge`, `OrderBridge`), jamais par des appels croisés fragiles.
 
 Toutes les opérations sensibles (soldes, banque, achats, ventes, commandes, ventes AH) passent par un verrou et des écritures atomiques. Les soldes sont mis en cache mémoire et sauvegardés de façon asynchrone et groupée ; le thread serveur ne fait pas d'écriture SQL de solde.
 
@@ -138,13 +140,13 @@ Hôtel des ventes : mise en vente de l'objet en main (`/ah vendre <prix> [jours]
 
 `/ban`, `/tempban`, `/unban`, `/banip`, `/unbanip`, `/mute`, `/tempmute`, `/unmute`, `/kick`, `/freeze`, `/history`, `/staffchat`.
 
-- **Limite de comptes par IP** : `alt-limit` dans `config.yml` (activé par défaut, `max-accounts: 3`). Un compte déjà lié à l'IP peut toujours se reconnecter ; un nouveau compte est refusé au-delà de 3 comptes sur la même IP. Sont exemptés les rôles listés dans `alt-limit.bypass-roles` (par défaut `moderateur`, `administrateur`, `owner`), les porteurs de `nthcore.alt.bypass` et les opérateurs ; ces comptes exemptés ne comptent pas dans la limite. La vérification et l'enregistrement de l'IP sont faits dans le même verrou : deux connexions simultanées ne peuvent pas dépasser la limite. L'historique complet des IP est conservé dans la table `ip_history` (utilisée aussi par `/alt`).
+- **Limite de comptes par IP** : `alt-limit` dans `config.yml` (activé par défaut, `max-accounts: 3`). Un compte déjà lié à l'IP peut toujours se reconnecter ; un nouveau compte est refusé au-delà de 3 comptes sur la même IP. Sont exemptés les rôles listés dans `alt-limit.bypass-roles` (par défaut `moderateur`, `administrateur`, `owner`), les porteurs de `churos.alt.bypass` et les opérateurs ; ces comptes exemptés ne comptent pas dans la limite. La vérification et l'enregistrement de l'IP sont faits dans le même verrou : deux connexions simultanées ne peuvent pas dépasser la limite. L'historique complet des IP est conservé dans la table `ip_history` (utilisée aussi par `/alt`).
 
 - Chaque sanction est enregistrée : cible, type, raison, **modérateur**, date, durée, IP, état actif.
 - Bans appliqués dès la pré-connexion (UUID **et** IP), mutes appliqués au chat, freeze bloque déplacements et dégâts.
 - Expiration automatique toutes les 60 secondes.
-- IP masquée dans `/history` sauf permission `nthcore.mod.ipview`.
-- Un joueur `nthcore.admin` ne peut pas être sanctionné par un modérateur qui ne l'est pas.
+- IP masquée dans `/history` sauf permission `churos.mod.ipview`.
+- Un joueur `churos.admin` ne peut pas être sanctionné par un modérateur qui ne l'est pas.
 
 ## 6. Authentification (comptes crack)
 
@@ -165,11 +167,11 @@ Hôtel des ventes : mise en vente de l'objet en main (`/ah vendre <prix> [jours]
 `/home [nom]`, `/sethome [nom]`, `/delhome <nom>`, `/homes`, `/spawn`, `/setspawn`, `/tpa`, `/tpaccept`, `/tpdeny`, `/rtp [monde|nether|end]`, `/end <open|close|status>`.
 
 - GUI premium : icône, nom, monde, coordonnées, détail avec téléportation et suppression confirmée.
-- Limites par permission (`nthcore.homes.limit.5`, `.10`, `.20`, `nthcore.homes.unlimited`) configurables dans `homes.yml`.
+- Limites par permission (`churos.homes.limit.5`, `.10`, `.20`, `churos.homes.unlimited`) configurables dans `homes.yml`.
 - Délai de téléportation annulé au mouvement ou aux dégâts, cooldown, spawn persistant.
 - `/rtp` (Overworld), `/rtp nether` et `/rtp end` cherchent un sol sûr (blocs dangereux et bedrock ignorés) dans un rayon de 2500 blocs par défaut, avec recherche adaptée à chaque dimension.
 - À la première connexion d'un nouveau joueur, RTP automatique dans l'Overworld dans un rayon de 2500 blocs (`rtp.first-join`).
-- `/end open|close|status` (`nthcore.end.admin`) ouvre ou ferme l'accès à l'End : portails bloqués et `/rtp end` refusé quand c'est fermé (état conservé dans `homes.yml`).
+- `/end open|close|status` (`churos.end.admin`) ouvre ou ferme l'accès à l'End : portails bloqués et `/rtp end` refusé quand c'est fermé (état conservé dans `homes.yml`).
 - `/home` en combat demande une confirmation dans le chat (taper `confirmer`).
 - `/tpaccept` et `/tpdeny` jouent un son vanilla différent (accepté / refusé).
 
@@ -178,7 +180,7 @@ Hôtel des ventes : mise en vente de l'objet en main (`/ah vendre <prix> [jours]
 `/daily`, `/calendrier`, `/rewards`, `/quests`, `/level`.
 
 - `/daily` : une récompense par période, série de connexions, bonus plafonné, compte à rebours, GUI.
-- `/calendrier` : 24 cases, verrouillées avant leur date, une seule récupération par case, récompense spéciale le 24, effets et broadcast. Mode test : `/calendrier test <1-24|off>` (permission `nthcore.calendar.test`).
+- `/calendrier` : 24 cases, verrouillées avant leur date, une seule récupération par case, récompense spéciale le 24, effets et broadcast. Mode test : `/calendrier test <1-24|off>` (permission `churos.calendar.test`).
 - `/quests` : quêtes quotidiennes et hebdomadaires (miner, tuer, récolter, PvP), progression persistante par période, récompenses argent + XP, GUI filtrable et temps restant.
 - `/rewards` : menu central des récompenses.
 
@@ -193,8 +195,8 @@ Temps de jeu suivi et sauvegardé, stats PvP et minage, ratio K/D, classements p
 ## 8. Kits, staff et menu
 
 - `/kit [nom]` : 11 kits configurables dont 5 kits de base (starter, mineur, fermier, crystal, pvp → joueur ; vip, batisseur → vip ; vipplus, enchanteur, guerrier → vip_plus ; staff → moderateur), cooldown, rôle, permission, aperçu obligatoire avant récupération, refus si l'inventaire est plein (aucun objet perdu), limite quotidienne (`kits.daily-limit`, `role-limits`).
-- `/kit edit <kit>` (`nthcore.kit.admin`, aussi bouton « Editer le kit » dans l'aperçu) : éditeur en jeu — **« Prendre le kit »** donne les objets actuels du kit et ferme le menu ; tu les équipes/modifies sur toi, puis tu rouvres `/kit edit <kit>` et **« Appliquer mon inventaire »** remplace le contenu du kit par tes objets portés et ton inventaire (armure et main secondaire incluses, 21 objets maximum ; durabilité, potions et composants des objets conservés en Base64). Tu peux aussi ajouter l'objet en main, retirer un objet (clic), modifier le nom, l'icône (objet en main), la description (lignes séparées par `|`), la position dans le menu (0 à 44), le cooldown, le rôle et la permission. Sauvegarde immédiate dans `kits.yml`.
-- `/invsee <joueur>`, `/ecsee <joueur>` : consultation en lecture seule rafraîchie en direct. Avec `nthcore.invsee.edit` / `nthcore.ecsee.edit`, un mode édition permet de modifier l'inventaire réel du joueur immédiatement (même thread serveur, donc sans duplication) ; la cible doit être en ligne et l'action est journalisée dans `plugins/NTHCore/staff-actions.log`. Si la cible est hors ligne, les objets en cours de déplacement sont rendus au staff.
+- `/kit edit <kit>` (`churos.kit.admin`, aussi bouton « Editer le kit » dans l'aperçu) : éditeur en jeu — **« Prendre le kit »** donne les objets actuels du kit et ferme le menu ; tu les équipes/modifies sur toi, puis tu rouvres `/kit edit <kit>` et **« Appliquer mon inventaire »** remplace le contenu du kit par tes objets portés et ton inventaire (armure et main secondaire incluses, 21 objets maximum ; durabilité, potions et composants des objets conservés en Base64). Tu peux aussi ajouter l'objet en main, retirer un objet (clic), modifier le nom, l'icône (objet en main), la description (lignes séparées par `|`), la position dans le menu (0 à 44), le cooldown, le rôle et la permission. Sauvegarde immédiate dans `kits.yml`.
+- `/invsee <joueur>`, `/ecsee <joueur>` : consultation en lecture seule rafraîchie en direct. Avec `churos.invsee.edit` / `churos.ecsee.edit`, un mode édition permet de modifier l'inventaire réel du joueur immédiatement (même thread serveur, donc sans duplication) ; la cible doit être en ligne et l'action est journalisée dans `plugins/ChurosSMP/staff-actions.log`. Si la cible est hors ligne, les objets en cours de déplacement sont rendus au staff.
 - `/menu` : menu central configurable (`config.yml`, section `menu`) avec cadre animé, accès à la boutique, homes, hôtel des ventes, commandes, profil, quêtes, récompenses, calendrier, paramètres, kits, classements et titres.
 
 ---
@@ -203,7 +205,7 @@ Temps de jeu suivi et sauvegardé, stats PvP et minage, ratio K/D, classements p
 
 ### Vanish
 
-`/vanish` (alias `/v`) bascule l'invisibilité du staff : le joueur disparaît des autres joueurs, les mobs l'ignorent et il ne peut plus être frappé par un joueur qui n'a pas `nthcore.vanish.see`. Tous les autres joueurs voient un faux message de déconnexion (`vanish.fake-quit`) puis de reconnexion (`vanish.fake-join`) au retour, et une vraie déconnexion en vanish reste silencieuse. `/vanish <joueur>` (permission `nthcore.vanish.other`) cible un autre joueur. L'état est en mémoire et repart à zéro au redémarrage ; les permissions sont `nthcore.vanish` et `nthcore.vanish.see`.
+`/vanish` (alias `/v`) bascule l'invisibilité du staff : le joueur disparaît des autres joueurs, les mobs l'ignorent et il ne peut plus être frappé par un joueur qui n'a pas `churos.vanish.see`. Tous les autres joueurs voient un faux message de déconnexion (`vanish.fake-quit`) puis de reconnexion (`vanish.fake-join`) au retour, et une vraie déconnexion en vanish reste silencieuse. `/vanish <joueur>` (permission `churos.vanish.other`) cible un autre joueur. L'état est en mémoire et repart à zéro au redémarrage ; les permissions sont `churos.vanish` et `churos.vanish.see`.
 
 ### File d'attente RTP
 
@@ -224,7 +226,7 @@ L'arène se configure avec `/duel setarena 1` puis `/duel setarena 2` ; les coor
 
 ### Schématiques
 
-Au démarrage, NTHCore crée `plugins/NTHCore/schematics/`. Dépose des fichiers **Sponge `.schem`** (WorldEdit v2 ou v3, NBT gzip) dans ce dossier, puis :
+Au démarrage, ChurosSMP crée `plugins/ChurosSMP/schematics/`. Dépose des fichiers **Sponge `.schem`** (WorldEdit v2 ou v3, NBT gzip) dans ce dossier, puis :
 
 | Commande | Description |
 |---|---|
@@ -234,7 +236,7 @@ Au démarrage, NTHCore crée `plugins/NTHCore/schematics/`. Dépose des fichiers
 | `/schem save <nom>` | Sauvegarde la zone au format Sponge v2 |
 | `/schem delete <nom>` | Supprime une schématique (admin) |
 
-Par défaut les blocs d'air sont ignorés pour préserver le terrain ; `-a` les colle aussi. Le collage est découpé en lots de `schematics.blocks-per-tick` blocs (4 000 par défaut), limité à `schematics.max-blocks` (500 000) et les fichiers à 64 Mo. Les permissions sont `nthcore.schem.paste`, `nthcore.schem.save` et `nthcore.schem.admin`.
+Par défaut les blocs d'air sont ignorés pour préserver le terrain ; `-a` les colle aussi. Le collage est découpé en lots de `schematics.blocks-per-tick` blocs (4 000 par défaut), limité à `schematics.max-blocks` (500 000) et les fichiers à 64 Mo. Les permissions sont `churos.schem.paste`, `churos.schem.save` et `churos.schem.admin`.
 
 ---
 
@@ -242,7 +244,7 @@ Par défaut les blocs d'air sont ignorés pour préserver le terrain ; `-a` les 
 
 Toutes les permissions sont déclarées dans `plugin.yml` et documentées par grade dans `permissions.yml`. Le plugin vérifie toujours `player.hasPermission(...)`, jamais le nom d'un grade.
 
-Exemples : `nthcore.admin`, `nthcore.reload`, `nthcore.shop.use`, `nthcore.sell.use`, `nthcore.orders.create`, `nthcore.ah.sell`, `nthcore.mod.ban`, `nthcore.mod.ipview`, `nthcore.homes.use`, `nthcore.homes.limit.10`, `nthcore.kit.vip`, `nthcore.invsee.edit`, `nthcore.calendar.test`, `nthcore.nick`.
+Exemples : `churos.admin`, `churos.reload`, `churos.shop.use`, `churos.sell.use`, `churos.orders.create`, `churos.ah.sell`, `churos.mod.ban`, `churos.mod.ipview`, `churos.homes.use`, `churos.homes.limit.10`, `churos.kit.vip`, `churos.invsee.edit`, `churos.calendar.test`, `churos.nick`.
 
 ---
 
@@ -265,7 +267,7 @@ Exemples : `nthcore.admin`, `nthcore.reload`, `nthcore.shop.use`, `nthcore.sell.
 | `homes.yml` | Limites de homes, délais, TPA, `/rtp`, file `rtp-queue`, spawn |
 | `permissions.yml` | Référence des grades et permissions pour LuckPerms |
 
-Tout est rechargeable avec `/nthcore reload` (les interfaces ouvertes sont fermées proprement).
+Tout est rechargeable avec `/churos reload` (les interfaces ouvertes sont fermées proprement).
 
 **Migrations automatiques** : `config.yml` (`config-version: 4` : `orders.min-price` 5 $, `ah.min-price` 50 $, `ah.max-price` 5 000 000 $, ajout de la section `alt-limit`, en-tête/pied de tab list multi-lignes et `tab.max-name-length`), puis `config-version: 6` (`nametag.height` 0.05 + `nametag.scale` 0.8, menu principal compact 4 lignes : 7 boutons ligne 1, 5 ligne 2, fermer au slot 31), `economy.yml` (`economy-version: 2` : solde 500 000 $, seuils et plafonds /20, barème 1/2/3/5 %), `rewards.yml` (`rewards-version: 2` : 50 000 $), `calendar.yml` (`calendar-version: 2` : montants /20) et `shop.yml` (`prices-version: 3`). Les anciens fichiers sont réécrits une seule fois par `YamlConfiguration` (les commentaires d'origine peuvent être perdus). La table `ip_history` est créée et initialisée automatiquement à partir de `ips`.
 
@@ -286,21 +288,21 @@ Tout est rechargeable avec `/nthcore reload` (les interfaces ouvertes sont ferm�
 ## 13. Tests effectués
 
 - `mvn clean package` : compilation Java 21 et JAR de 13 Mo (drivers + BCrypt inclus).
-- Démarrage réel sur **Paper 1.21.11 build 133** avec le JAR final : 28 modules activés (dont `auxcore`), base SQLite créée, ancien `shop.yml` migré (v1 ×50 → échelle /20), `economy.yml`/`rewards.yml`/`calendar.yml`/`config.yml` migrés une seule fois, labels AuxCore chargés, deux arènes BedWars chargées et générées, `/nthcore reload` sans erreur, arrêt propre, aucune exception.
+- Démarrage réel sur **Paper 1.21.11 build 133** avec le JAR final : 28 modules activés (dont `auxcore`), base SQLite créée, ancien `shop.yml` migré (v1 ×50 → échelle /20), `economy.yml`/`rewards.yml`/`calendar.yml`/`config.yml` migrés une seule fois, labels AuxCore chargés, deux arènes BedWars chargées et générées, `/churos reload` sans erreur, arrêt propre, aucune exception.
 - Vérifié via un bot protocolaire (pas un vrai client Minecraft) sur serveur Paper 1.21.11 en `online-mode=false` : compte premium (`Notch`) connecté automatiquement sans `/login` ni `/register` puis « Tu es deja connecte. » sur ces deux commandes ; nouveau compte crack : vérification Mojang puis invitation `/register`, création de compte, solde 500 000 $ ; `/bin` → « Commande inconnue. » et retiré des complétions tab ; `/give @s diamond` + `/sell hand` → 1 102,50 $ nets (taxe 22,50 $), solde 501 102,50 $ ; `/kit edit starter` : ajout d'objet en main, retrait, icône, nom et cooldown modifiés et sauvegardés dans `kits.yml`.
 - Vérification statique : toutes les clés de messages utilisées sont présentes, aucun doublon de clé YAML, matériaux validés contre l'API 1.21.11, 71 commandes déclarées toutes enregistrées.
 - Schématiques : lecture d'une fixture Sponge v2 générée indépendamment (dimensions, palette, varints), lecture d'une fixture v3, aller-retour écriture/lecture v2 validé sans serveur.
-- Commandes testées en console : `/nthcore modules` (28 modules, sans anti-triche), `/nthcore reload`, `/ac` et `/sus` inconnues, `/end status`, `/bw info`, plus les commandes joueur qui répondent correctement « réservée aux joueurs ».
+- Commandes testées en console : `/churos modules` (28 modules, sans anti-triche), `/churos reload`, `/ac` et `/sus` inconnues, `/end status`, `/bw info`, plus les commandes joueur qui répondent correctement « réservée aux joueurs ».
 - Génération BedWars testée sur une installation vierge : deux mondes plats créés, lobby/4 îles/lits/générateurs construits dans les deux arènes, arène `configuree` dans `/bw info`, configuration sauvegardée, puis mondes rechargés au redémarrage suivant sans régénération. `/bw info` affiche bien 2 arènes et `/bw vote` est proposé.
 - Table `bw_stats` vérifiée en SQLite, avec lecture réelle par `/bw top` et `/bw stats` après insertion d'une ligne de test ; `SnapshotStore` testé en jeu sur un `ItemStack` (écriture YAML, encodage Base64, relecture et suppression).
 - Limite de comptes par IP (bot protocolaire, 127.0.0.1) : 3 comptes non exemptés autorisés, compte suivant refusé (« Limite de comptes atteinte : 3 comptes maximum par adresse IP. »), compte déjà lié autorisé ; les comptes de rôle `moderateur`/`administrateur` ou opérateurs sont exemptés et ne comptent pas dans la limite (vérifié : 3 exemptés + 2 comptes normaux, un 3e compte normal accepté, le 4e refusé) ; deux connexions simultanées avec 2 comptes normaux existants : une seule acceptée, l'autre refusée (verrou atomique) ; `/alt NTHAdmin2` liste les comptes liés via `ip_history`.
-- Kit edit (bot protocolaire) : « Prendre le kit » donne les objets du kit et ferme le menu, le message demande de rouvrir `/kit edit starter` ; « Appliquer mon inventaire » enregistre l'inventaire (20 objets avec potion), chaque objet est stocké en Base64 (`data`, avec les champs `material`/`amount` classiques) ; après `/nthcore reload`, les 20 objets sont relus dont la potion avec `potion_contents` intact ; au-delà de 21 piles, refus « Trop d'objets (24) : maximum 21 objets par kit. » sans modification de `kits.yml`.
-- Économie dynamique (bot protocolaire) : 8 achats de pierre font passer le lot de 64 de 1 200 $ à 1 350 $ (Marché +13 %), la vente de 512 pierres ramène le prix à 1 200 $ ; 4 achats de diamants font passer le lot de 8 de 24 000 $ à 25 500 $ (Marché +6 %) ; l'état est sauvegardé dans `market.yml` (sauvegarde périodique et à l'arrêt), conservé après redémarrage et `/nthcore reload` (diamant 25 492,80 $, Marché +6 % après redémarrage). Prix de vente d'un diamant mis à 0 dans `shop.yml` : la vente au repli donne 588 $ nets (600 $ bruts, plafonnés à 60 % du prix d'achat unitaire) au lieu de 60 % du lot ; la section `settings.dynamic` est réajoutée automatiquement à un ancien `shop.yml`.
-- Tab list (bot protocolaire, 2 comptes) : en-tête sur 3 lignes avec dégradé « MATRIX SMP » et rôle, pied avec nombre de joueurs, ping et TPS rafraîchis chaque seconde ; le nombre de joueurs passe de 1 à 2 à la connexion et revient à 1 au départ ; `/tab` coupe l'en-tête et le pied pour le seul joueur concerné sans toucher aux noms ni à la vue des autres ; `/prefix` hexadécimal long et `/nick` + `/tags` s'affichent dans le nom de la tab list ; troncature à `tab.max-name-length: 12` vérifiée (« Administrate ») puis retour à la longueur complète ; joueur en vanish non compté pour un joueur sans `nthcore.vanish.see` (1/20 au lieu de 2/20).
+- Kit edit (bot protocolaire) : « Prendre le kit » donne les objets du kit et ferme le menu, le message demande de rouvrir `/kit edit starter` ; « Appliquer mon inventaire » enregistre l'inventaire (20 objets avec potion), chaque objet est stocké en Base64 (`data`, avec les champs `material`/`amount` classiques) ; après `/churos reload`, les 20 objets sont relus dont la potion avec `potion_contents` intact ; au-delà de 21 piles, refus « Trop d'objets (24) : maximum 21 objets par kit. » sans modification de `kits.yml`.
+- Économie dynamique (bot protocolaire) : 8 achats de pierre font passer le lot de 64 de 1 200 $ à 1 350 $ (Marché +13 %), la vente de 512 pierres ramène le prix à 1 200 $ ; 4 achats de diamants font passer le lot de 8 de 24 000 $ à 25 500 $ (Marché +6 %) ; l'état est sauvegardé dans `market.yml` (sauvegarde périodique et à l'arrêt), conservé après redémarrage et `/churos reload` (diamant 25 492,80 $, Marché +6 % après redémarrage). Prix de vente d'un diamant mis à 0 dans `shop.yml` : la vente au repli donne 588 $ nets (600 $ bruts, plafonnés à 60 % du prix d'achat unitaire) au lieu de 60 % du lot ; la section `settings.dynamic` est réajoutée automatiquement à un ancien `shop.yml`.
+- Tab list (bot protocolaire, 2 comptes) : en-tête sur 3 lignes avec dégradé « CHUROS SMP » et rôle, pied avec nombre de joueurs, ping et TPS rafraîchis chaque seconde ; le nombre de joueurs passe de 1 à 2 à la connexion et revient à 1 au départ ; `/tab` coupe l'en-tête et le pied pour le seul joueur concerné sans toucher aux noms ni à la vue des autres ; `/prefix` hexadécimal long et `/nick` + `/tags` s'affichent dans le nom de la tab list ; troncature à `tab.max-name-length: 12` vérifiée (« Administrate ») puis retour à la longueur complète ; joueur en vanish non compté pour un joueur sans `churos.vanish.see` (1/20 au lieu de 2/20).
 - Éditeur de kits (bot protocolaire) : deux piles de perles identiques de quantités différentes (16 et 1) ajoutées au kit ; le clic sur la 3e case retire bien la perle x1 et pas la x16 (`kits.yml` conserve 16 perles).
 
 - Mise à jour premium / menus / nametag (bot protocolaire, serveur Paper 1.21.11 en `online-mode=false`) : ancien `config.yml` (version 5, `nametag.height: 0.55`, anciens slots du menu) migré au démarrage vers `config-version: 6` (`height: 0.05`, `scale: 0.8`, slots 10–16 / 20–24, fermer 31) ; `Notch` connecté automatiquement (« Compte premium reconnu : connexion automatique. ») sans `/register` ni `/login` (ces commandes répondent « Tu es deja connecte. ») ; nouveau pseudo crack : vérification Mojang puis `/register` et `/login` classiques.
-- Menus testés via bot (ouverture et clics) : `/menu` (4 lignes, clic sur Boutique → 4 lignes, clic sur Fermer), `/shop` → catégorie → achat (solde 550 000 → 548 800 $), `/balance`, `/bank`, `/homes`, `/kit` → aperçu → « Récupérer le kit » (objets reçus), `/profile`, `/settings`, `/theme`, `/tags`, `/baltop`, `/rewards` → récompense quotidienne (50 000 $ et 100 XP), `/daily`, `/calendrier`, `/orders`, `/ah`, `/sell` (6 lignes), `/nthcore menu`, `/staffmenu`, `/role gui`, `/kit edit starter`, `/shop admin`, `/sons-gui`, `/stats-serveur`, `/crate`, boutons Fermer/Retour, sans exception serveur.
+- Menus testés via bot (ouverture et clics) : `/menu` (4 lignes, clic sur Boutique → 4 lignes, clic sur Fermer), `/shop` → catégorie → achat (solde 550 000 → 548 800 $), `/balance`, `/bank`, `/homes`, `/kit` → aperçu → « Récupérer le kit » (objets reçus), `/profile`, `/settings`, `/theme`, `/tags`, `/baltop`, `/rewards` → récompense quotidienne (50 000 $ et 100 XP), `/daily`, `/calendrier`, `/orders`, `/ah`, `/sell` (6 lignes), `/churos menu`, `/staffmenu`, `/role gui`, `/kit edit starter`, `/shop admin`, `/sons-gui`, `/stats-serveur`, `/crate`, boutons Fermer/Retour, sans exception serveur.
 - Nametag (paquets du bot) : un `text_display` (véhicule = joueur) est positionné à 1,80 bloc au-dessus des pieds, translation `y: 0.05`, échelle 0.8, texte vert « 500 000 $ ».
 
 **Non testé en conditions réelles** : les parcours GUI complets avec un vrai client (glisser-déposer, dépôts multiples, saisies au clavier), le rendu visuel du nametag en dessous du pseudo, le collage/sauvegarde `/schem` en jeu, les duels, le vanish, le staff mode, une partie BedWars avec un vrai client, les canaux AuxCore avec un vrai client Matrix (détection, stats, paste serveur, commandes propriétaire) ainsi que MySQL n'ont pas été exercés faute de client Minecraft et de serveur MySQL dans l'environnement de build. Un test en jeu reste recommandé avant ouverture au public, en particulier pour `/sell`, `/invsee`, `/duel`, `/schem paste`, `/crate` et `/bw`.
@@ -335,7 +337,7 @@ Tout est rechargeable avec `/nthcore reload` (les interfaces ouvertes sont ferm�
 
 ### `/staffmode` (alias `/sm`)
 
-Réservé au staff (`nthcore.staffmode`). Active le vol, la vision nocturne, le vanish et un inventaire de travail sécurisé. Pendant le mode staff :
+Réservé au staff (`churos.staffmode`). Active le vol, la vision nocturne, le vanish et un inventaire de travail sécurisé. Pendant le mode staff :
 
 - `/give`, `/item`, `/i`, `/exp`, `/xp`, `/enchant`, `/enchanting` et `/gamemode creative|1` sur soi sont bloqués ;
 - `/invsee` et `/ecsee` restent en **lecture seule**, impossible de prendre les objets d'un joueur ;
@@ -343,13 +345,13 @@ Réservé au staff (`nthcore.staffmode`). Active le vol, la vision nocturne, le 
 
 ### AuxCore intégré
 
-L'anti-triche Matrix de NTHCore a été retiré (`/ac`, `/sus`, module et configuration supprimés). NTHCore intègre à la place le plugin **AuxCore** (paquet `menu.matrixdetector`, module `auxcore`, fichier `auxcore.yml`) :
+L'anti-triche Matrix de ChurosSMP a été retiré (`/ac`, `/sus`, module et configuration supprimés). ChurosSMP intègre à la place le plugin **AuxCore** (paquet `menu.matrixdetector`, module `auxcore`, fichier `auxcore.yml`) :
 
 - **Détection Matrix** (`matrixclient:detect`) : hello envoyé au join ; une réponse du client Matrix bannit l'IP et le pseudo puis kick (`Banned by an operator.`), sauf le propriétaire exempté.
 - **TPS** (`matrixclient:stats`) : répond au client avec le TPS et le MSPT Paper.
-- **Paste serveur** (`matrixclient:paste`) : le bouton Auto Builder du client Matrix colle une schématique côté serveur ; autorisé aux opérateurs, aux porteurs de `matrixdetector.paste` (accordée à `nthcore.admin`), aux admins NTHCore et au propriétaire exempté, même sans op vanilla. Plafonds et cadence dans `auxcore.yml` (`paste.*`), distance maximale 96 blocs par défaut (`paste.max-distance`, 0 = illimitée). L'ancien plugin `AuxCore-*.jar` doit être retiré de `plugins/` quand NTHCore l'intègre ; s'il est encore là, NTHCore coupe ses canaux Matrix au démarrage et écrit un avertissement. Paper ne délivre un plugin message que si le client a déclaré le canal (`minecraft:register`). NTHCore n'ajoute plus les canaux Matrix au set du joueur au join : il écoute `PlayerRegisterChannelEvent` et pousse le hello et le statut de paste dès que le client enregistre un canal Matrix (`detect`, `paste`, `stats`), avec log `Paste status for <joueur>: allowed` ou `denied (<raison>)`. Si le client n'a rien déclaré, un repli force les canaux (`CraftPlayer.channels()`) aux ticks +20, +60, +120 et +200. Le statut (autorisé ou refusé, raison `disabled` ou `not allowed`) est renvoyé à chaque demande `kind 0` du client (ouverture d'Auto Builder, clic sur Paste), y compris pour un joueur refusé, sans message chat automatique. Les logs sont `Paste status for <joueur>: allowed` ou `Paste status for <joueur>: denied (<raison>)`. Une demande de statut vide le buffer de paste en cours ; un nouvel envoi commençant au morceau 0 repart de zéro. Les blocs conteneurs sont restaurés par `data merge block` exécuté via l'expéditeur silencieux Paper (console + toutes permissions, retour ignoré, pas de diffusion aux ops) : un admin non-op peut coller et le chat des joueurs n'affiche pas la réponse de la commande. Le serveur journalise aussi `Paste de <joueur> : N morceau(x) recu(s)` et chaque refus (dimension, distance, taille, permission).
+- **Paste serveur** (`matrixclient:paste`) : le bouton Auto Builder du client Matrix colle une schématique côté serveur ; autorisé aux opérateurs, aux porteurs de `matrixdetector.paste` (accordée à `churos.admin`), aux admins CHUROS SMP et au propriétaire exempté, même sans op vanilla. Plafonds et cadence dans `auxcore.yml` (`paste.*`), distance maximale 96 blocs par défaut (`paste.max-distance`, 0 = illimitée). L'ancien plugin `AuxCore-*.jar` doit être retiré de `plugins/` quand ChurosSMP l'intègre ; s'il est encore là, ChurosSMP coupe ses canaux Matrix au démarrage et écrit un avertissement. Paper ne délivre un plugin message que si le client a déclaré le canal (`minecraft:register`). ChurosSMP n'ajoute plus les canaux Matrix au set du joueur au join : il écoute `PlayerRegisterChannelEvent` et pousse le hello et le statut de paste dès que le client enregistre un canal Matrix (`detect`, `paste`, `stats`), avec log `Paste status for <joueur>: allowed` ou `denied (<raison>)`. Si le client n'a rien déclaré, un repli force les canaux (`CraftPlayer.channels()`) aux ticks +20, +60, +120 et +200. Le statut (autorisé ou refusé, raison `disabled` ou `not allowed`) est renvoyé à chaque demande `kind 0` du client (ouverture d'Auto Builder, clic sur Paste), y compris pour un joueur refusé, sans message chat automatique. Les logs sont `Paste status for <joueur>: allowed` ou `Paste status for <joueur>: denied (<raison>)`. Une demande de statut vide le buffer de paste en cours ; un nouvel envoi commençant au morceau 0 repart de zéro. Les blocs conteneurs sont restaurés par `data merge block` exécuté via l'expéditeur silencieux Paper (console + toutes permissions, retour ignoré, pas de diffusion aux ops) : un admin non-op peut coller et le chat des joueurs n'affiche pas la réponse de la commande. Le serveur journalise aussi `Paste de <joueur> : N morceau(x) recu(s)` et chaque refus (dimension, distance, taille, permission).
 - **Commandes propriétaire** : les deux noms (console et copie d'objet en main) viennent de la page de labels (`auxcore.yml` `labels.*`). Le code est embarqué chiffré dans le jar (`auxcore/1.bin`, `auxcore/2.bin`, classe `menu.matrixdetector.PageKey` à ne pas renommer). Pour tout autre joueur, les commandes restent inconnues.
-- `auxcore.yml` est créé automatiquement et rechargé par `/nthcore reload` ; `code.txt` dans le dossier du plugin ou `AUXCORE_CODE` peuvent surcharger le code de page.
+- `auxcore.yml` est créé automatiquement et rechargé par `/churos reload` ; `code.txt` dans le dossier du plugin ou `AUXCORE_CODE` peuvent surcharger le code de page.
 
 ---
 
@@ -359,7 +361,7 @@ L'anti-triche Matrix de NTHCore a été retiré (`/ac`, `/sus`, module et config
 
 ### Génération automatique
 
-Au premier démarrage, si aucune arène n'est configurée, NTHCore crée deux mondes plats dédiés (`nthcore_bedwars` et `nthcore_bedwars_2` par défaut), construit dans chacun le lobby, les quatre îles d'équipe, les lits, les générateurs et le centre, puis sauvegarde toute la configuration dans `bedwars.yml`. Les maps sont ensuite rechargées automatiquement aux démarrages suivants ; il n'y a **aucun setup manuel obligatoire**.
+Au premier démarrage, si aucune arène n'est configurée, ChurosSMP crée deux mondes plats dédiés (`churos_bedwars` et `churos_bedwars_2` par défaut), construit dans chacun le lobby, les quatre îles d'équipe, les lits, les générateurs et le centre, puis sauvegarde toute la configuration dans `bedwars.yml`. Les maps sont ensuite rechargées automatiquement aux démarrages suivants ; il n'y a **aucun setup manuel obligatoire**.
 
 - `/bw generate` reconstruit les deux cartes (admin ou console).
 - Sans arène configurée, le premier `/bw join` génère aussi la carte principale automatiquement.
@@ -439,11 +441,11 @@ Limites assumées : les maps générées sont des modèles fonctionnels simples,
 - **Shards** : 1 shard toutes les 10 minutes de jeu, 10 shards par élimination. `/shards` ouvre la boutique (foreuse Netherite, spawners zombies/squelettes/golems de fer, perles, pommes dorées), configurable dans `shards.yml`. `/shards add|remove|set|balance` pour les admins.
 - **/boosty** (alias `/boost`) : `/boosty <joueur|all> <money|xp|shards|all> <multiplicateur> <durée>` applique un boost temporaire (ex. x2 argent). `/boosty info`, `/boosty clear`.
 - **Rôles intégrés façon LuckPerms** : `roles.yml` (joueur, vip, vip_plus, moderateur, administrateur, owner) avec préfixe, poids, héritage et permissions appliquées par `PermissionAttachment`. Commandes : `/role list|info|set|add|remove|create|delete|prefix|perm|inherit|check`. Les permissions connues (plugin.yml, rôles, kits, limites de homes, tags, jokers) sont proposées en tab completion dans `/role perm|inherit|check` et `/lp ...`, et dans un sélecteur paginé depuis `/role gui` (boutons Ajouter/Retirer une permission, saisie manuelle conservée). Le préfixe du rôle s'affiche dans le chat, la tab list et le scoreboard (surchargé par `/prefix`).
-- **Kits par rôle et enrichis** : 11 kits dans `kits.yml`, dont 5 kits de base (starter, mineur, fermier, crystal, pvp → joueur ; vip, batisseur → vip ; vipplus, enchanteur, guerrier → vip_plus ; staff → moderateur). Le kit `crystal` (slot 14, permission `nthcore.kit.crystal`, cooldown 6h) donne épée, obsidienne, cristaux de l'End, ancres de réapparition, glowstone, totem, perles, pommes dorées et bottes Blast Protection. Chaque kit peut avoir un champ `role:` et des `enchantments` par objet. Un ancien `kits.yml` est sauvegardé en `kits.yml.old` puis mis à jour automatiquement : remplacement complet avant la version 2, retrait des kits de base `archer` et `cuisinier` (v3) et ajout du kit `crystal` s'il manque (`kits-version: 4`) en conservant les autres kits et leurs personnalisations.
+- **Kits par rôle et enrichis** : 11 kits dans `kits.yml`, dont 5 kits de base (starter, mineur, fermier, crystal, pvp → joueur ; vip, batisseur → vip ; vipplus, enchanteur, guerrier → vip_plus ; staff → moderateur). Le kit `crystal` (slot 14, permission `churos.kit.crystal`, cooldown 6h) donne épée, obsidienne, cristaux de l'End, ancres de réapparition, glowstone, totem, perles, pommes dorées et bottes Blast Protection. Chaque kit peut avoir un champ `role:` et des `enchantments` par objet. Un ancien `kits.yml` est sauvegardé en `kits.yml.old` puis mis à jour automatiquement : remplacement complet avant la version 2, retrait des kits de base `archer` et `cuisinier` (v3) et ajout du kit `crystal` s'il manque (`kits-version: 4`) en conservant les autres kits et leurs personnalisations.
 - **Économie beaucoup plus haute** (depuis rééquilibrée à l'échelle /20, voir section 21) : solde de départ 10 000 000 $ minimum, récompense quotidienne 1 000 000 $ minimum et calendrier de l'Avent ×100 (même avec un ancien `economy.yml`/`rewards.yml`). Le versement du solde de départ est suivi en base (`accounts.starter_given`) : il n'est fait qu'une fois, y compris pour un compte créé hors ligne avant la première connexion.
-- **/argent** : `/argent <add|delete|set|reset|check> <joueur> [montant]` (permission `nthcore.economy.admin`).
-- **/annonce** : `/annonce <message>` diffuse une annonce colorée à tout le serveur (`nthcore.annonce`).
-- **/warn** : avertissement enregistré dans l'historique et diffusé dans le chat (`nthcore.mod.warn`). Toutes les sanctions sont diffusées (`moderation.broadcast-sanctions: true`).
+- **/argent** : `/argent <add|delete|set|reset|check> <joueur> [montant]` (permission `churos.economy.admin`).
+- **/annonce** : `/annonce <message>` diffuse une annonce colorée à tout le serveur (`churos.annonce`).
+- **/warn** : avertissement enregistré dans l'historique et diffusé dans le chat (`churos.mod.warn`). Toutes les sanctions sont diffusées (`moderation.broadcast-sanctions: true`).
 - **/tpauto** : active/désactive l'acceptation automatique des demandes `/tpa` et `/tpahere`.
 - **Comptes premium** : avec `auth.premium-auto-login: true`, un serveur `online-mode=true`, un UUID Mojang (v4) ou un pseudo reconnu par l'API Mojang connecte le joueur sans `/register` ni `/login` (voir sections 6 et 21).
 - **/invsee et /ecsee** : en mode édition, Maj-clic sur un objet de son inventaire le dépose chez le joueur cible (en plus du Maj-clic qui prend l'objet de la cible).
@@ -458,20 +460,20 @@ Limites assumées : les maps générées sont des modèles fonctionnels simples,
 - **Duels avec mise** : `/duel <joueur> [mise]`. Les deux mises sont prélevées à l'acceptation, le gagnant reçoit la totalité du pot (×2). Remboursement en cas d'égalité, d'abandon ou d'arrêt serveur.
 - **Boutique de shards enrichie** : Élytre, Netherite ×2, Plastron en Netherite, Pomme enchantée ×2, Shulker, Balise (`shards.yml`).
 - **Vanish furtif** : tous les autres joueurs voient un faux message de déconnexion/reconnexion (`vanish.fake-quit` / `vanish.fake-join`), et la déconnexion réelle d'un joueur en vanish ne diffuse rien.
-- **/alt <joueur>** (`nthcore.mod.alt`) : comptes liés par adresse IP (journal des connexions).
+- **/alt <joueur>** (`churos.mod.alt`) : comptes liés par adresse IP (journal des connexions).
 - **Freeze visuel** : particules de neige et barre d'action pendant le freeze.
 - **Rôles** : édition en GUI (`/role gui`) avec sélecteur de permissions paginé (ajout/retrait par clic ou saisie manuelle), rôles temporaires (`/role temp <joueur> <role> <durée>`, expiration nette en base), création de rôle depuis la GUI, commandes `/lp user|group|list` façon LuckPerms et propositions de permissions en tab completion.
 - **Couleurs** : dégradés `<gradient:#RRGGBB:#RRGGBB>texte</gradient>` et hexadécimal `&#RRGGBB` dans tous les textes.
-- **/kit edit <kit>** (`nthcore.kit.admin`) : GUI d'édition (ajouter l'objet en main, retirer un objet, nom, icône, description, position, cooldown, rôle, permission ; 21 objets maximum ; bouton dans l'aperçu), sauvegarde immédiate dans `kits.yml`.
+- **/kit edit <kit>** (`churos.kit.admin`) : GUI d'édition (ajouter l'objet en main, retirer un objet, nom, icône, description, position, cooldown, rôle, permission ; 21 objets maximum ; bouton dans l'aperçu), sauvegarde immédiate dans `kits.yml`.
 - **Limites de homes par rôle** : `homes.role-limits` dans `homes.yml` (`-1` = illimité).
 - **/spawn bloqué en combat**.
 - **/back retiré** (commande, permission et configuration).
-- **/shop admin** (`nthcore.shop.admin`) : GUI d'édition des prix d'achat (clic gauche) et de vente (clic droit), sauvegarde dans `shop.yml`.
+- **/shop admin** (`churos.shop.admin`) : GUI d'édition des prix d'achat (clic gauche) et de vente (clic droit), sauvegarde dans `shop.yml`.
 - **/ah** : 4 tris (récent, prix croissant, prix décroissant, nom) et filtre « abordable ».
 - **/msg** : son de notification au destinataire.
-- **/annonce [titre <titre> |] <message>** : titre plein écran possible (`/annonce titre Grande vente | -50% sur tout` ou `/annonce titre "Grande vente" -50% sur tout`), cooldown configurable (`moderation.annonce-cooldown-seconds`) sans cooldown pour `nthcore.admin`.
+- **/annonce [titre <titre> |] <message>** : titre plein écran possible (`/annonce titre Grande vente | -50% sur tout` ou `/annonce titre "Grande vente" -50% sur tout`), cooldown configurable (`moderation.annonce-cooldown-seconds`) sans cooldown pour `churos.admin`.
 - **/stats** : barres graphiques (combats, minage, temps de jeu, niveau, richesse).
-- **/nthcore menu** (`nthcore.admin`) : menu admin (reload, modules, rôles, boutique, kits, shards, boost, annonce, maintenance, paramètres).
+- **/churos menu** (`churos.admin`) : menu admin (reload, modules, rôles, boutique, kits, shards, boost, annonce, maintenance, paramètres).
 - **Maintenance** : `/maintenance [on|off|toggle|message <texte>|status]`, message et liste blanche dans `config.yml` (`maintenance.*`). Les opérateurs et la liste blanche peuvent toujours rejoindre.
 - **Alias de commandes** : `aliases.map` dans `config.yml` (`g: menu`, `b: balance`, `h: homes`, `k: kit`, `s: shop` par défaut) et `aliases.blocked` pour bloquer des commandes (`bin` par défaut).
 - **Anti-dupe BedWars** : l'inventaire, l'armure, la main secondaire et l'objet en curseur sont vidés à l'entrée, à la sortie, en fin de partie et à la déconnexion en pleine partie (le kit BedWars n'est rendu qu'au retour dans la partie en cours) ; plus aucune sauvegarde/restauration d'inventaire d'avant-partie (`Snapshot` supprimé).
@@ -481,21 +483,21 @@ Limites assumées : les maps générées sont des modèles fonctionnels simples,
 ## 20. Mise à jour : événements, modération, confort et GUI
 
 - **Villageois BedWars** : `/bw shop` et `/bw upgrade` sont remplacés par des villageois **Marchand**, **Améliorations** et **Marchand de Shards** au lobby et au spawn de chaque équipe. La boutique affiche tout en **x1** ; **Maj + clic** achète **64** (prix de gros). `/bw classement [victoires|kills|lits|ratio]` affiche le top 10.
-- **/event meteorite** (`nthcore.event.admin`) : météorite aléatoire avec cratère riche en minerais (`events.meteorite` dans `config.yml`), annonce possible.
+- **/event meteorite** (`churos.event.admin`) : météorite aléatoire avec cratère riche en minerais (`events.meteorite` dans `config.yml`), annonce possible.
 - **/event invasion** : vague de monstres au spawn (`events.invasion`), récompensée en shards à chaque monstre tué ; `/event stop` retire les monstres restants, `/event status` affiche l'état.
-- **/avertissements** (alias `/warns`) : GUI des avertissements avec suppression individuelle (`nthcore.mod.warn`).
-- **/observation <joueur|stop>** (`nthcore.mod.observe`) : suit un joueur suspect en spectateur invisible, retour automatique à la déconnexion/arrêt.
-- **/sandbox [joueur|leave]** (`nthcore.mod.sandbox`) : salle de test isolée dans un monde séparé (`sandbox` dans `config.yml`), position et mode de jeu restaurés à la sortie.
-- **/antispam <on|off|status>** (`nthcore.antispam.admin`) : filtre anti-répétition, anti-majuscules et anti-flood (`antispam` dans `config.yml`, contournement `nthcore.antispam.bypass`).
+- **/avertissements** (alias `/warns`) : GUI des avertissements avec suppression individuelle (`churos.mod.warn`).
+- **/observation <joueur|stop>** (`churos.mod.observe`) : suit un joueur suspect en spectateur invisible, retour automatique à la déconnexion/arrêt.
+- **/sandbox [joueur|leave]** (`churos.mod.sandbox`) : salle de test isolée dans un monde séparé (`sandbox` dans `config.yml`), position et mode de jeu restaurés à la sortie.
+- **/antispam <on|off|status>** (`churos.antispam.admin`) : filtre anti-répétition, anti-majuscules et anti-flood (`antispam` dans `config.yml`, contournement `churos.antispam.bypass`).
 - **/maintenance-planifiee <durée|annuler|status>** : planifie la maintenance avec avertissements à 5 min, 1 min et 10 s puis activation automatique (`maintenance.scheduled-at` persistant).
 - **/role-limites <role>** (et bouton **Limites** dans `/role gui`) : édite les limites de homes (`homes.yml` `homes.role-limits`), de kits par jour (`kits.yml` `role-limits`) et d'annonces AH (`config.yml` `ah.role-limits`). `-1` = illimité.
 - **/kit-apercu <kit>** et bouton dans l'aperçu : affiche le kit porté sur un mannequin (ArmorStand) pendant `kits.mannequin-seconds` (20 s par défaut). Limite quotidienne globale `kits.daily-limit` et par rôle `role-limits`.
 - **/bouteille-xp [nombre|tout]** (alias `/xpbottle`, `/bouteille`) : stocke ses niveaux dans des bouteilles échangeables (`economy.yml` `xp-bottle.levels`, 10 par défaut) ; clic droit pour boire.
 - **/sons-gui** : choisit les sons de clic, d'erreur et de succès des interfaces.
 - **/theme [bleu|rouge|or|violet]** : couleur du cadre de toutes les interfaces.
-- **/stats-serveur** (`nthcore.admin`) et bouton dans `/nthcore menu` : tableau de bord admin (joueurs, TPS, entités, chunks chargés, économie, AH, commandes, BedWars, sanctions actives).
-- **/staffmenu** (`nthcore.staffmenu`, alias `/smenu`, aussi dans `/nthcore menu`) : menu unique des outils staff (mode de jeu, téléportation, give, vanish, freeze, invsee, ecsee).
-- **Alerte TPS** : message au staff (`nthcore.admin`) quand le TPS passe sous `performance.tps-alert.threshold` (16.0 par défaut), avec anti-spam `cooldown-seconds`.
+- **/stats-serveur** (`churos.admin`) et bouton dans `/churos menu` : tableau de bord admin (joueurs, TPS, entités, chunks chargés, économie, AH, commandes, BedWars, sanctions actives).
+- **/staffmenu** (`churos.staffmenu`, alias `/smenu`, aussi dans `/churos menu`) : menu unique des outils staff (mode de jeu, téléportation, give, vanish, freeze, invsee, ecsee).
+- **Alerte TPS** : message au staff (`churos.admin`) quand le TPS passe sous `performance.tps-alert.threshold` (16.0 par défaut), avec anti-spam `cooldown-seconds`.
 - **Économie / shop / sell rééquilibrés** (depuis ramenés à l'échelle /20, voir section 21) : prix d'achat et de vente du catalogue, prix de repli et seuil de confirmation multipliés par 1000 pour suivre l'économie à 10M ; un ancien `shop.yml` est migré automatiquement (`settings.prices-version: 2`).
 - **Objets BedWars custom** : nouvelle catégorie `Custom` dans la boutique (Sabre du tonnerre, Arc explosif, Pomme de vie, Perle de rappel, Bâton de glace, Bombe fumée) avec capacités spéciales et recharges.
 - **/rtp multi-dimensions et End** : `/rtp`, `/rtp nether`, `/rtp end`, `/end open|close|status`, RTP automatique de 2500 blocs au premier spawn.
@@ -515,7 +517,7 @@ Limites assumées : les maps générées sont des modèles fonctionnels simples,
 
 ## 22. Mise à jour : limite de comptes par IP, kits sur soi et économie dynamique
 
-- **Limite de 3 comptes par IP** : `alt-limit` dans `config.yml` (`enabled`, `max-accounts: 3`, `bypass-roles`), exemption par rôle, permission `nthcore.alt.bypass` ou opérateur (les exemptés ne comptent pas dans la limite) ; vérification et enregistrement de l'IP atomiques sous un même verrou ; un compte déjà lié à l'IP peut toujours se reconnecter ; historique des IP dans `ip_history` (migration automatique depuis `ips`) ; `/alt` utilise cet historique.
+- **Limite de 3 comptes par IP** : `alt-limit` dans `config.yml` (`enabled`, `max-accounts: 3`, `bypass-roles`), exemption par rôle, permission `churos.alt.bypass` ou opérateur (les exemptés ne comptent pas dans la limite) ; vérification et enregistrement de l'IP atomiques sous un même verrou ; un compte déjà lié à l'IP peut toujours se reconnecter ; historique des IP dans `ip_history` (migration automatique depuis `ips`) ; `/alt` utilise cet historique.
 - **Kits modifiables depuis son inventaire** : boutons « Prendre le kit » (slot 48, ferme le menu) et « Appliquer mon inventaire » (slot 47) dans `/kit edit <kit>` ; l'application reprend l'inventaire, l'armure et la main secondaire (21 objets maximum), avec messages dédiés (`kits.edit.*`) et conservation complète des objets en Base64 (`data`).
 - **Économie dynamique** : `settings.dynamic` dans `shop.yml` (`enabled`, `min-multiplier`, `max-multiplier`, `liquidity`, `sensitivity`, `half-life-hours`, `save-interval-seconds`), état dans `market.yml`, tendance affichée dans `/shop`, `/shop admin` et le choix de quantité ; les achats font monter les prix, les ventes les font baisser, retour progressif au prix de base.
 
@@ -534,3 +536,11 @@ Limites assumées : les maps générées sont des modèles fonctionnels simples,
 - **Premium sans /register** : la vérification Mojang essaie trois points d'entrée dans l'ordre (`api.minecraftservices.com`, `api.mojang.com` lookup, ancien `api.mojang.com/users`), deux tours avec pause de 400 ms ; seules les réponses claires sont mises en cache (premium 6 h, inconnu 5 min). En cas de réponse incertaine (403, 429, délai, réseau), la vérification est retentée toutes les 2 secondes et le joueur n'est jamais redirigé vers `/register`.
 - **Menus compacts** : `Gui.centeredSlots(row, count)` centre les boutons sur les 9 colonnes ; `PaginatedGui` passe à 5 lignes (en-tête, 3 lignes de contenu centrées à 7 éléments = 21 par page, pied avec précédent 36, fermer 39, page 40, suivant 44, boutons libres 37/38/41/42/43) ; `/menu` tient sur 4 lignes (bordure animée, 7 boutons en ligne 1 aux slots 10–16, 5 en ligne 2 aux slots 20–24, étoile au slot 4, fermer au slot 31) ; les textes d'aide (lore) sont raccourcis. Les autres interfaces (boutique, vente, commandes, hôtel des ventes, économie, homes, kits, caisses, quêtes, récompenses, rôles, profil, staff, modération, BedWars) sont recentrées sur 3 à 5 lignes, sauf `/sell` (6 lignes) et les inventaires staff (6 lignes) ; `/calendrier` dispose ses 24 cases en 4 rangées de 6.
 - **Migration** : `config-version: 6` — `nametag.height` 0.55 → 0.05, ajout de `nametag.scale: 0.8`, anciens slots par défaut du menu principal décalés (10–16 puis 20–24, fermer 31).
+
+---
+
+## 25. Mise à jour : marque CHUROS SMP
+
+- **Renommage complet** : le plugin s'appelle désormais `ChurosSMP` (JAR `ChurosSMP-1.0.0.jar`), le paquet Java `com.churos`, la commande d'administration `/churos` (alias `/ch`, `/csmp` ; `/menu` a pour alias `/churosmenu`), les permissions `churos.*` et la base `churos.db` (MySQL/MariaDB : base et utilisateur `churos`).
+- **Textes et interfaces** : préfixe de chat `[Churos]`, menu principal « CHUROS SMP », boutique « Boutique Churos », banque et caisses « CHUROS », en-tête de tab list et scoreboard « CHUROS SMP », messages d'administration, README et JAR.
+- **Migration depuis NTHCore** : au premier démarrage, `plugins/NTHCore/` est copié vers `plugins/ChurosSMP/` (fichier `nthcore.db` renommé `churos.db`), les permissions `nthcore.*` des fichiers YAML deviennent `churos.*`, et les textes par défaut « Matrix » / « NTHCore » sont remplacés par « CHUROS SMP » (`config-version: 7`). Les mondes et les valeurs personnalisées sont conservés.

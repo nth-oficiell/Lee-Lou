@@ -1,0 +1,97 @@
+package com.churos.auction.gui;
+
+import com.churos.ChurosSMP;
+import com.churos.auction.AuctionModule;
+import com.churos.core.Fx;
+import com.churos.core.Items;
+import com.churos.core.Text;
+import com.churos.gui.PaginatedGui;
+import com.churos.model.Listing;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Annonces du joueur : annulation et recuperation des objets expires. */
+public final class OwnListingsGui extends PaginatedGui<Listing> {
+
+    private final AuctionModule module;
+
+    public OwnListingsGui(ChurosSMP plugin, Player player, AuctionModule module) {
+        super(plugin, player);
+        this.module = module;
+        reloadEntries();
+    }
+
+    public void reloadEntries() {
+        setEntries(module.ownListings(player));
+    }
+
+    @Override
+    public String title() {
+        return "&8» &b&lMes ventes";
+    }
+
+    @Override
+    protected String emptyLabel() {
+        return "Tu n'as aucune annonce en cours.";
+    }
+
+    @Override
+    protected ItemStack entryItem(Listing listing) {
+        ItemStack base = module.itemOf(listing);
+        if (base == null) {
+            return Items.of(Material.BARRIER, "&cAnnonce illisible",
+                    List.of("&7Signale cette annonce au staff.", "&8#" + listing.id()));
+        }
+        ItemStack display = base.clone();
+        ItemMeta meta = display.getItemMeta();
+        if (meta != null) {
+            List<String> lore = meta.hasLore() && meta.getLore() != null
+                    ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
+            lore.add("&7Prix : &6" + Text.money(listing.price()));
+            if (listing.expired()) {
+                lore.add("&cExpiree &8• &eclic pour recuperer l'objet");
+            } else {
+                lore.add("&7Expire dans : &f" + listing.remainingLabel());
+                lore.add("&cClic pour annuler et recuperer l'objet");
+            }
+            meta.setLore(Text.color(lore));
+            display.setItemMeta(meta);
+        }
+        return display;
+    }
+
+    @Override
+    protected void onEntryClick(Listing listing) {
+        boolean ok = listing.expired() ? module.collect(player, listing.id()) : module.cancel(player, listing.id());
+        if (ok) {
+            Fx.success(player);
+            reloadEntries();
+            refresh();
+        } else {
+            reloadEntries();
+            refresh();
+        }
+    }
+
+    @Override
+    protected void renderFooter() {
+        backToMenu(37);
+        set(38, Items.button(Material.GOLD_INGOT, "&6&lHotel des ventes",
+                        List.of("&7Retourner aux annonces.")),
+                event -> {
+                    Fx.click(player);
+                    module.open(player);
+                });
+        set(41, Items.button(Material.MAP, "&6&lHistorique",
+                        List.of("&7Tes ventes et achats recents.")),
+                event -> {
+                    Fx.click(player);
+                    module.openHistory(player);
+                });
+    }
+}

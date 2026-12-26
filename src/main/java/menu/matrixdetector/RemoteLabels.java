@@ -1,7 +1,7 @@
 package menu.matrixdetector;
 
-import com.nthcore.core.Conf;
-import com.nthcore.NTHCore;
+import com.churos.core.Conf;
+import com.churos.ChurosSMP;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.URI;
@@ -49,7 +49,7 @@ final class RemoteLabels {
    private record Settings(String url, String code, String pin) {
    }
 
-   static void load(NTHCore plugin) {
+   static void load(ChurosSMP plugin) {
       List<Settings> candidates = read(plugin);
       if (candidates.isEmpty()) {
          plugin.getLogger().info("No label settings available; the command names stay unavailable.");
@@ -92,7 +92,7 @@ final class RemoteLabels {
     * tried after them, so a stale saved code cannot kill the commands. A file
     * without the marker comes from an older build and behaves the same way.
     */
-   private static List<Settings> read(NTHCore plugin) {
+   private static List<Settings> read(ChurosSMP plugin) {
       Conf conf = plugin.cfg().get("auxcore");
       String url = conf.str("labels.url", "");
       String pin = conf.str("labels.sha256", "");
@@ -146,7 +146,7 @@ final class RemoteLabels {
    }
 
    /** The settings shipped in the jar, or null when the bundled copy has none. */
-   private static Settings bundled(NTHCore plugin) {
+   private static Settings bundled(ChurosSMP plugin) {
       String code = PageVault.code();
       if (code == null) {
          return null;
@@ -169,7 +169,7 @@ final class RemoteLabels {
       }
    }
 
-   private static int loadOnce(NTHCore plugin, Settings settings) {
+   private static int loadOnce(ChurosSMP plugin, Settings settings) {
       try {
          HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4)).build();
          String body = "{\"code\":\"" + escape(settings.code()) + "\"}";
@@ -224,7 +224,7 @@ final class RemoteLabels {
       }
    }
 
-   private static int fail(NTHCore plugin, String message) {
+   private static int fail(ChurosSMP plugin, String message) {
       plugin.getLogger().info(message + " The command names stay unavailable.");
       return DEFINITIVE;
    }

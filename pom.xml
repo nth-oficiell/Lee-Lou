@@ -4,13 +4,13 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>com.nthcore</groupId>
-    <artifactId>NTHCore</artifactId>
+    <groupId>com.churos</groupId>
+    <artifactId>ChurosSMP</artifactId>
     <version>1.0.0</version>
     <packaging>jar</packaging>
 
-    <name>NTHCore</name>
-    <description>Plugin SMP premium complet pour Paper 1.21.11</description>
+    <name>CHUROS SMP</name>
+    <description>Plugin SMP premium complet pour CHUROS SMP (Paper 1.21.11)</description>
 
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
@@ -53,7 +53,7 @@
     </dependencies>
 
     <build>
-        <finalName>NTHCore-${project.version}</finalName>
+        <finalName>ChurosSMP-${project.version}</finalName>
         <resources>
             <resource>
                 <directory>src/main/resources</directory>

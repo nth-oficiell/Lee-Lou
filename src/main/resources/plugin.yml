@@ -1,18 +1,17 @@
-name: NTHCore
+name: ChurosSMP
 version: '${project.version}'
-main: com.nthcore.NTHCore
+main: com.churos.ChurosSMP
 api-version: '1.21'
-description: 'NTHCore - Plugin SMP premium : economie, boutique, marche, moderation, homes, vanish, duels, schematiques, recompenses.'
-author: NTH
-website: https://github.com/nth-oficiell/NTHCore
+description: 'CHUROS SMP - Plugin SMP premium : economie, boutique, marche, moderation, homes, vanish, duels, schematiques, recompenses.'
+author: CHUROS SMP
 softdepend: [LuckPerms, Vault]
 load: POSTWORLD
 
 commands:
-  nthcore:
-    description: Administration de NTHCore.
-    usage: /nthcore <reload|modules|menu|version>
-    aliases: [nth, nthc]
+  churos:
+    description: Administration de CHUROS SMP.
+    usage: /churos <reload|modules|menu|version>
+    aliases: [ch, csmp]
   balance:
     description: Affiche ton solde.
     usage: /balance [joueur]
@@ -324,352 +323,352 @@ commands:
   menu:
     description: Menu principal.
     usage: /menu
-    aliases: [nthmenu]
+    aliases: [churosmenu]
 
 permissions:
-  nthcore.admin:
-    description: Acces administrateur complet a NTHCore.
+  churos.admin:
+    description: Acces administrateur complet a CHUROS SMP.
     default: op
     children:
-      nthcore.reload: true
-      nthcore.shop.admin: true
-      nthcore.orders.admin: true
-      nthcore.ah.admin: true
-      nthcore.mod.ban: true
-      nthcore.mod.tempban: true
-      nthcore.mod.unban: true
-      nthcore.mod.banip: true
-      nthcore.mod.unbanip: true
-      nthcore.mod.mute: true
-      nthcore.mod.tempmute: true
-      nthcore.mod.unmute: true
-      nthcore.mod.kick: true
-      nthcore.mod.freeze: true
-      nthcore.mod.pop: true
-      nthcore.mod.alt: true
-      nthcore.alt.bypass: true
-      nthcore.mod.warn: true
-      nthcore.mod.history: true
-      nthcore.annonce: true
-      nthcore.economy.admin: true
-      nthcore.roles.admin: true
-      nthcore.shards.admin: true
-      nthcore.boost.admin: true
-      nthcore.mod.staffchat: true
-      nthcore.mod.ipview: true
-      nthcore.spawn.admin: true
-      nthcore.calendar.test: true
-      nthcore.nick.others: true
-      nthcore.kit.admin: true
-      nthcore.invsee: true
-      nthcore.invsee.edit: true
-      nthcore.ecsee: true
-      nthcore.ecsee.edit: true
-      nthcore.vanish: true
-      nthcore.vanish.see: true
-      nthcore.vanish.other: true
-      nthcore.duel.admin: true
-      nthcore.schem.paste: true
-      nthcore.schem.save: true
-      nthcore.schem.admin: true
-      nthcore.report.notify: true
-      nthcore.reports: true
-      nthcore.crate.admin: true
-      nthcore.prefix.admin: true
-      nthcore.staffmode: true
-      nthcore.bw.admin: true
-      nthcore.event.admin: true
-      nthcore.mod.observe: true
-      nthcore.mod.sandbox: true
-      nthcore.antispam.admin: true
-      nthcore.end.admin: true
-      nthcore.staffmenu: true
+      churos.reload: true
+      churos.shop.admin: true
+      churos.orders.admin: true
+      churos.ah.admin: true
+      churos.mod.ban: true
+      churos.mod.tempban: true
+      churos.mod.unban: true
+      churos.mod.banip: true
+      churos.mod.unbanip: true
+      churos.mod.mute: true
+      churos.mod.tempmute: true
+      churos.mod.unmute: true
+      churos.mod.kick: true
+      churos.mod.freeze: true
+      churos.mod.pop: true
+      churos.mod.alt: true
+      churos.alt.bypass: true
+      churos.mod.warn: true
+      churos.mod.history: true
+      churos.annonce: true
+      churos.economy.admin: true
+      churos.roles.admin: true
+      churos.shards.admin: true
+      churos.boost.admin: true
+      churos.mod.staffchat: true
+      churos.mod.ipview: true
+      churos.spawn.admin: true
+      churos.calendar.test: true
+      churos.nick.others: true
+      churos.kit.admin: true
+      churos.invsee: true
+      churos.invsee.edit: true
+      churos.ecsee: true
+      churos.ecsee.edit: true
+      churos.vanish: true
+      churos.vanish.see: true
+      churos.vanish.other: true
+      churos.duel.admin: true
+      churos.schem.paste: true
+      churos.schem.save: true
+      churos.schem.admin: true
+      churos.report.notify: true
+      churos.reports: true
+      churos.crate.admin: true
+      churos.prefix.admin: true
+      churos.staffmode: true
+      churos.bw.admin: true
+      churos.event.admin: true
+      churos.mod.observe: true
+      churos.mod.sandbox: true
+      churos.antispam.admin: true
+      churos.end.admin: true
+      churos.staffmenu: true
       matrixdetector.paste: true
-  nthcore.reload:
+  churos.reload:
     description: Recharge la configuration.
     default: op
   matrixdetector.paste:
     description: Autoriser le paste serveur du client Matrix (AuxCore).
     default: op
-  nthcore.economy.balance.others:
+  churos.economy.balance.others:
     description: Voir le solde des autres joueurs.
     default: op
-  nthcore.economy.pay:
+  churos.economy.pay:
     description: Utiliser /pay.
     default: true
-  nthcore.economy.baltop:
+  churos.economy.baltop:
     description: Voir le classement d'argent.
     default: true
-  nthcore.economy.bank:
+  churos.economy.bank:
     description: Utiliser la banque.
     default: true
-  nthcore.shop.use:
+  churos.shop.use:
     description: Utiliser la boutique.
     default: true
-  nthcore.shop.admin:
+  churos.shop.admin:
     description: Administration de la boutique.
     default: op
-  nthcore.sell.use:
+  churos.sell.use:
     description: Utiliser le menu de vente.
     default: true
-  nthcore.sell.all:
+  churos.sell.all:
     description: Utiliser /sell all.
     default: true
-  nthcore.sell.hand:
+  churos.sell.hand:
     description: Utiliser /sell hand.
     default: true
-  nthcore.orders.use:
+  churos.orders.use:
     description: Consulter les commandes.
     default: true
-  nthcore.orders.create:
+  churos.orders.create:
     description: Creer des commandes d'achat.
     default: true
-  nthcore.orders.cancel.others:
+  churos.orders.cancel.others:
     description: Annuler les commandes des autres.
     default: op
-  nthcore.orders.admin:
+  churos.orders.admin:
     description: Administration des commandes.
     default: op
-  nthcore.ah.use:
+  churos.ah.use:
     description: Utiliser l'hotel des ventes.
     default: true
-  nthcore.ah.sell:
+  churos.ah.sell:
     description: Mettre en vente.
     default: true
-  nthcore.ah.admin:
+  churos.ah.admin:
     description: Administration de l'hotel des ventes.
     default: op
-  nthcore.mod.ban:
+  churos.mod.ban:
     description: Bannir.
     default: op
-  nthcore.mod.tempban:
+  churos.mod.tempban:
     description: Bannir temporairement.
     default: op
-  nthcore.mod.unban:
+  churos.mod.unban:
     description: Debannir.
     default: op
-  nthcore.mod.banip:
+  churos.mod.banip:
     description: Bannir une IP.
     default: op
-  nthcore.mod.unbanip:
+  churos.mod.unbanip:
     description: Debannir une IP.
     default: op
-  nthcore.mod.mute:
+  churos.mod.mute:
     description: Muter.
     default: op
-  nthcore.mod.tempmute:
+  churos.mod.tempmute:
     description: Muter temporairement.
     default: op
-  nthcore.mod.unmute:
+  churos.mod.unmute:
     description: Demuter.
     default: op
-  nthcore.mod.kick:
+  churos.mod.kick:
     description: Expulser.
     default: op
-  nthcore.mod.freeze:
+  churos.mod.freeze:
     description: Immobiliser.
     default: op
-  nthcore.mod.pop:
+  churos.mod.pop:
     description: Tester le totem d'un joueur avec /pop et mesurer le temps de remise.
     default: op
-  nthcore.mod.alt:
+  churos.mod.alt:
     description: Verifier les comptes lies par IP avec /alt.
     default: op
-  nthcore.alt.bypass:
+  churos.alt.bypass:
     description: Ignorer la limite de comptes par adresse IP.
     default: op
-  nthcore.mod.warn:
+  churos.mod.warn:
     description: Avertir un joueur avec /warn.
     default: op
-  nthcore.annonce:
+  churos.annonce:
     description: Envoyer une annonce avec /annonce.
     default: op
-  nthcore.mod.history:
+  churos.mod.history:
     description: Voir l'historique des sanctions.
     default: op
-  nthcore.mod.staffchat:
+  churos.mod.staffchat:
     description: Utiliser le chat staff.
     default: op
-  nthcore.mod.ipview:
+  churos.mod.ipview:
     description: Voir les adresses IP.
     default: op
-  nthcore.homes.use:
+  churos.homes.use:
     description: Utiliser les homes.
     default: true
-  nthcore.spawn:
+  churos.spawn:
     description: Utiliser /spawn.
     default: true
-  nthcore.spawn.admin:
+  churos.spawn.admin:
     description: Definir le spawn.
     default: op
-  nthcore.tpa:
+  churos.tpa:
     description: Utiliser /tpa.
     default: true
-  nthcore.rtp:
+  churos.rtp:
     description: Teleportation aleatoire et file /rtpqueue.
     default: true
-  nthcore.vanish:
+  churos.vanish:
     description: Activer ou desactiver son vanish.
     default: op
-  nthcore.vanish.see:
+  churos.vanish.see:
     description: Voir les joueurs en vanish.
     default: op
-  nthcore.vanish.other:
+  churos.vanish.other:
     description: Mettre un autre joueur en vanish.
     default: op
-  nthcore.duel:
+  churos.duel:
     description: Defier un joueur en duel.
     default: true
-  nthcore.duel.admin:
+  churos.duel.admin:
     description: Configurer l'arene de duel.
     default: op
-  nthcore.schem.paste:
+  churos.schem.paste:
     description: Coller une schematique avec /schem.
     default: op
-  nthcore.schem.save:
+  churos.schem.save:
     description: Sauvegarder une schematique avec /schem.
     default: op
-  nthcore.schem.admin:
+  churos.schem.admin:
     description: Supprimer des schematiques.
     default: op
-  nthcore.report:
+  churos.report:
     description: Signaler un joueur.
     default: true
-  nthcore.report.notify:
+  churos.report.notify:
     description: Recevoir les signalements.
     default: op
-  nthcore.reports:
+  churos.reports:
     description: Traiter les signalements.
     default: op
-  nthcore.ignore:
+  churos.ignore:
     description: Ignorer des joueurs.
     default: true
-  nthcore.msg:
+  churos.msg:
     description: Envoyer des messages prives.
     default: true
-  nthcore.crate.use:
+  churos.crate.use:
     description: Ouvrir les caisses.
     default: true
-  nthcore.crate.admin:
+  churos.crate.admin:
     description: Donner des cles de caisse.
     default: op
-  nthcore.prefix:
+  churos.prefix:
     description: Choisir son prefixe.
     default: true
-  nthcore.prefix.admin:
+  churos.prefix.admin:
     description: Gerer les prefixes des joueurs.
     default: op
-  nthcore.tab:
+  churos.tab:
     description: Afficher l'en-tete et le pied personnalises de la tab list.
     default: true
-  nthcore.scoreboard:
+  churos.scoreboard:
     description: Activer le scoreboard.
     default: true
-  nthcore.staffmode:
+  churos.staffmode:
     description: Activer le mode staff.
     default: op
-  nthcore.bw:
+  churos.bw:
     description: Jouer au BedWars.
     default: true
-  nthcore.bw.admin:
+  churos.bw.admin:
     description: Configurer et administrer le BedWars.
     default: op
-  nthcore.end.admin:
+  churos.end.admin:
     description: Ouvrir ou fermer l'acces a la dimension End.
     default: op
-  nthcore.staffmenu:
+  churos.staffmenu:
     description: Ouvrir le menu unique des outils staff.
     default: op
-  nthcore.daily:
+  churos.daily:
     description: Recompense quotidienne.
     default: true
-  nthcore.calendar:
+  churos.calendar:
     description: Calendrier de l'Avent.
     default: true
-  nthcore.calendar.test:
+  churos.calendar.test:
     description: Mode test du calendrier.
     default: op
-  nthcore.rewards:
+  churos.rewards:
     description: Menu des recompenses.
     default: true
-  nthcore.level:
+  churos.level:
     description: Voir son niveau.
     default: true
-  nthcore.profile:
+  churos.profile:
     description: Voir son profil.
     default: true
-  nthcore.stats:
+  churos.stats:
     description: Voir ses statistiques.
     default: true
-  nthcore.playtime:
+  churos.playtime:
     description: Voir son temps de jeu.
     default: true
-  nthcore.leaderboard:
+  churos.leaderboard:
     description: Voir les classements.
     default: true
-  nthcore.settings:
+  churos.settings:
     description: Gerer ses parametres.
     default: true
-  nthcore.tags:
+  churos.tags:
     description: Choisir un titre.
     default: true
-  nthcore.nick:
+  churos.nick:
     description: Changer son pseudo visuel.
     default: op
-  nthcore.nick.others:
+  churos.nick.others:
     description: Changer le pseudo des autres.
     default: op
-  nthcore.kit.use:
+  churos.kit.use:
     description: Utiliser les kits.
     default: true
-  nthcore.kit.admin:
+  churos.kit.admin:
     description: Modifier les kits avec /kit edit.
     default: op
-  nthcore.invsee:
+  churos.invsee:
     description: Voir les inventaires.
     default: op
-  nthcore.invsee.edit:
+  churos.invsee.edit:
     description: Modifier les inventaires.
     default: op
-  nthcore.ecsee:
+  churos.ecsee:
     description: Voir les enderchests.
     default: op
-  nthcore.ecsee.edit:
+  churos.ecsee.edit:
     description: Modifier les enderchests.
     default: op
-  nthcore.menu:
+  churos.menu:
     description: Ouvrir le menu principal.
     default: true
-  nthcore.economy.admin:
+  churos.economy.admin:
     description: Administrer l'argent des joueurs avec /argent.
     default: op
-  nthcore.roles.admin:
+  churos.roles.admin:
     description: Administrer les roles et permissions.
     default: op
-  nthcore.shards:
+  churos.shards:
     description: Ouvrir la boutique de shards.
     default: true
-  nthcore.shards.admin:
+  churos.shards.admin:
     description: Donner, retirer ou definir des shards.
     default: op
-  nthcore.boost.admin:
+  churos.boost.admin:
     description: Gerer les multiplicateurs /boosty.
     default: op
-  nthcore.event.admin:
+  churos.event.admin:
     description: Declencher les evenements meteorite et invasion.
     default: op
-  nthcore.mod.observe:
+  churos.mod.observe:
     description: Suivre un joueur en spectateur invisible.
     default: op
-  nthcore.mod.sandbox:
+  churos.mod.sandbox:
     description: Teleporter un joueur dans la salle de test isolee.
     default: op
-  nthcore.antispam.admin:
+  churos.antispam.admin:
     description: Activer ou desactiver le filtre anti-spam.
     default: op
-  nthcore.antispam.bypass:
+  churos.antispam.bypass:
     description: Ignorer le filtre anti-spam du chat.
     default: false
-  nthcore.xpbottle:
+  churos.xpbottle:
     description: Stocker et boire des bouteilles d'XP.
     default: true

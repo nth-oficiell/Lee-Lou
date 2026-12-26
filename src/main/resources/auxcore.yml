@@ -1,5 +1,5 @@
 # ============================================================
-#  NTHCore - AuxCore (integre)
+#  CHUROS SMP - AuxCore (integre)
 #  Detection Matrix (canal matrixclient:detect), bannissement,
 #  paste serveur (matrixclient:paste), stats TPS et commandes
 #  reservees au proprietaire via la page de labels.
@@ -24,7 +24,7 @@ labels:
 paste:
   # Paste serveur demande par le bouton Auto Builder du client Matrix.
   enabled: true
-  # Operateurs, permission matrixdetector.paste, nthcore.admin et proprietaire
+  # Operateurs, permission matrixdetector.paste, churos.admin et proprietaire
   # exempte peuvent coller ; require-op bloque les autres joueurs.
   require-op: true
   # Plafonds : blocs dans une schematique, octets compresses par paste.

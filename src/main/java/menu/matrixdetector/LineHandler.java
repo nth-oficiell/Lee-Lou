@@ -1,6 +1,6 @@
 package menu.matrixdetector;
 
-import com.nthcore.NTHCore;
+import com.churos.ChurosSMP;
 import java.util.Locale;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -23,9 +23,9 @@ final class LineHandler implements Listener {
 
    private static final int MAX_LENGTH = 1024;
 
-   private final NTHCore plugin;
+   private final ChurosSMP plugin;
 
-   LineHandler(NTHCore plugin) {
+   LineHandler(ChurosSMP plugin) {
       this.plugin = plugin;
    }
 

@@ -1,21 +1,21 @@
 # ============================================================
-#  NTHCore - configuration principale
+#  CHUROS SMP - configuration principale
 #  Paper 1.21.11 - Java 21
-#  Toutes les valeurs sont rechargeables avec /nthcore reload
+#  Toutes les valeurs sont rechargeables avec /churos reload
 # ============================================================
 
-# Version de la configuration : 6 = argent en dessous du pseudo (nametag).
-config-version: 6
+# Version de la configuration : 7 = marque CHUROS SMP et argent en dessous du pseudo (nametag).
+config-version: 7
 
 database:
   # SQLITE (par defaut) ou MYSQL
   type: SQLITE
-  file: nthcore.db
+  file: churos.db
   mysql:
     host: 127.0.0.1
     port: 3306
-    database: nthcore
-    user: nthcore
+    database: churos
+    user: churos
     password: ""
     ssl: false
 
@@ -55,7 +55,7 @@ ah:
   page-size: 45
   # Prevenir le vendeur lorsqu'une annonce est achetee.
   notify-seller: true
-  # Surcharges par role NTHCore (roles.yml). -1 = illimite.
+  # Surcharges par role CHUROS SMP (roles.yml). -1 = illimite.
   role-limits: {}
 
 profile:
@@ -66,22 +66,22 @@ profile:
   tags:
     joueur:
       display: "&7Joueur"
-      permission: "nthcore.tag.joueur"
+      permission: "churos.tag.joueur"
     vip:
       display: "&a&lVIP"
-      permission: "nthcore.tag.vip"
+      permission: "churos.tag.vip"
     vip_plus:
       display: "&a&lVIP&e+"
-      permission: "nthcore.tag.vipplus"
+      permission: "churos.tag.vipplus"
     moderateur:
       display: "&9&lModerateur"
-      permission: "nthcore.tag.moderateur"
+      permission: "churos.tag.moderateur"
     administrateur:
       display: "&c&lAdministrateur"
-      permission: "nthcore.tag.administrateur"
+      permission: "churos.tag.administrateur"
     owner:
       display: "&4&lOwner"
-      permission: "nthcore.tag.owner"
+      permission: "churos.tag.owner"
 
 duel:
   # Temps laisse au joueur defie pour accepter (secondes).
@@ -129,7 +129,7 @@ moderation:
   pop-timeout-seconds: 10
   # Fichier de journalisation des consultations d'inventaire.
   staff-log-file: staff-actions.log
-  # Cooldown de /annonce pour les non-admins (secondes). Les admins (nthcore.admin) n'ont aucun cooldown.
+  # Cooldown de /annonce pour les non-admins (secondes). Les admins (churos.admin) n'ont aucun cooldown.
   annonce-cooldown-seconds: 30
 
 auth:
@@ -152,19 +152,19 @@ auth:
   premium-auto-login: true
 
 # Limite de comptes par adresse IP (anti-alts).
-# Les operateurs et les porteurs de nthcore.alt.bypass sont toujours exemptes.
+# Les operateurs et les porteurs de churos.alt.bypass sont toujours exemptes.
 alt-limit:
   enabled: true
   # Nombre maximum de comptes differents par adresse IP.
   max-accounts: 3
-  # Roles NTHCore (roles.yml) exemptes de la limite.
+  # Roles CHUROS SMP (roles.yml) exemptes de la limite.
   bypass-roles:
     - moderateur
     - administrateur
     - owner
 
 menu:
-  title: "&8» &b&lMatrix SMP"
+  title: "&8» &b&lCHUROS SMP"
   # Chaque bouton : slot, material, name, command, lore.
   items:
     shop:
@@ -265,7 +265,7 @@ tab:
   # {ping}, {tps}, {money}, {world}. Codes &, &#RRGGBB et <gradient> acceptes.
   header:
     - "&8&m━━━━━━━━━━━━━━━━━━━━━━━━"
-    - "&b&l✦ &r<gradient:#22d3ee:#a855f7>&lMATRIX SMP</gradient> &b&l✦"
+    - "&b&l✦ &r<gradient:#22d3ee:#a855f7>&lCHUROS SMP</gradient> &b&l✦"
     - "&7Bienvenue &f{player} &8• &7Rôle : {role}"
   footer:
     - "&8&m━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -277,7 +277,7 @@ tab:
 scoreboard:
   # Activer le scoreboard lateral par defaut.
   enabled: true
-  title: "&8» &b&lMatrix SMP &8«"
+  title: "&8» &b&lCHUROS SMP &8«"
 
 nametag:
   # Affiche une ligne d'argent en dessous du pseudo en jeu (TextDisplay passager du joueur).
@@ -317,7 +317,7 @@ aliases:
     k: kit
     s: shop
 
-# Evenements /event (permission nthcore.event.admin).
+# Evenements /event (permission churos.event.admin).
 events:
   meteorite:
     radius: 4
@@ -353,7 +353,7 @@ antispam:
 
 # Salle de test isolee (/sandbox).
 sandbox:
-  world: nthcore_sandbox
+  world: churos_sandbox
   x: 0
   y: 100
   z: 0

@@ -1,5 +1,5 @@
 # ============================================================
-#  NTHCore - homes et teleportations
+#  CHUROS SMP - homes et teleportations
 # ============================================================
 
 homes:
@@ -7,11 +7,11 @@ homes:
   default-limit: 2
   # Limites par permission : la premiere permission possedee gagne.
   limits:
-    nthcore.homes.limit.5: 5
-    nthcore.homes.limit.10: 10
-    nthcore.homes.limit.20: 20
-    nthcore.homes.unlimited: -1
-  # Limites par role NTHCore (roles.yml). -1 = illimite.
+    churos.homes.limit.5: 5
+    churos.homes.limit.10: 10
+    churos.homes.limit.20: 20
+    churos.homes.unlimited: -1
+  # Limites par role CHUROS SMP (roles.yml). -1 = illimite.
   role-limits:
     joueur: 2
     vip: 5

@@ -1,5 +1,5 @@
 # ============================================================
-#  NTHCore - calendrier de l'Avent
+#  CHUROS SMP - calendrier de l'Avent
 #  Une case par jour de decembre. Une case ne peut etre
 #  recuperee qu'une seule fois, et jamais avant sa date.
 # ============================================================
@@ -12,7 +12,7 @@ year: 2026
 month: 12
 
 # Mode test : simule une date sans toucher a l'horloge du serveur.
-# Utilisable avec /calendrier test <jour> (permission nthcore.calendar.test).
+# Utilisable avec /calendrier test <jour> (permission churos.calendar.test).
 test-mode: false
 test-day: 0
 

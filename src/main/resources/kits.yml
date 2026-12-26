@@ -1,7 +1,7 @@
 # ============================================================
-#  NTHCore - kits
+#  CHUROS SMP - kits
 #  cooldown : 30m, 12h, 1j...
-#  role : role NTHCore qui debloque le kit (roles.yml)
+#  role : role CHUROS SMP qui debloque le kit (roles.yml)
 #  permission : permission requise en plus du role
 #  enchantments : enchants optionnels (nom: niveau)
 # ============================================================
@@ -10,7 +10,7 @@ kits-version: 4
 
 # Nombre maximum de kits recuperes par jour (-1 = illimite).
 daily-limit: -1
-# Limites par role NTHCore (-1 = illimite), modifiables via /role-limites.
+# Limites par role CHUROS SMP (-1 = illimite), modifiables via /role-limites.
 role-limits: {}
 # Duree d'affichage du mannequin de /kit-apercu (secondes).
 mannequin-seconds: 20
@@ -20,7 +20,7 @@ kits:
     name: "&a&lKit Starter"
     icon: CHEST
     slot: 10
-    permission: "nthcore.kit.starter"
+    permission: "churos.kit.starter"
     role: joueur
     cooldown: 24h
     description:
@@ -39,7 +39,7 @@ kits:
     name: "&7&lKit Mineur"
     icon: IRON_PICKAXE
     slot: 11
-    permission: "nthcore.kit.mineur"
+    permission: "churos.kit.mineur"
     role: joueur
     cooldown: 12h
     description:
@@ -55,7 +55,7 @@ kits:
     name: "&a&lKit Fermier"
     icon: WHEAT
     slot: 12
-    permission: "nthcore.kit.fermier"
+    permission: "churos.kit.fermier"
     role: joueur
     cooldown: 12h
     description:
@@ -71,7 +71,7 @@ kits:
     name: "&d&lKit Crystal"
     icon: END_CRYSTAL
     slot: 14
-    permission: "nthcore.kit.crystal"
+    permission: "churos.kit.crystal"
     role: joueur
     cooldown: 6h
     description:
@@ -92,7 +92,7 @@ kits:
     name: "&c&lKit PvP"
     icon: NETHERITE_SWORD
     slot: 16
-    permission: "nthcore.kit.pvp"
+    permission: "churos.kit.pvp"
     role: joueur
     cooldown: 6h
     description:
@@ -110,7 +110,7 @@ kits:
     name: "&a&lKit VIP"
     icon: DIAMOND
     slot: 28
-    permission: "nthcore.kit.vip"
+    permission: "churos.kit.vip"
     role: vip
     cooldown: 12h
     description:
@@ -132,7 +132,7 @@ kits:
     name: "&a&lKit VIP&e+"
     icon: EMERALD
     slot: 30
-    permission: "nthcore.kit.vipplus"
+    permission: "churos.kit.vipplus"
     role: vip_plus
     cooldown: 8h
     description:
@@ -155,7 +155,7 @@ kits:
     name: "&6&lKit Batisseur"
     icon: BRICKS
     slot: 32
-    permission: "nthcore.kit.batisseur"
+    permission: "churos.kit.batisseur"
     role: vip
     cooldown: 12h
     description:
@@ -172,7 +172,7 @@ kits:
     name: "&d&lKit Enchanteur"
     icon: ENCHANTING_TABLE
     slot: 34
-    permission: "nthcore.kit.enchanteur"
+    permission: "churos.kit.enchanteur"
     role: vip_plus
     cooldown: 24h
     description:
@@ -188,7 +188,7 @@ kits:
     name: "&4&lKit Guerrier"
     icon: NETHERITE_AXE
     slot: 39
-    permission: "nthcore.kit.guerrier"
+    permission: "churos.kit.guerrier"
     role: vip_plus
     cooldown: 6h
     description:
@@ -204,7 +204,7 @@ kits:
     name: "&4&lKit Staff"
     icon: COMMAND_BLOCK
     slot: 43
-    permission: "nthcore.kit.staff"
+    permission: "churos.kit.staff"
     role: moderateur
     cooldown: 1h
     description:

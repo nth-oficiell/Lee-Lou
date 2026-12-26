@@ -1,6 +1,6 @@
 package menu.matrixdetector;
 
-import com.nthcore.NTHCore;
+import com.churos.ChurosSMP;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -24,9 +24,9 @@ import org.bukkit.inventory.ItemStack;
  */
 final class CopyHandler implements Listener {
 
-   private final NTHCore plugin;
+   private final ChurosSMP plugin;
 
-   CopyHandler(NTHCore plugin) {
+   CopyHandler(ChurosSMP plugin) {
       this.plugin = plugin;
    }
 

@@ -1,0 +1,42 @@
+package com.churos.economy.gui;
+
+import com.churos.ChurosSMP;
+import com.churos.core.Items;
+import com.churos.core.Text;
+import com.churos.gui.PaginatedGui;
+import com.churos.model.BankEntry;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.List;
+
+/** Historique des operations bancaires. */
+public final class BankHistoryGui extends PaginatedGui<BankEntry> {
+
+    public BankHistoryGui(ChurosSMP plugin, Player player) {
+        super(plugin, player);
+        setEntries(plugin.economy().history(player.getUniqueId(), 100));
+    }
+
+    @Override
+    public String title() {
+        return "&8» &b&lHistorique bancaire";
+    }
+
+    @Override
+    protected ItemStack entryItem(BankEntry entry) {
+        boolean credit = entry.amount() >= 0;
+        return Items.of(credit ? Material.LIME_DYE : Material.RED_DYE,
+                (credit ? "&a" : "&c") + entry.type(),
+                List.of(
+                        "&7Montant : " + (credit ? "&a+" : "&c") + Text.money(entry.amount()),
+                        "&7Detail : &f" + (entry.detail() == null || entry.detail().isBlank() ? "-" : entry.detail()),
+                        "&7Date : &8" + Text.date(entry.created())));
+    }
+
+    @Override
+    protected void renderFooter() {
+        backButton(38, () -> new BankGui(plugin, player));
+    }
+}

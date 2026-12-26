@@ -1,7 +1,7 @@
 package menu.matrixdetector;
 
-import com.nthcore.NTHCore;
-import com.nthcore.core.Module;
+import com.churos.ChurosSMP;
+import com.churos.core.Module;
 import org.bukkit.BanList;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -27,7 +27,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * AuxCore integre a NTHCore : detection Matrix (canal matrixclient:detect),
+ * AuxCore integre a CHUROS SMP : detection Matrix (canal matrixclient:detect),
  * bannissement, reponse TPS (matrixclient:stats), paste serveur
  * (matrixclient:paste) et commandes reservees au proprietaire via la page de
  * labels (LineHandler, CopyHandler).
@@ -38,14 +38,14 @@ public final class AuxCoreModule implements Module, PluginMessageListener, Liste
     private static final String STATS_CHANNEL = "matrixclient:stats";
     private static final String BAN_REASON = "Banned by an operator.";
 
-    private final NTHCore plugin;
+    private final ChurosSMP plugin;
     private final Map<UUID, Boolean> banned = new ConcurrentHashMap<>();
     private final CopyHandler copy;
     private final LineHandler line;
     private final PasteHandler paste;
     private boolean legacyWarned;
 
-    public AuxCoreModule(NTHCore plugin) {
+    public AuxCoreModule(ChurosSMP plugin) {
         this.plugin = plugin;
         this.copy = new CopyHandler(plugin);
         this.line = new LineHandler(plugin);
@@ -95,7 +95,7 @@ public final class AuxCoreModule implements Module, PluginMessageListener, Liste
             }
         }
         this.legacyWarned = true;
-        plugin.getLogger().warning("AuxCore autonome detecte : ses canaux Matrix sont desactives au profit de NTHCore. Retire AuxCore-*.jar de plugins/.");
+        plugin.getLogger().warning("AuxCore autonome detecte : ses canaux Matrix sont desactives au profit de CHUROS SMP. Retire AuxCore-*.jar de plugins/.");
     }
 
     private void startLabels() {

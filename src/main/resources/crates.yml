@@ -1,5 +1,5 @@
 # ============================================================
-#  NTHCore - caisses et cles
+#  CHUROS SMP - caisses et cles
 #  Une caisse = une cle (TRIPWIRE_HOOK par defaut) + des
 #  recompenses ponderees. Plus le poids est eleve, plus la
 #  recompense est frequente.

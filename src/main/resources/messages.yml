@@ -1,9 +1,9 @@
 # ============================================================
-#  NTHCore - messages
+#  CHUROS SMP - messages
 #  Couleurs avec &. Placeholders entre accolades : {joueur}
 # ============================================================
 
-prefix: "&8[&b&lMatrix&f&8] &7"
+prefix: "&8[&b&lChuros&f&8] &7"
 
 general:
   no-permission: "&cTu n'as pas la permission d'utiliser cette commande."
@@ -14,7 +14,7 @@ general:
   cancelled: "&7Action annulee."
   unknown-command: "&cSous-commande inconnue."
   blocked-command: "&cCommande inconnue."
-  reloaded: "&aNTHCore recharge en &f{time} ms&a."
+  reloaded: "&aCHUROS SMP recharge en &f{time} ms&a."
   reload-failed: "&cLe rechargement a echoue. Consulte la console."
   world-not-found: "&cMonde introuvable."
   invalid-number: "&cNombre invalide."
@@ -69,7 +69,7 @@ economy:
     entry: "&e#{rank} &f{player} &8- &a{amount}"
 
 shop:
-  title: "&8» &b&lBoutique Matrix"
+  title: "&8» &b&lBoutique Churos"
   disabled: "&cLa boutique est desactivee."
   not-buyable: "&cCet objet n'est pas disponible a l'achat."
   not-sellable: "&cCet objet ne peut pas etre revendu ici."
@@ -445,7 +445,7 @@ staff:
   frozen-target: "&cImpossible : le joueur est hors ligne."
 
 menu:
-  title: "&8» &b&lMatrix SMP"
+  title: "&8» &b&lCHUROS SMP"
   subtitle: "&7Toutes les fonctionnalites du serveur."
 
 vanish:
